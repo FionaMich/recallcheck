@@ -1,0 +1,50 @@
+# Secrets and local settings: every env file except empty examples
+.env
+.env.*
+*.env
+!.env.example
+!*.env.example
+*.pem
+*.key
+
+# Amplify: generated per sandbox or pipeline, never committed
+amplify_outputs.json
+.amplify/
+
+# Build and test output
+node_modules/
+dist/
+dist-ssr/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+.eslintcache
+*.log
+__screenshots__/
+*.timestamp-*-*.mjs
+
+# Python (evaluation scripts)
+.venv/
+__pycache__/
+
+# Flutter
+mobile/.dart_tool/
+mobile/build/
+mobile/.flutter-plugins*
+
+# Terraform-style state, should any appear
+*.tfstate
+*.tfstate.*
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+.vscode/*
+!.vscode/extensions.json
+
+# amplify
+amplify_outputs*
+amplifyconfiguration*
