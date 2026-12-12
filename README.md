@@ -318,9 +318,9 @@ In the screenshot the model is replaced by two scripted drafts so the run is rep
 - LangSmith tracing with identifiers masked.
 - Health Canada, TGA and HPRA feeds and their regions.
 - The MCP server on Amazon Bedrock AgentCore Gateway (`check_recalls`, `get_recall_notice`, `verify_alert`, `my_alerts`).
-- Email through Amazon SES and push through AWS End User Messaging.
+- Email through Amazon SES.
 - Caregiver consent screens, export and deletion, the governance documents and ADRs.
-- The Flutter app, the demo video and the Builder Center article.
+- The demo video and the Builder Center article.
 
 ## Branches and releases
 

@@ -28,11 +28,6 @@ __screenshots__/
 .venv/
 __pycache__/
 
-# Flutter
-mobile/.dart_tool/
-mobile/build/
-mobile/.flutter-plugins*
-
 # Terraform-style state, should any appear
 *.tfstate
 *.tfstate.*
