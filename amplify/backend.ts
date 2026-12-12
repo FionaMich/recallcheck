@@ -13,13 +13,14 @@ import { auth } from './auth/resource'
 import { data } from './data/resource'
 import { checker } from './functions/checker/resource'
 import { matcher } from './functions/matcher/resource'
+import { notifier } from './functions/notifier/resource'
 import { publicApi } from './functions/public-api/resource'
 import { recall } from './functions/recall/resource'
 import { signer } from './functions/signer/resource'
 import { watcherUs } from './functions/watcher/resource'
 import { writer } from './functions/writer/resource'
 
-const backend = defineBackend({ auth, data, watcherUs, matcher, checker, signer, writer, recall, publicApi })
+const backend = defineBackend({ auth, data, watcherUs, matcher, checker, signer, writer, notifier, recall, publicApi })
 
 Tags.of(backend.stack).add('project', 'recallcheck')
 
@@ -45,6 +46,7 @@ const fn = {
   checker: backend.checker.resources.lambda,
   signer: backend.signer.resources.lambda,
   writer: backend.writer.resources.lambda,
+  notifier: backend.notifier.resources.lambda,
   recall: backend.recall.resources.lambda,
   publicApi: backend.publicApi.resources.lambda,
 }
@@ -92,6 +94,7 @@ route('RecallNotice.v1', fn.matcher)
 route('MatchHypothesis.v1', fn.checker)
 route('CheckedMatch.v1', fn.signer)
 route('AlertSigned.v1', fn.writer)
+route('AlertPublished.v1', fn.notifier)
 
 // ---------------------------------------------------------------- Guardrail
 // Personal data is blocked or masked before any model reads it; denied topics keep alerts to recall facts.
@@ -147,7 +150,7 @@ const setEnv = (names: FnName[], vars: Record<string, string>) => {
 }
 
 setEnv(Object.keys(fn) as FnName[], { EVENT_BUS_NAME: bus.eventBusName, NOTICE_BUCKET: noticeBucket.bucketName })
-for (const f of [fn.watcherUs, fn.matcher, fn.checker, fn.signer, fn.recall]) bus.grantPutEventsTo(f)
+for (const f of [fn.watcherUs, fn.matcher, fn.checker, fn.signer, fn.writer, fn.recall]) bus.grantPutEventsTo(f)
 
 noticeBucket.grantPut(fn.watcherUs)
 noticeBucket.grantRead(fn.watcherUs) // the conditional put needs to see an existing object
@@ -165,6 +168,26 @@ receipts.grantWriteData(fn.signer)
 receipts.grantReadData(fn.publicApi)
 signingKey.grant(fn.signer, 'kms:Sign')
 signingKey.grant(fn.publicApi, 'kms:GetPublicKey')
+
+// ---------------------------------------------------------------- Alert email (Resend)
+// The key lives in SSM, set by a person (`make email-key`); missing, the Notifier skips and logs.
+const resendKeyParam = '/recallcheck/resend-api-key'
+const { userPool } = backend.auth.resources
+setEnv(['notifier'], {
+  USER_POOL_ID: userPool.userPoolId,
+  RESEND_KEY_PARAM: resendKeyParam,
+  // Resend's shared sender until a domain is verified; it then delivers only to the Resend account's own address.
+  EMAIL_FROM: process.env.RECALLCHECK_EMAIL_FROM ?? 'RecallCheck <onboarding@resend.dev>',
+  // shortcut: localhost until Amplify Hosting is live, then set RECALLCHECK_SITE_URL to the public URL.
+  SITE_URL: process.env.RECALLCHECK_SITE_URL ?? 'http://localhost:5179',
+})
+fn.notifier.addToRolePolicy(new iam.PolicyStatement({ actions: ['cognito-idp:AdminGetUser'], resources: [userPool.userPoolArn] }))
+fn.notifier.addToRolePolicy(
+  new iam.PolicyStatement({
+    actions: ['ssm:GetParameter'],
+    resources: [`arn:aws:ssm:${Stack.of(pipeline).region}:${Stack.of(pipeline).account}:parameter${resendKeyParam}`],
+  }),
+)
 
 const region = Stack.of(pipeline).region
 const account = Stack.of(pipeline).account
