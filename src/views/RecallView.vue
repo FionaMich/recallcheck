@@ -43,7 +43,14 @@ const CLASSES: Record<string, string> = {
   'Class I': 'The most serious kind: using the product could cause serious harm.',
   'Class II': 'Using the product could cause a temporary or treatable health problem; serious harm is unlikely.',
   'Class III': 'Using the product is unlikely to cause a health problem; it breaks a rule on how medicines are made or labelled.',
+  'Type I': 'The most serious kind: using the product could cause serious harm or death.',
+  'Type II': 'Using the product could cause a temporary or treatable health problem; serious harm is unlikely.',
+  'Type III': 'Using the product is unlikely to cause a health problem.',
+  'DHPC: quality defect': 'A letter to doctors and pharmacists about a fault in how some batches were made.',
 }
+const SOURCE: Record<RecallNotice['source'], string> = { openFDA: 'FDA', HealthCanada: 'Health Canada', TGA: 'TGA', HPRA: 'HPRA', EMA: 'EMA' }
+/** NDC in the US, DIN in Canada; EU letters name the medicine, not a pack code. */
+const system = computed(() => notice.value?.products[0]?.system ?? (notice.value?.market === 'EU' ? null : 'NDC'))
 const STATUS: Record<RecallNotice['status'], [string, string]> = {
   ongoing: ['Ongoing', 'The firm is still recovering stock.'],
   completed: ['Completed', 'The firm has recovered the stock it could.'],
@@ -53,6 +60,8 @@ const STATUS: Record<RecallNotice['status'], [string, string]> = {
 const REPORT: Record<string, { name: string; url: string }> = {
   US: { name: 'FDA MedWatch', url: 'https://www.fda.gov/safety/medwatch-fda-safety-information-and-adverse-event-reporting-program' },
   IE: { name: 'the HPRA', url: 'https://www.hpra.ie/homepage/about-us/report-an-issue' },
+  CA: { name: 'Health Canada', url: 'https://www.canada.ca/en/health-canada/services/drugs-health-products/medeffect-canada/adverse-reaction-reporting.html' },
+  EU: { name: 'your national medicines authority', url: 'https://www.ema.europa.eu/en/partners-networks/eu-partners/eu-member-states/national-competent-authorities-human' },
 }
 const report = computed(() => REPORT[notice.value?.market ?? 'US'] ?? REPORT.US!)
 const date = (iso: string) => (iso ? new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : 'Date not given')
@@ -161,9 +170,9 @@ const timeline = computed(() => {
   const n = notice.value
   if (!n) return []
   return [
-    { when: date(n.recallDate), what: `${n.firm} starts the recall`, detail: 'The firm tells wholesalers and pharmacies to stop supplying the listed lots.' },
-    { when: date(n.reportDate), what: `${n.source === 'openFDA' ? 'FDA' : n.source} publishes the notice`, detail: `${n.classification}, recall number ${n.sourceId}, in the public enforcement report.` },
-    { when: 'Within the hour', what: 'RecallCheck reads it and checks saved packs', detail: 'The Watcher archives it under its fingerprint; code, not a model, matches product codes and lots.' },
+    { when: date(n.recallDate), what: n.firm ? `${n.firm} starts the recall` : 'The recall starts', detail: 'The firm tells wholesalers and pharmacies to stop supplying the listed lots.' },
+    { when: date(n.reportDate), what: `${SOURCE[n.source]} publishes the notice`, detail: `${n.classification}, reference ${n.sourceId}.` },
+    { when: n.market === 'US' ? 'Within the hour' : 'Within 12 hours', what: 'RecallCheck reads it and checks saved packs', detail: 'The Watcher archives it under its fingerprint; code, not a model, matches product codes and lots.' },
     { when: 'Now', what: STATUS[n.status][0], detail: STATUS[n.status][1], now: true },
   ]
 })
@@ -240,11 +249,21 @@ onBeforeUnmount(() => {
       </nav>
     </header>
 
-    <section id="check" class="wrap block check">
+    <section v-if="!system" id="check" class="wrap block">
+      <p class="tag">01 · Is my pack affected?</p>
+      <h2>This letter names the medicine, not pack codes.</h2>
+      <p class="lede">
+        If you have {{ notice.title }}, the batches concerned are listed in the letter itself. Read it, or ask your pharmacist to check your
+        pack’s batch number.
+      </p>
+      <a :href="notice.url" target="_blank" rel="noopener" class="btn">Read the letter from EMA ↗</a>
+    </section>
+    <section v-else id="check" class="wrap block check">
       <div class="diagram">
         <PackDiagram
           :title="notice.title"
           :strength="strength"
+          :system="system"
           :code="typedCode || code"
           :lot="typedLot || firstLot"
           :focus="focus"
@@ -261,8 +280,8 @@ onBeforeUnmount(() => {
 
         <form class="fields" @submit.prevent="check">
           <label>
-            <span class="mono">Product code (NDC)</span>
-            <input v-model="typedCode" class="mono" inputmode="numeric" placeholder="51991-817-01" autocomplete="off" spellcheck="false" @focus="focus = 'code'" @blur="focus = null" />
+            <span class="mono">Product code ({{ system }})</span>
+            <input v-model="typedCode" class="mono" inputmode="numeric" :placeholder="code || '51991-817-01'" autocomplete="off" spellcheck="false" @focus="focus = 'code'" @blur="focus = null" />
           </label>
           <label>
             <span class="mono">Lot number</span>
@@ -362,7 +381,7 @@ onBeforeUnmount(() => {
         <figcaption class="mono">Notice fingerprint · SHA-256</figcaption>
         <p class="mono hash" data-scramble>{{ fingerprint.join(' ') }}</p>
         <details>
-          <summary class="mono">The notice as {{ notice.source === 'openFDA' ? 'FDA' : notice.source }} wrote it</summary>
+          <summary class="mono">The notice as {{ SOURCE[notice.source] }} wrote it</summary>
           <dl>
             <dt>Product</dt>
             <dd>{{ notice.description }}</dd>

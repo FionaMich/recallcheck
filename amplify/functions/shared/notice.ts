@@ -1,4 +1,4 @@
-export const MARKETS = ['US', 'CA', 'AU', 'IE'] as const
+export const MARKETS = ['US', 'CA', 'AU', 'IE', 'EU'] as const
 export type Market = (typeof MARKETS)[number]
 
 /** NDC (US), DIN (Canada), ARTG (Australia), GTIN (the barcode on the pack, any market). */
@@ -20,7 +20,7 @@ export interface ProductRef {
  */
 export interface RecallNotice {
   market: Market
-  source: 'openFDA' | 'HealthCanada' | 'TGA' | 'HPRA'
+  source: 'openFDA' | 'HealthCanada' | 'TGA' | 'HPRA' | 'EMA'
   sourceId: string
   /** SHA-256 of the canonical JSON of the source record. Identifies the notice everywhere. */
   sourceHash: string

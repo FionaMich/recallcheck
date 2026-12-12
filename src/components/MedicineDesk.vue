@@ -21,13 +21,35 @@ const alerts = ref<Alert[]>([])
 const busy = ref(false)
 const error = ref('')
 
+type WatchMarket = 'US' | 'CA' | 'EU'
+const MARKETS: Record<WatchMarket, { label: string; code: string; example: string; name: string }> = {
+  US: { label: 'United States', code: 'NDC', example: '51991-817-01', name: 'Propranolol 60 mg' },
+  CA: { label: 'Canada', code: 'DIN', example: '02171929', name: 'Teva-5 ASA 400 mg' },
+  EU: { label: 'European Union', code: '', example: '', name: 'Caelyx 2 mg/ml' },
+}
 const nickname = ref('')
+const newMarket = ref<WatchMarket>('US')
 const form = ref({ name: '', code: '', lot: '' })
-const ndc = computed(() => (form.value.code.trim() ? parseNdc(form.value.code) : undefined))
-const ndcHint = computed(() => {
-  if (ndc.value === undefined) return 'From the box or bottle label, for example 51991-817-01.'
-  if (ndc.value === null) return 'That is not an NDC we can read. Use the dashes as printed on the pack.'
-  return `Product ${ndc.value.productKey.slice(0, 5)}-${ndc.value.productKey.slice(5)}${ndc.value.hasPackage ? `, pack ${ndc.value.normalised.slice(9)}` : ''}`
+const market = computed(() => (households.value.find((h) => h.id === current.value)?.market ?? 'US') as WatchMarket)
+
+/** undefined: nothing typed (or an EU household, where letters name the medicine, not a code); null: unreadable. */
+const code = computed<{ codeSystem: 'NDC' | 'DIN'; productCode: string; productKey: string; hint: string } | null | undefined>(() => {
+  const raw = form.value.code.trim()
+  if (!raw || market.value === 'EU') return undefined
+  if (market.value === 'CA') {
+    const din = raw.replace(/^DIN\s*/i, '')
+    return /^\d{8}$/.test(din) ? { codeSystem: 'DIN', productCode: din, productKey: din, hint: `DIN ${din}` } : null
+  }
+  const n = parseNdc(raw)
+  if (!n) return null
+  const hint = `Product ${n.productKey.slice(0, 5)}-${n.productKey.slice(5)}${n.hasPackage ? `, pack ${n.normalised.slice(9)}` : ''}`
+  return { codeSystem: 'NDC', productCode: n.written, productKey: n.productKey, hint }
+})
+const codeHint = computed(() => {
+  const m = MARKETS[market.value]
+  if (code.value === undefined) return m.code === 'DIN' ? 'The 8-digit DIN on the label, for example 02171929.' : `From the box or bottle label, for example ${m.example}.`
+  if (code.value === null) return m.code === 'DIN' ? 'A DIN has 8 digits.' : 'That is not an NDC we can read. Use the dashes as printed on the pack.'
+  return code.value.hint
 })
 
 async function attempt<T>(fn: () => Promise<{ data: T; errors?: { message: string }[] }>): Promise<T | undefined> {
@@ -50,7 +72,7 @@ async function loadHouseholds() {
 }
 
 async function addHousehold() {
-  const h = await attempt(() => client.models.Household.create({ label: nickname.value.trim() || undefined, market: 'US' }))
+  const h = await attempt(() => client.models.Household.create({ label: nickname.value.trim() || undefined, market: newMarket.value }))
   if (h) {
     nickname.value = ''
     await loadHouseholds()
@@ -65,13 +87,14 @@ async function loadMedicines() {
 }
 
 async function addMedicine() {
-  if (!current.value || (!ndc.value && !form.value.name.trim())) return
+  if (!current.value || (!code.value && !form.value.name.trim())) return
+  const c = code.value
   const created = await attempt(() =>
     client.models.Medicine.create({
       householdId: current.value!,
-      market: 'US',
+      market: market.value,
       name: form.value.name.trim() || undefined,
-      ...(ndc.value ? { codeSystem: 'NDC' as const, productCode: ndc.value.written, productKey: ndc.value.productKey } : {}),
+      ...(c ? { codeSystem: c.codeSystem, productCode: c.productCode, productKey: c.productKey } : {}),
       lot: form.value.lot.trim() || undefined,
     }),
   )
@@ -127,6 +150,10 @@ const VERDICT = { match: 'Your pack is named', check_lot: 'Check your lot', name
       <form @submit.prevent="addHousehold" class="row">
         <label class="sr-only" for="nick">Nickname</label>
         <input id="nick" v-model="nickname" placeholder="Nickname, for example Home" maxlength="40" />
+        <label class="sr-only" for="market">Where the medicines were dispensed</label>
+        <select id="market" v-model="newMarket">
+          <option v-for="(m, id) in MARKETS" :key="id" :value="id">{{ m.label }}</option>
+        </select>
         <button class="btn" :disabled="busy">Create</button>
       </form>
     </div>
@@ -136,7 +163,7 @@ const VERDICT = { match: 'Your pack is named', check_lot: 'Check your lot', name
         <h2 id="alerts-h">Alerts</h2>
         <div class="tabs" v-if="households.length > 1" role="tablist">
           <button v-for="h in households" :key="h.id" role="tab" :aria-selected="h.id === current" @click="current = h.id">
-            {{ h.label || 'Household' }}
+            {{ h.label || 'Household' }} · {{ h.market }}
           </button>
         </div>
         <p v-if="!shown.length" class="empty">
@@ -170,21 +197,34 @@ const VERDICT = { match: 'Your pack is named', check_lot: 'Check your lot', name
 
       <section class="meds" aria-labelledby="meds-h">
         <h2 id="meds-h">Packs you watch</h2>
+        <details class="more">
+          <summary>Add a household in another country</summary>
+          <form @submit.prevent="addHousehold" class="row">
+            <label class="sr-only" for="nick2">Nickname</label>
+            <input id="nick2" v-model="nickname" placeholder="Nickname" maxlength="40" />
+            <label class="sr-only" for="market2">Where the medicines were dispensed</label>
+            <select id="market2" v-model="newMarket">
+              <option v-for="(m, id) in MARKETS" :key="id" :value="id">{{ m.label }}</option>
+            </select>
+            <button class="btn" :disabled="busy">Create</button>
+          </form>
+        </details>
         <form class="card add" @submit.prevent="addMedicine">
           <label>
             <span>Medicine name <small>(optional)</small></span>
-            <input v-model="form.name" placeholder="Propranolol 60 mg" maxlength="80" />
+            <input v-model="form.name" :placeholder="MARKETS[market].name" maxlength="80" />
           </label>
-          <label>
-            <span>NDC</span>
-            <input v-model="form.code" class="mono" placeholder="51991-817-01" inputmode="numeric" :aria-invalid="ndc === null" aria-describedby="ndc-hint" />
-            <small id="ndc-hint" :class="{ bad: ndc === null, good: !!ndc }">{{ ndcHint }}</small>
+          <label v-if="MARKETS[market].code">
+            <span>{{ MARKETS[market].code }}</span>
+            <input v-model="form.code" class="mono" :placeholder="MARKETS[market].example" inputmode="numeric" :aria-invalid="code === null" aria-describedby="code-hint" />
+            <small id="code-hint" :class="{ bad: code === null, good: !!code }">{{ codeHint }}</small>
           </label>
+          <p v-else class="small">EU letters name the medicine, not a pack code: write the name as it is on the box.</p>
           <label>
             <span>Lot <small>(optional, printed near the expiry date)</small></span>
             <input v-model="form.lot" class="mono" placeholder="PK25110035" maxlength="30" />
           </label>
-          <button class="btn" :disabled="busy || ndc === null || (!ndc && !form.name.trim())">Watch this pack</button>
+          <button class="btn" :disabled="busy || code === null || (!code && !form.name.trim())">Watch this pack</button>
         </form>
         <ul class="list">
           <li v-for="m in medicines" :key="m.id" class="med">
@@ -201,6 +241,24 @@ const VERDICT = { match: 'Your pack is named', check_lot: 'Check your lot', name
 </template>
 
 <style scoped>
+.more {
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+}
+.more summary {
+  cursor: pointer;
+  color: var(--ink-soft);
+}
+.more .row {
+  margin-top: 0.6rem;
+}
+select {
+  font: inherit;
+  padding: 0.55rem 0.6rem;
+  border: 1px solid var(--rule);
+  background: var(--card);
+  color: var(--ink);
+}
 .bar {
   display: flex;
   justify-content: space-between;

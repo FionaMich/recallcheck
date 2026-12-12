@@ -5,6 +5,8 @@ import { gsap, reducedMotion } from '../lib/motion'
 type Mark = '' | 'ok' | 'bad'
 
 const props = defineProps<{
+  /** NDC in the US, DIN in Canada. */
+  system?: string
   title: string
   strength: string
   code: string
@@ -62,7 +64,7 @@ watch(
 
     <g class="field" :class="[{ hot: focus === 'code' }, codeMark]">
       <rect x="132" y="170" width="168" height="28" class="box" />
-      <text x="142" y="189" class="print mono">NDC {{ code }}</text>
+      <text x="142" y="189" class="print mono">{{ system ?? 'NDC' }} {{ code }}</text>
     </g>
     <text x="134" y="228" class="print name">{{ short(title, 27) }}</text>
     <text x="134" y="250" class="print small">{{ short(strength, 38) }}</text>
