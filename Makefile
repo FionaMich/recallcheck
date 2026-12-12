@@ -3,7 +3,7 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 PROFILE ?= recallcheck
 
-.PHONY: help install lint typecheck test test-edge eval test-e2e screenshots deploy budget destroy test-all \
+.PHONY: help install lint typecheck test test-edge eval test-e2e screenshots deploy budget email-key destroy test-all \
         up seed test-contract chaos load interview test-mcp cluster-up chain chain-bench
 
 help: ## List the commands
@@ -41,6 +41,12 @@ deploy: ## Deploy a personal Amplify sandbox once (needs `aws login --profile $(
 
 budget: ## Create or update the $$5 a month Bedrock budget alarm (Budgets is global, not in CloudFormation here)
 	PROFILE=$(PROFILE) scripts/budget.sh
+
+email-key: ## Store the Resend API key in SSM for the Notifier (you paste it; it is never echoed or written to disk)
+	@read -rsp 'Resend API key: ' KEY && echo && \
+	  aws ssm put-parameter --profile $(PROFILE) --region eu-north-1 --name /recallcheck/resend-api-key --type SecureString --overwrite --value "$$KEY" >/dev/null && \
+	  aws ssm add-tags-to-resource --profile $(PROFILE) --region eu-north-1 --resource-type Parameter --resource-id /recallcheck/resend-api-key --tags Key=project,Value=recallcheck && \
+	  echo 'Stored. The Notifier reads it on its next email.'
 
 destroy: ## Delete the personal Amplify sandbox
 	npx ampx sandbox delete --profile $(PROFILE)

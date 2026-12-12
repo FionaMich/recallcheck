@@ -13,6 +13,8 @@ export interface EventMap {
   'MatchHypothesis.v1': MatchHypothesis & { market: Market }
   'CheckedMatch.v1': MatchHypothesis & { market: Market; stance: CheckerStance; reason: string; checkerModel: string }
   'AlertSigned.v1': { alertId: string; receiptHash: string; noticeHash: string; market: Market }
+  /** The Writer published the alert's message: the Notifier may email the household. */
+  'AlertPublished.v1': { alertId: string }
 }
 
 export type DetailType = keyof EventMap

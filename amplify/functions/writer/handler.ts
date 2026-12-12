@@ -6,7 +6,7 @@ import { env } from '$amplify/env/writer'
 import type { Schema } from '../../data/resource'
 import { readNotice } from '../shared/archive'
 import { chatModel, MODELS } from '../shared/bedrock'
-import type { EventMap } from '../shared/events'
+import { emit, type EventMap } from '../shared/events'
 import { checkAlertText } from '../shared/claimcheck'
 import { templateAlert, writeAlert, type Drafter } from './graph'
 
@@ -40,4 +40,5 @@ export const handler: EventBridgeHandler<'AlertSigned.v1', EventMap['AlertSigned
     messageStatus: publishable ? 'published' : 'held_for_review',
   })
   console.log(JSON.stringify({ agent: 'writer', alert: alertId.slice(0, 8), source: written.source, attempts: written.attempts, publishable }))
+  if (publishable) await emit('AlertPublished.v1', [{ alertId }])
 }

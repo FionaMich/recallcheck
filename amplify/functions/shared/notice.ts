@@ -72,3 +72,14 @@ export function extractLots(text: string): string[] {
 export function normaliseLot(lot: string): string {
   return lot.replace(/[^A-Za-z0-9]/g, '').toUpperCase()
 }
+
+/** "Manufactured by: Firm, City, ST 01234;" and its kin, up to the next clause or the codes. */
+const FIRM_CLAUSE = /,?\s*\b(?:Manufactured|Distributed|Marketed|Packaged|Made|Repackaged)\s+(?:for|by)\b[^;]*?(?=;|\.\s*NDC\b|\bNDC\b|$);?/gi
+
+/**
+ * The product description as models receive it: without the firms' business addresses. Models need
+ * the product, strength, form, pack and codes; an address adds nothing and the Guardrail blocks it.
+ */
+export function modelSafeDescription(description: string): string {
+  return description.replace(FIRM_CLAUSE, '').replace(/[\s,;]+\./g, '.').trim()
+}

@@ -1,5 +1,6 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend'
 import { signer } from '../functions/signer/resource'
+import { notifier } from '../functions/notifier/resource'
 import { writer } from '../functions/writer/resource'
 
 /**
@@ -83,7 +84,7 @@ const schema = a
       // The caregiver can read the consent and withdraw it by deleting it; the owner can revoke it.
       .authorization((allow) => [allow.owner(), allow.ownerDefinedIn('caregiver').to(['read', 'delete'])]),
   })
-  .authorization((allow) => [allow.resource(signer), allow.resource(writer)])
+  .authorization((allow) => [allow.resource(signer), allow.resource(writer), allow.resource(notifier).to(['query'])])
 
 export type Schema = ClientSchema<typeof schema>
 
