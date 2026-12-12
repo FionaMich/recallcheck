@@ -1,8 +1,15 @@
 import { test, expect } from '@playwright/test'
 
-// See here how to get started:
-// https://playwright.dev/docs/intro
-test('visits the app root url', async ({ page }) => {
+test('the home page tells the story and labels the data as synthetic', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('h1')).toHaveText('You did it!')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('matched to the lot')
+  await expect(page.getByRole('note')).toContainText(/synthetic/i)
+  await expect(page.getByRole('heading', { name: /Six agents/ })).toBeVisible()
+})
+
+test('the verify page refuses a malformed hash without calling the API', async ({ page }) => {
+  await page.goto('/verify')
+  await page.getByLabel('Receipt hash').fill('not-a-hash')
+  await page.getByRole('button', { name: 'Verify' }).click()
+  await expect(page.getByRole('alert')).toContainText('64 characters')
 })

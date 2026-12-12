@@ -1,10 +1,17 @@
 <!DOCTYPE html>
-<html lang="">
+<html lang="en-GB">
   <head>
     <meta charset="UTF-8">
-    <link rel="icon" href="/favicon.ico">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vite App</title>
+    <meta name="description" content="RecallCheck: medicine recall alerts matched by product code and lot, with a signed receipt anyone can verify.">
+    <meta name="theme-color" content="#f4f5f7" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0a0b0e" media="(prefers-color-scheme: dark)">
+    <script>
+      // Apply a saved theme before first paint, so a dark choice never flashes light.
+      try { const t = localStorage.getItem('recallcheck-theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t } catch {}
+    </script>
+    <title>RecallCheck</title>
   </head>
   <body>
     <div id="app"></div>
