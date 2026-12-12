@@ -14,11 +14,16 @@ const GS = '\x1d'
 const FIXED: Record<string, number> = { '01': 14, '11': 6, '15': 6, '17': 6 }
 const VARIABLE = new Set(['10', '21'])
 
-function gtinValid(g: string): boolean {
-  if (!/^\d{14}$/.test(g)) return false
-  const sum = g.slice(0, 13).split('').reverse().reduce((s, c, i) => s + Number(c) * (i % 2 === 0 ? 3 : 1), 0)
-  return (10 - (sum % 10)) % 10 === Number(g[13])
+/** The GS1 mod-10 check digit for the digits before it (GTIN, GLN). */
+export function checkDigit(body: string): number {
+  const sum = body.split('').reverse().reduce((s, c, i) => s + Number(c) * (i % 2 === 0 ? 3 : 1), 0)
+  return (10 - (sum % 10)) % 10
 }
+
+const gtinValid = (g: string) => /^\d{14}$/.test(g) && checkDigit(g.slice(0, 13)) === Number(g[13])
+
+/** A serialised pack as a GS1 Digital Link URI, the identifier EPCIS 2.0 accepts in place of an SGTIN URN. */
+export const digitalLink = (gtin: string, serial: string) => `https://id.gs1.org/01/${gtin}/21/${encodeURIComponent(serial)}`
 
 const date = (yymmdd: string) => `20${yymmdd.slice(0, 2)}-${yymmdd.slice(2, 4)}${yymmdd.slice(4) === '00' ? '' : '-' + yymmdd.slice(4)}`
 
