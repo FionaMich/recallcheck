@@ -159,6 +159,7 @@ const VERDICT = { match: 'Your pack is named', check_lot: 'Check your lot', name
             </p>
             <p v-else class="message muted">Writing a plain summary…</p>
             <div class="actions">
+              <RouterLink :to="{ path: `/recall/${a.noticeHash}`, query: { receipt: a.receiptHash } }">What to do</RouterLink>
               <a v-if="a.noticeUrl" :href="a.noticeUrl" rel="noopener">Read the notice</a>
               <RouterLink :to="`/verify/${a.receiptHash}`">Verify the receipt</RouterLink>
               <button v-if="!a.seenAt" class="link" @click="markSeen(a)">Mark as read</button>

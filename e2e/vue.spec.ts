@@ -30,3 +30,11 @@ test('the recall page refuses a link that is not a notice fingerprint', async ({
   await page.goto('/recall/not-a-hash')
   await expect(page.getByRole('alert')).toContainText('64-character fingerprint')
 })
+
+test('a photo of the pack’s DataMatrix is decoded in the page and checked against the recall', async ({ page }) => {
+  await page.goto('/recall/sample')
+  await page.getByLabel('Upload a photo of the pack barcode').setInputFiles('src/assets/samples/D-0194-2027-datamatrix.png')
+  await expect(page.getByRole('status')).toContainText('Your pack is named in this recall', { timeout: 20_000 })
+  await expect(page.getByText('Scanned GTIN 00351991817017')).toContainText('lot PK25110035')
+  await expect(page.getByLabel('Product code (NDC)')).toHaveValue('51991-817-01')
+})

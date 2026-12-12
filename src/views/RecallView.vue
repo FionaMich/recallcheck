@@ -3,11 +3,14 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import type { RecallNotice } from '../../amplify/functions/shared/notice'
 import PackDiagram from '../components/PackDiagram.vue'
+import ScanPanel from '../components/ScanPanel.vue'
 import SealMark from '../components/SealMark.vue'
 import { gsap, reducedMotion, ScrollTrigger, wireMotion } from '../lib/motion'
 import { publicApiUrl } from '../lib/outputs'
+import { codeFromGtin, type Scan } from '../lib/gs1'
 import { checkPack, type PackResult } from '../lib/pack'
 import sampleNotice from '../lib/sample-notice.json'
+import testCode from '../assets/samples/D-0194-2027-datamatrix.png'
 
 const route = useRoute()
 const notice = ref<RecallNotice>()
@@ -74,6 +77,19 @@ async function tryRecalled() {
   check()
 }
 watch([typedCode, typedLot], () => (result.value = null))
+
+/* A scanned pack fills the fields, then checks; a pack the notice does not name says so. */
+const scanned = ref<Scan>()
+async function onScan(s: Scan) {
+  if (!notice.value) return
+  scanned.value = s
+  const code = codeFromGtin(notice.value, s.gtin)
+  typedCode.value = code ?? ''
+  typedLot.value = s.lot ?? ''
+  await nextTick()
+  if (code) check()
+  else result.value = 'other_product'
+}
 
 const marks = computed(() => {
   switch (result.value) {
@@ -240,7 +256,7 @@ onBeforeUnmount(() => {
 
       <div class="panel">
         <p class="tag">01 · Is my pack affected?</p>
-        <h2 data-split>Type what is printed on your pack.</h2>
+        <h2 data-split>Type or scan your pack.</h2>
         <p class="note">What you type stays in this page. Nothing is sent or saved.</p>
 
         <form class="fields" @submit.prevent="check">
@@ -270,6 +286,22 @@ onBeforeUnmount(() => {
           </div>
         </Transition>
         </div>
+
+        <ScanPanel @scanned="onScan" />
+        <p v-if="scanned" class="scanned mono">
+          Scanned GTIN {{ scanned.gtin }}<template v-if="scanned.lot"> · lot {{ scanned.lot }}</template
+          ><template v-if="scanned.expiry"> · expiry {{ scanned.expiry }}</template
+          ><template v-if="scanned.serial"> · serial {{ scanned.serial }}</template>
+        </p>
+        <figure v-if="isSample" class="testcode">
+          <img :src="testCode" width="96" height="96" alt="Test GS1 DataMatrix for the recalled pack: NDC 51991-817-01, lot PK25110035, synthetic serial" />
+          <figcaption>
+            No pack to hand? Point a phone at this test code, or
+            <a :href="testCode" download>download it</a> and upload it. It holds the recalled NDC and lot with a
+            synthetic serial number.
+          </figcaption>
+        </figure>
+
       </div>
     </section>
 
@@ -470,6 +502,28 @@ dd {
   flex-wrap: wrap;
   gap: 0.6rem;
   margin-top: 0.4rem;
+}
+.scanned {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  margin: 0.8rem 0 0;
+  overflow-wrap: anywhere;
+}
+.testcode {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  margin: 1rem 0 0;
+  padding: 0.8rem;
+  border: 1px dashed var(--rule-soft);
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+.testcode img {
+  image-rendering: pixelated;
+  background: #fff;
+  padding: 6px;
+  flex: none;
 }
 .verdict {
   display: flex;
