@@ -15,7 +15,8 @@
     "lint:oxlint": "oxlint . --fix",
     "lint:eslint": "eslint . --fix --cache",
     "format": "prettier --write --experimental-cli src/",
-    "test:backend": "vitest run --config vitest.backend.config.ts"
+    "test:backend": "vitest run --config vitest.backend.config.ts",
+    "eval": "tsx evals/run.ts"
   },
   "dependencies": {
     "@aws-amplify/ui-vue": "^4.4.8",

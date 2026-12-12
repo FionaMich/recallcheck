@@ -1,0 +1,108 @@
+{
+  "status": "Ongoing",
+  "city": "Princeton",
+  "state": "NJ",
+  "country": "United States",
+  "classification": "Class II",
+  "openfda": {
+    "application_number": [
+      "ANDA207088"
+    ],
+    "brand_name": [
+      "OLMESARTAN MEDOXOMIL AMLODIPINE AND HYDROCHLOROTHIAZIDE"
+    ],
+    "generic_name": [
+      "OLMESARTAN MEDOXOMIL AMLODIPINE AND HYDROCHLOROTHIAZIDE"
+    ],
+    "manufacturer_name": [
+      "Macleods Pharmaceuticals Limited"
+    ],
+    "product_ndc": [
+      "33342-243",
+      "33342-244",
+      "33342-245",
+      "33342-246",
+      "33342-247"
+    ],
+    "product_type": [
+      "HUMAN PRESCRIPTION DRUG"
+    ],
+    "route": [
+      "ORAL"
+    ],
+    "substance_name": [
+      "OLMESARTAN MEDOXOMIL",
+      "AMLODIPINE BESYLATE",
+      "HYDROCHLOROTHIAZIDE"
+    ],
+    "rxcui": [
+      "999967",
+      "999986",
+      "999991",
+      "999996",
+      "1000001"
+    ],
+    "spl_id": [
+      "52c013e1-8c31-4bed-9241-e7845873ebe8"
+    ],
+    "spl_set_id": [
+      "52c013e1-8c31-4bed-9241-e7845873ebe8"
+    ],
+    "package_ndc": [
+      "33342-243-07",
+      "33342-243-10",
+      "33342-244-07",
+      "33342-244-10",
+      "33342-245-07",
+      "33342-245-10",
+      "33342-246-07",
+      "33342-246-10",
+      "33342-247-07",
+      "33342-247-10"
+    ],
+    "is_original_packager": [
+      true
+    ],
+    "upc": [
+      "0333342247070",
+      "0333342245076"
+    ],
+    "nui": [
+      "N0000175359",
+      "N0000175419",
+      "M0471776"
+    ],
+    "pharm_class_pe": [
+      "Increased Diuresis [PE]"
+    ],
+    "pharm_class_epc": [
+      "Thiazide Diuretic [EPC]"
+    ],
+    "pharm_class_cs": [
+      "Thiazides [CS]"
+    ],
+    "unii": [
+      "864V2Q084H",
+      "6M97XTV3HD",
+      "0J48LPH2TH"
+    ]
+  },
+  "product_type": "Drugs",
+  "event_id": "100113",
+  "recalling_firm": "MACLEODS PHARMA USA, INC",
+  "address_1": "103 College Rd E Fl 2",
+  "address_2": "",
+  "postal_code": "08540-6611",
+  "voluntary_mandated": "Voluntary: Firm initiated",
+  "initial_firm_notification": "Letter",
+  "distribution_pattern": "Nationwide in the USA",
+  "recall_number": "D-0077-2027",
+  "product_description": "Olmesartan Medoxomil, Amlodipine, and Hydrochlorothiazide Tablets 40 mg/10 mg/12.5mg, packaged as a) 30-count bottle, NDC 33342-246-07; b) 90-count bottle, NDC 33342-246-10;  Rx Only, Manufactured for : Macleods Pharma USA, Inc. Princeton, NJ 08540, Manufactured by: Macleods Pharmaceuticals Ltd, Daman, 396210, India",
+  "product_quantity": "3528 30-count and 216 90-count bottles",
+  "reason_for_recall": "Failed Dissolution Specifications.",
+  "recall_initiation_date": "20261007",
+  "center_classification_date": "20261026",
+  "report_date": "20261104",
+  "code_info": "Lot #: a) 12251163A, Exp 05-31-2027; b) 12251163B, Exp 05-31-2027",
+  "more_code_info": ""
+}
