@@ -156,6 +156,7 @@ Anyone can then fetch the receipt and the public key (`/.well-known/jwks.json`) 
 
 | Command | What it proves |
 | --- | --- |
+| `make test-all` | Lint, type checks, every test, the edge-case table and the evaluation, exactly as CI runs them on every pull request (`.github/workflows/ci.yml`, after a guards job: forbidden files, no AI attribution in commit messages, gitleaks). `make help` lists every command. |
 | `npm run test:backend` | 30 tests of the domain code: NDC parsing, notice parsing and hashing, every matcher rule, every claim check, the Writer graph's redraft and fallback, and receipt signatures verified with WebCrypto. |
 | `npm run eval` | The golden set: 20 real recall and medicine pairs with the answers written before any run, scored against `evals/thresholds.json`. Exits non-zero below a threshold. |
 | `npx tsx scripts/pipeline-demo.ts notice\|match\|write\|sign` | The real pipeline code run offline against recall D-0194-2027 and seven synthetic saved medicines, one stage at a time. No AWS account and no model needed. |
@@ -332,12 +333,26 @@ Five more recalls were taken from the openFDA enforcement API on 12 December 202
 
 </details>
 
+<details>
+<summary><strong>08. On GitHub</strong>: what a signed-out visitor sees</summary>
+
+Every change reaches `develop` through a pull request, and every pull request runs CI: a guards job (no forbidden or secret files, no AI attribution in commit messages, gitleaks), then lint, type checks, tests, the edge-case table and the evaluation. The first CI run failed at `npm ci` because the lockfile lacked eight nested entries; the fix regenerated it without changing a version, and the second run passed. These pictures are taken by `node scripts/browser-shots.mjs <run-id>` in a signed-out browser, so they show exactly what a judge sees.
+
+![The public repository on GitHub, MIT licence, default branch develop](.github/readme/08-github/01-repository.jpg)
+
+![Every pull request so far: two merged, three open, the CI one showing 2 of 2 checks passed](.github/readme/08-github/02-pull-requests.jpg)
+
+![The checks tab of the CI pull request, green on the lockfile fix commit](.github/readme/08-github/03-pull-request-checks.jpg)
+
+![The CI run: Guards in 7 seconds, then lint, types, tests, edge cases and evaluation in 1 minute 26 seconds, both passed](.github/readme/08-github/04-ci-run.jpg)
+
+</details>
+
 ## Not built yet
 
 - The web app: medicine list, live alerts, caregiver view, `/verify/{hash}` and its WebCrypto check in the browser, accessibility, the synthetic data banner.
 - Any deployment, so no live URL, AWS console screenshots or measured cost yet.
-- The Checker's evaluation (needs Bedrock) and call cards for the Checker and Writer in `docs/ai-governance/model-calls/`.
-- CI on GitHub Actions and the `make` harness.
+- The Checker's evaluation (needs Bedrock) and call cards for the Checker and Writer (kept with the private build notes).
 - LangSmith tracing with identifiers masked.
 - Health Canada, TGA and HPRA feeds and their regions.
 - The MCP server on Amazon Bedrock AgentCore Gateway (`check_recalls`, `get_recall_notice`, `verify_alert`, `my_alerts`).
