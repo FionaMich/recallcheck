@@ -1,0 +1,34 @@
+import { ChatBedrockConverse } from '@langchain/aws'
+
+/**
+ * The only way agents reach a model. Every call goes through the Bedrock Guardrail and has a
+ * token cap; a missing Guardrail is a configuration error, never a reason to call without one.
+ * Models receive public notice text and product codes only (see each agent's call card).
+ */
+export interface ModelSpec {
+  /** A Bedrock inference profile ID, such as us.amazon.nova-lite-v1:0. */
+  modelId: string
+  maxTokens: number
+  temperature?: number
+}
+
+export function chatModel(spec: ModelSpec): ChatBedrockConverse {
+  const guardrailIdentifier = process.env.GUARDRAIL_ID
+  const guardrailVersion = process.env.GUARDRAIL_VERSION
+  if (!guardrailIdentifier || !guardrailVersion) throw new Error('GUARDRAIL_ID and GUARDRAIL_VERSION must be set')
+  return new ChatBedrockConverse({
+    model: spec.modelId,
+    region: process.env.BEDROCK_REGION ?? process.env.AWS_REGION,
+    maxTokens: spec.maxTokens,
+    temperature: spec.temperature ?? 0,
+    guardrailConfig: { guardrailIdentifier, guardrailVersion, trace: 'disabled' },
+  })
+}
+
+/** Model per agent (ADR 0003). Changed here and nowhere else, and only after `make eval`. */
+export const MODELS = {
+  watcher: { modelId: 'us.amazon.nova-micro-v1:0', maxTokens: 400 },
+  matcher: { modelId: 'us.amazon.nova-pro-v1:0', maxTokens: 300 },
+  checker: { modelId: 'us.anthropic.claude-haiku-4-5-20251001-v1:0', maxTokens: 300 },
+  writer: { modelId: 'us.amazon.nova-lite-v1:0', maxTokens: 450, temperature: 0.2 },
+} satisfies Record<string, ModelSpec>
