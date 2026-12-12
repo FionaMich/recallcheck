@@ -38,3 +38,22 @@ test('a photo of the pack’s DataMatrix is decoded in the page and checked agai
   await expect(page.getByText('Scanned GTIN 00351991817017')).toContainText('lot PK25110035')
   await expect(page.getByLabel('Product code (NDC)')).toHaveValue('51991-817-01')
 })
+
+test('pharmacy mode quarantines a recalled lot and raises an FMD alert for a suspect pack', async ({ page }) => {
+  await page.goto('/pharmacy')
+  const scan = (serial: string) => page.locator('li', { hasText: serial }).getByRole('button', { name: 'Scan this' }).click()
+  const status = page.getByRole('status')
+
+  await scan('SYNTH0001')
+  await expect(status).toContainText('Received, but this lot is recalled')
+  await page.getByRole('radio', { name: 'Dispense' }).click()
+  await scan('SYNTH0001')
+  await expect(status).toContainText('Do not dispense')
+  await page.getByRole('button', { name: 'Quarantine the 1 in stock' }).click()
+  await expect(page.locator('.trace')).toContainText('1 quarantined')
+
+  await page.getByRole('radio', { name: /Ireland/ }).click()
+  await page.getByRole('radio', { name: 'Receive' }).click()
+  await scan('EUSYN9999')
+  await expect(status).toContainText('Alert: possible falsified medicine')
+})
