@@ -15,7 +15,7 @@ Built for the AWS Builder Center hackathon "Amplify Your Ideas" (7 December 2026
 | Shape | AWS Amplify Gen 2 backend in TypeScript; six agents, one Lambda each, passing typed events on an Amazon EventBridge bus; notices archived in S3 by their SHA-256 hash; a Vue 3 web app on Amplify Hosting. |
 | AI | Amazon Bedrock, behind a Bedrock Guardrail, with a token cap on every call. The Checker uses Claude Haiku 4.5 and the Writer uses Amazon Nova Lite. The Watcher and Matcher use no model at all: matching is done in code. |
 | Trust | Each alert has a public receipt signed with ECDSA P-256 in KMS. The receipt names the notice and the product, never the household. `/verify/{hash}` checks it in the browser with WebCrypto. |
-| Proof | 28 backend tests, 14 of them named with an edge-case ID. Every screenshot below is produced by a script anyone can rerun (`bash scripts/readme-shots.sh`). |
+| Proof | 30 backend tests, 16 of them named with an edge-case ID; a 20-pair golden set of real recalls, scored by `npm run eval`. Every screenshot below is produced by a script anyone can rerun (`bash scripts/readme-shots.sh`). |
 
 **Status, 12 December 2026.** Day 1 of a three-day build. The backend and the six agents are written and tested offline; nothing is deployed yet and the web app is still the starter template. [What is built](#how-this-was-built) and [what is not](#not-built-yet) are listed separately below, without overlap.
 
@@ -156,7 +156,8 @@ Anyone can then fetch the receipt and the public key (`/.well-known/jwks.json`) 
 
 | Command | What it proves |
 | --- | --- |
-| `npm run test:backend` | 28 tests of the domain code: NDC parsing, notice parsing and hashing, every matcher rule, every claim check, the Writer graph's redraft and fallback, and receipt signatures verified with WebCrypto. |
+| `npm run test:backend` | 30 tests of the domain code: NDC parsing, notice parsing and hashing, every matcher rule, every claim check, the Writer graph's redraft and fallback, and receipt signatures verified with WebCrypto. |
+| `npm run eval` | The golden set: 20 real recall and medicine pairs with the answers written before any run, scored against `evals/thresholds.json`. Exits non-zero below a threshold. |
 | `npx tsx scripts/pipeline-demo.ts notice\|match\|write\|sign` | The real pipeline code run offline against recall D-0194-2027 and seven synthetic saved medicines, one stage at a time. No AWS account and no model needed. |
 | `bash scripts/readme-shots.sh` | Reruns every command behind the screenshots in this README and redraws the images. |
 
@@ -170,6 +171,8 @@ Anyone can then fetch the receipt and the public key (`/.well-known/jwks.json`) 
 | EC-MATCH-004 | The medicine is saved in another market | No alert |
 | EC-MATCH-005 | A lot typed with different spacing or case | Matches after normalising |
 | EC-MATCH-006 | Two medicines that share only a salt word ("hydrochloride") | Not treated as the same medicine |
+| EC-MATCH-007 | A notice lists lots per pack as "a) ... ; b) ..." under one Lot label | Every lot is read, not only the first |
+| EC-MATCH-008 | A medicine saved by name with a strength the notice does not list | No alert |
 | EC-WRITE-001 | A draft tells someone to stop taking a medicine | Refused |
 | EC-WRITE-002 | A draft contains a date the notice does not | Refused |
 | EC-WRITE-003 | A draft states certainty the notice does not | Refused |
@@ -181,7 +184,17 @@ Anyone can then fetch the receipt and the public key (`/.well-known/jwks.json`) 
 
 ## Evaluation
 
-The plan, not yet run: a golden set of 20 recall and medicine pairs with the right answer written down before any model runs, five runs each, scored for the Matcher alone and for the Matcher with the Checker, and the better design kept. Results will be published here with the numbers, including the cases each design got wrong.
+The golden set (`evals/golden-v1.json`) holds 20 pairs of a real FDA recall and a synthetic saved medicine, drawn from seven recalls published between September and December 2026. Each answer (`alert`, `check` or `none`) and the reason for it were written from the notice's own text before anything was scored, and the thresholds (`evals/thresholds.json`) were set before the first run: no missed alerts, at most 20% false alarms, at least 80% of labels right.
+
+| Design | Missed alerts | False alarms | Labels right | Run |
+| --- | --- | --- | --- | --- |
+| Matcher alone, first run | 2 of 12 | 2 of 8 (25%) | 80% | 12 December 2026 |
+| Matcher alone, after the two fixes below | 0 of 12 | 0 of 8 | 95% (19 of 20) | 12 December 2026 |
+| Matcher with Checker | not run yet: needs Amazon Bedrock after the first deploy | | | |
+
+The first run found two real faults. The olmesartan recall D-0077-2027 lists its lots per pack as "Lot #: a) 12251163A ...; b) 12251163B", and the parser read only the first, so a person holding the recalled 90-count bottle would have had no alert (fixed, EC-MATCH-007). Two medicines saved by name with a strength the notice does not list ("propranolol 10 mg" against a 60 mg recall) were flagged (fixed, EC-MATCH-008). The one remaining miss, G08, is a 30-count bottle saved with the 90-count bottle's lot: the Matcher alerts where a person should check, because it pools the lots of every pack in a notice. It errs on the safe side and is recorded as a known gap.
+
+The Matcher is deterministic, so one run is enough; the five runs per design apply to the Checker, whose model can answer differently each time.
 
 ## Hackathon requirements
 
@@ -223,7 +236,8 @@ src/                      Vue 3 app (starter template today)
 
 ```bash
 npm install
-npm run test:backend                          # the 28 backend tests
+npm run test:backend                          # the 30 backend tests
+npm run eval                                  # the golden set against its thresholds
 npx tsx scripts/pipeline-demo.ts match        # the Matcher against a real recall, offline
 npx ampx sandbox --profile recallcheck        # deploys a personal cloud sandbox (needs AWS sign-in)
 npm run dev                                   # the web app
@@ -283,7 +297,7 @@ NDC codes are written in three 10-digit shapes (4-4-2, 5-3-2, 5-4-1) and an 11-d
 
 ![The Matcher against seven synthetic medicines: two matches (one typed loosely), one check_lot because no lot was saved, no alert for another strength, an unlisted lot or a Canadian medicine, and one name_candidate for a medicine saved by name only](.github/readme/04-matcher/01-match-verdicts.jpg)
 
-![All 28 backend tests passing, with the EC-MATCH and EC-WRITE edge-case IDs in their names](.github/readme/04-matcher/02-backend-tests.jpg)
+![All 30 backend tests passing, with the EC-MATCH and EC-WRITE edge-case IDs in their names](.github/readme/04-matcher/02-backend-tests.jpg)
 
 </details>
 
@@ -309,11 +323,20 @@ In the screenshot the model is replaced by two scripted drafts so the run is rep
 
 </details>
 
+<details>
+<summary><strong>07. Golden set and evaluation</strong>: 20 real recall pairs, answers written first</summary>
+
+Five more recalls were taken from the openFDA enforcement API on 12 December 2026 and stored exactly as published, for variety: a three-drug blood pressure combination in two pack sizes, a single-lot cancer drug, a single-lot cinacalcet, and two metoclopramide recalls from different firms. The 20 answers and the thresholds were written before the first run. The first run failed two thresholds and exposed a parsing bug that would have missed a real recalled bottle; both fixes went into the shared parser and matcher with tests named EC-MATCH-007 and EC-MATCH-008, never into the evaluation.
+
+![The golden set run after the fixes: 20 pairs, one row each, the single remaining miss G08 explained, and all three thresholds passed](.github/readme/07-eval/01-golden-set.jpg)
+
+</details>
+
 ## Not built yet
 
 - The web app: medicine list, live alerts, caregiver view, `/verify/{hash}` and its WebCrypto check in the browser, accessibility, the synthetic data banner.
 - Any deployment, so no live URL, AWS console screenshots or measured cost yet.
-- The 20-pair golden set and `make eval`; call cards for the Checker and Writer in `docs/ai-governance/model-calls/`.
+- The Checker's evaluation (needs Bedrock) and call cards for the Checker and Writer in `docs/ai-governance/model-calls/`.
 - CI on GitHub Actions and the `make` harness.
 - LangSmith tracing with identifiers masked.
 - Health Canada, TGA and HPRA feeds and their regions.

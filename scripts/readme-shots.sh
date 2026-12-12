@@ -34,3 +34,4 @@ shot 04-matcher/01-match-verdicts "Matcher: code and lot rules, no model" npx ts
 shot 04-matcher/02-backend-tests "Backend tests with edge-case IDs" npx vitest run --config vitest.backend.config.ts --reporter=verbose
 shot 05-signer/01-receipt-verified "Signer: ES256 receipt verified with WebCrypto" npx tsx scripts/pipeline-demo.ts sign
 shot 06-writer/01-claim-checks "Writer: the model drafts, code decides" npx tsx scripts/pipeline-demo.ts write
+shot 07-eval/01-golden-set "Golden set v1: Matcher alone against 20 real recall pairs" npx tsx evals/run.ts
