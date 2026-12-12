@@ -31,6 +31,6 @@ export function chatModel(spec: ModelSpec): ChatBedrockConverse {
 export const MODELS = {
   watcher: { modelId: 'eu.amazon.nova-micro-v1:0', maxTokens: 400 },
   matcher: { modelId: 'eu.amazon.nova-pro-v1:0', maxTokens: 300 },
-  checker: { modelId: 'eu.anthropic.claude-sonnet-4-6', maxTokens: 300 },
+  checker: { modelId: 'eu.anthropic.claude-haiku-4-5-20251001-v1:0', maxTokens: 300 },
   writer: { modelId: 'eu.amazon.nova-lite-v1:0', maxTokens: 450, temperature: 0.2 },
 } satisfies Record<string, ModelSpec>
