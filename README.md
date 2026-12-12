@@ -13,7 +13,7 @@ Built for the AWS Builder Center hackathon "Amplify Your Ideas" (7 December 2026
 | Problem | Medicine recalls are published as regulator records written for the trade: NDC codes, lot numbers, recall classes. A family looking after an older parent has no practical way to know that the bottle in the cupboard is one of them. Pharmacies with no recall software check by hand. |
 | What RecallCheck does | Watches the regulator feeds, matches each new recall against the codes and lots people have saved, has a second model check the match, signs a public receipt with a key held in AWS KMS, and writes a short alert in plain language that code has checked word by word against the notice. |
 | Shape | AWS Amplify Gen 2 backend in TypeScript; six agents, one Lambda each, passing typed events on an Amazon EventBridge bus; notices archived in S3 by their SHA-256 hash; a Vue 3 web app on Amplify Hosting. |
-| AI | Amazon Bedrock, behind a Bedrock Guardrail, with a token cap on every call. The Checker uses Claude Haiku 4.5 and the Writer uses Amazon Nova Lite. The Watcher and Matcher use no model at all: matching is done in code. |
+| AI | Amazon Bedrock, behind a Bedrock Guardrail, with a token cap on every call. The Checker uses Claude Sonnet 4.6 and the Writer uses Amazon Nova Lite. The Watcher and Matcher use no model at all: matching is done in code. |
 | Trust | Each alert has a public receipt signed with ECDSA P-256 in KMS. The receipt names the notice and the product, never the household. `/verify/{hash}` checks it in the browser with WebCrypto. |
 | Proof | 30 backend tests, 16 of them named with an edge-case ID; a 20-pair golden set of real recalls, scored by `npm run eval`. Every screenshot below is produced by a script anyone can rerun (`bash scripts/readme-shots.sh`). |
 
@@ -37,7 +37,7 @@ RecallCheck uses this recall, saved exactly as the FDA published it in `amplify/
 | Amazon EventBridge | One bus, four routes (`RecallNotice.v1`, `MatchHypothesis.v1`, `CheckedMatch.v1`, `AlertSigned.v1`), four retries, then a dead-letter queue kept for 14 days. | Agents never call each other, so any one can fail, retry or be replaced without touching the rest. |
 | Amazon S3 | The notice archive: versioned, private, S3-managed encryption, TLS only, retained on stack deletion. | The evidence behind every alert must outlive any one deployment. |
 | AWS KMS | An ECC_NIST_P256 key for signing receipts. Only the Signer may sign; only the public API may read the public key. | The private key never leaves KMS, so no code path can leak it. |
-| Amazon Bedrock | Claude Haiku 4.5 (Checker) and Amazon Nova Lite (Writer) through EU cross-Region inference profiles from Stockholm, every call through a Guardrail. | Two model families from one account, one bill and one Guardrail. |
+| Amazon Bedrock | Claude Sonnet 4.6 (Checker) and Amazon Nova Lite (Writer) through EU cross-Region inference profiles from Stockholm, every call through a Guardrail. | Two model families from one account, one bill and one Guardrail. |
 | openFDA | The drug enforcement API, read hourly by the Watcher. | The FDA's own structured recall data, free and public. |
 | LangChain, LangGraph, LangSmith | `ChatBedrockConverse` for every model call; LangGraph for the Writer's draft, check and redraft loop. LangSmith tracing with identifiers masked is planned, not yet configured. | The Writer is a loop with a decision in the middle, which is exactly what a graph expresses. |
 | GitHub | The repository, pull requests into `develop`, releases into `main`. | The hackathon requires a public repository under an open-source licence. |
@@ -46,7 +46,7 @@ RecallCheck uses this recall, saved exactly as the FDA published it in `amplify/
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/readme/00-architecture/architecture-dark.png">
-  <img alt="RecallCheck on AWS in eu-north-1 (Stockholm). A person reaches the Vue app on Amplify Hosting, signs in with Cognito and reads data through AppSync and DynamoDB. openFDA feeds the hourly Watcher; Watcher, Matcher, Checker, Signer and Writer Lambdas pass events on an EventBridge bus. The Watcher archives notices in S3, the nightly Recall replays them, the Checker calls Claude Haiku 4.5 and the Writer Nova Lite on Bedrock, the Signer signs with KMS and writes receipts to DynamoDB and alerts through AppSync. Anyone can verify a receipt through the public API, which reads the receipts table and the public key." src=".github/readme/00-architecture/architecture.png">
+  <img alt="RecallCheck on AWS in eu-north-1 (Stockholm). A person reaches the Vue app on Amplify Hosting, signs in with Cognito and reads data through AppSync and DynamoDB. openFDA feeds the hourly Watcher; Watcher, Matcher, Checker, Signer and Writer Lambdas pass events on an EventBridge bus. The Watcher archives notices in S3, the nightly Recall replays them, the Checker calls Claude Sonnet 4.6 and the Writer Nova Lite on Bedrock, the Signer signs with KMS and writes receipts to DynamoDB and alerts through AppSync. Anyone can verify a receipt through the public API, which reads the receipts table and the public key." src=".github/readme/00-architecture/architecture.png">
 </picture>
 
 Drawn with the stack-diagram skill from `.github/readme/00-architecture/architecture.src.html`, using AWS Architecture Icons.
@@ -57,35 +57,12 @@ The pipeline's resources (bus, archive, receipts table, signing key) live in the
 
 ### One recall, end to end
 
-```mermaid
-sequenceDiagram
-  autonumber
-  participant F as openFDA
-  participant W as Watcher
-  participant A as S3 archive
-  participant M as Matcher
-  participant C as Checker
-  participant S as Signer
-  participant R as Writer
-  participant D as AppSync
-  participant P as Person
-  F->>W: enforcement record D-0194-2027
-  W->>W: canonical JSON, SHA-256 = notice hash
-  W->>A: store source/{hash}.json if absent
-  W-->>M: RecallNotice.v1
-  M->>M: market, product code and lot rules (no model)
-  M-->>C: MatchHypothesis.v1
-  C->>C: agree, disagree or unsure (Claude Haiku 4.5, Guardrail)
-  C-->>S: CheckedMatch.v1 (the match stands whatever the Checker says)
-  S->>S: alert ID from the (notice, medicine) pair
-  S->>S: canonical receipt, SHA-256, KMS Sign
-  S->>D: create Alert (held for review if the Checker disagreed)
-  S-->>R: AlertSigned.v1
-  R->>R: draft, check every claim, redraft up to 3 times (Nova Lite)
-  R->>D: update the Alert's message
-  D-->>P: live alert, link to the notice, "speak to your pharmacist"
-  P->>P: /verify/{hash} checks the signature with WebCrypto
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/00-end-to-end/end-to-end-dark.png">
+  <img alt="One recall, end to end, in eu-north-1. 1: openFDA sends an enforcement record to the Watcher. 2: the Watcher archives it in Amazon S3 under its SHA-256. 3: it emits RecallNotice to the Matcher, which 4 checks product code and lot against saved packs in DynamoDB and 5 emits a hypothesis to the Checker, which 6 asks Claude Sonnet 4.6 on Amazon Bedrock for a second opinion and 7 passes the checked match to the Signer. The Signer 8 signs with AWS KMS, 9 writes the receipt to DynamoDB, 10 creates the alert in AWS AppSync and 11 hands off to the Writer, which 12 drafts and checks the message with Nova Lite and 13 writes it to the alert. 14: the person sees the live alert in the Vue app on Amplify Hosting, and 15 verifies it in the browser through the public API, which reads the receipt and the public key." src=".github/readme/00-end-to-end/end-to-end.png">
+</picture>
+
+Code decides the match (steps 3 to 5); the models only flag (6) and write (12); every alert carries a receipt that anyone can verify without trusting the server (15). The Checker never changes a match: if it disagrees, the Signer holds the alert for review.
 
 ### The agents
 
@@ -93,7 +70,7 @@ sequenceDiagram
 | --- | --- | --- | --- | --- | --- |
 | Watcher | Every hour | None | openFDA enforcement records | Archives each notice once by hash; `RecallNotice.v1` for new ones | A 404 with "No matches found" means zero recalls, not an outage. Logs counts only. |
 | Matcher | On `RecallNotice.v1` | None | The notice; saved medicines' market, code system, product code and lot | `MatchHypothesis.v1` with a verdict and the rule that produced it | Rules in a fixed order: market first, a saved lot the notice does not list rules a medicine out, related strengths never match alone. |
-| Checker | On `MatchHypothesis.v1` | Claude Haiku 4.5 | Public notice text, the saved code and lot; the typed name only when there is no code | `CheckedMatch.v1` with agree, disagree or unsure and a reason | It can only flag. A disagreement holds the message for a person; a model outage records `not_run` and the pipeline carries on. |
+| Checker | On `MatchHypothesis.v1` | Claude Sonnet 4.6 | Public notice text, the saved code and lot; the typed name only when there is no code | `CheckedMatch.v1` with agree, disagree or unsure and a reason | It can only flag. A disagreement holds the message for a person; a model outage records `not_run` and the pipeline carries on. |
 | Signer | On `CheckedMatch.v1` | None | The match and the notice | A signed public receipt (write once) and the private `Alert` row; `AlertSigned.v1` | The alert ID is derived from the pair, so retries and re-runs collapse into one alert. AppSync refuses a second create with the same ID. |
 | Writer | On `AlertSigned.v1` | Amazon Nova Lite | Public notice text only | The alert's message | Code checks every claim against the notice. After three failed drafts, a fixed alert built from the notice's own words is used instead. |
 | Recall | Every night at 03:00 UTC | None | Notices archived in the last 30 days | `RecallNotice.v1` again, marked as not new | The Signer skips pairs that already have an alert, so only medicines saved since then produce alerts. |
@@ -278,7 +255,7 @@ The pull request is a draft on purpose: it lists what the section still needs be
 
 Everything is defined in TypeScript in `amplify/`. Amplify's own definitions cover Auth (`defineAuth`), Data (`defineData`) and the seven functions (`defineFunction`). Everything Amplify does not offer is custom CDK in `amplify/backend.ts`: the EventBridge bus and its four routes with a dead-letter queue, the versioned S3 notice archive, the receipts table, the KMS P-256 signing key, the Bedrock Guardrail and its pinned version, and an AWS Budgets alarm on Bedrock spend at 5 US dollars a month, warning at 50% and 90% actual and 100% forecast.
 
-Least privilege is wired per function. Only the Watcher may write to the archive. Only five functions may publish to the bus. Only the Matcher and Checker may read the medicines table. Only the Signer may sign, and only the public API may read the public key. Only the Watcher, Matcher, Checker and Writer may call Bedrock, and then only the Nova and Claude Haiku inference profiles and `ApplyGuardrail` on this Guardrail.
+Least privilege is wired per function. Only the Watcher may write to the archive. Only five functions may publish to the bus. Only the Matcher and Checker may read the medicines table. Only the Signer may sign, and only the public API may read the public key. Only the Watcher, Matcher, Checker and Writer may call Bedrock, and then only the Nova and Claude Sonnet 4.6 inference profiles and `ApplyGuardrail` on this Guardrail.
 
 One fix along the way: Amplify exposes each function's Lambda as the CDK `IFunction` type, which has no `addEnvironment`. Environment variables are therefore set through Amplify's own function objects (`backend.<name>.addEnvironment`), while grants still go to the Lambda.
 
@@ -309,7 +286,7 @@ NDC codes are written in three 10-digit shapes (4-4-2, 5-3-2, 5-4-1) and an 11-d
 <details>
 <summary><strong>05. Checker and Signer</strong>: a second opinion that can only flag, and a receipt anyone can verify</summary>
 
-The Checker asks Claude Haiku 4.5, through the Guardrail and with a 300-token cap, whether it agrees with the match, using structured output (`agree`, `disagree` or `unsure`, with a reason). It sees public notice text, the saved code and lot, and the typed name only when there is no code. Whatever it says, the match stands: a disagreement holds the alert's message for a person to review, and a model outage records `not_run`.
+The Checker asks Claude Sonnet 4.6, through the Guardrail and with a 300-token cap, whether it agrees with the match, using structured output (`agree`, `disagree` or `unsure`, with a reason). It sees public notice text, the saved code and lot, and the typed name only when there is no code. Whatever it says, the match stands: a disagreement holds the alert's message for a person to review, and a model outage records `not_run`.
 
 The Signer derives the alert ID from the (notice, medicine) pair, checks whether that alert already exists, and only then signs. This makes it safe to retry and safe to re-run nightly.
 
