@@ -48,3 +48,6 @@ Thumbs.db
 # amplify
 amplify_outputs*
 amplifyconfiguration*
+
+# The global ignore file excludes docs/ everywhere; this project keeps its documentation in the repository.
+!docs/
