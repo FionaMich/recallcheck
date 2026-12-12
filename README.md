@@ -37,7 +37,7 @@ RecallCheck uses this recall, saved exactly as the FDA published it in `amplify/
 | Amazon EventBridge | One bus, four routes (`RecallNotice.v1`, `MatchHypothesis.v1`, `CheckedMatch.v1`, `AlertSigned.v1`), four retries, then a dead-letter queue kept for 14 days. | Agents never call each other, so any one can fail, retry or be replaced without touching the rest. |
 | Amazon S3 | The notice archive: versioned, private, S3-managed encryption, TLS only, retained on stack deletion. | The evidence behind every alert must outlive any one deployment. |
 | AWS KMS | An ECC_NIST_P256 key for signing receipts. Only the Signer may sign; only the public API may read the public key. | The private key never leaves KMS, so no code path can leak it. |
-| Amazon Bedrock | Claude Haiku 4.5 (Checker) and Amazon Nova Lite (Writer) through US cross-Region inference profiles, every call through a Guardrail. | Two model families from one account, one bill and one Guardrail. |
+| Amazon Bedrock | Claude Haiku 4.5 (Checker) and Amazon Nova Lite (Writer) through EU cross-Region inference profiles from Stockholm, every call through a Guardrail. | Two model families from one account, one bill and one Guardrail. |
 | openFDA | The drug enforcement API, read hourly by the Watcher. | The FDA's own structured recall data, free and public. |
 | LangChain, LangGraph, LangSmith | `ChatBedrockConverse` for every model call; LangGraph for the Writer's draft, check and redraft loop. LangSmith tracing with identifiers masked is planned, not yet configured. | The Writer is a loop with a decision in the middle, which is exactly what a graph expresses. |
 | GitHub | The repository, pull requests into `develop`, releases into `main`. | The hackathon requires a public repository under an open-source licence. |
@@ -46,7 +46,7 @@ RecallCheck uses this recall, saved exactly as the FDA published it in `amplify/
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/readme/00-architecture/architecture-dark.png">
-  <img alt="RecallCheck on AWS in us-east-1. A person reaches the Vue app on Amplify Hosting, signs in with Cognito and reads data through AppSync and DynamoDB. openFDA feeds the hourly Watcher; Watcher, Matcher, Checker, Signer and Writer Lambdas pass events on an EventBridge bus. The Watcher archives notices in S3, the nightly Recall replays them, the Checker calls Claude Haiku 4.5 and the Writer Nova Lite on Bedrock, the Signer signs with KMS and writes receipts to DynamoDB and alerts through AppSync. Anyone can verify a receipt through the public API, which reads the receipts table and the public key." src=".github/readme/00-architecture/architecture.png">
+  <img alt="RecallCheck on AWS in eu-north-1 (Stockholm). A person reaches the Vue app on Amplify Hosting, signs in with Cognito and reads data through AppSync and DynamoDB. openFDA feeds the hourly Watcher; Watcher, Matcher, Checker, Signer and Writer Lambdas pass events on an EventBridge bus. The Watcher archives notices in S3, the nightly Recall replays them, the Checker calls Claude Haiku 4.5 and the Writer Nova Lite on Bedrock, the Signer signs with KMS and writes receipts to DynamoDB and alerts through AppSync. Anyone can verify a receipt through the public API, which reads the receipts table and the public key." src=".github/readme/00-architecture/architecture.png">
 </picture>
 
 Drawn with the stack-diagram skill from `.github/readme/00-architecture/architecture.src.html`, using AWS Architecture Icons.
@@ -111,6 +111,10 @@ The Watcher's Nova Micro and the Matcher's Nova Pro (for names written without a
 | `CaregiverConsent` | Which caregiver may see which household, when granted, when revoked | Everything | Read and delete (a caregiver can leave) | None |
 
 Notices and receipts are public and are not stored in AppSync. Nobody can read another household's rows.
+
+### Where it runs
+
+Everything runs in **eu-north-1 (Stockholm)**, and Bedrock calls use EU cross-Region inference profiles, which stay inside EU Regions. The AWS account belongs to an AWS Organization whose service control policy allows that Region only. For a real US launch, US households' data would live in a US Region. This demo stores only synthetic users, so the US market's demo data sits in the EU, and the decision is recorded rather than hidden.
 
 ## Privacy in layers
 

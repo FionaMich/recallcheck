@@ -191,12 +191,12 @@ for (const f of [fn.watcherUs, fn.matcher, fn.checker, fn.writer]) {
     new iam.PolicyStatement({
       actions: ['bedrock:InvokeModel', 'bedrock:InvokeModelWithResponseStream'],
       resources: [
-        `arn:aws:bedrock:${region}:${account}:inference-profile/us.amazon.nova-*`,
-        `arn:aws:bedrock:${region}:${account}:inference-profile/us.anthropic.claude-haiku-*`,
-        // US cross-Region profiles route to these Regions' foundation models.
-        'arn:aws:bedrock:us-east-1::foundation-model/*',
-        'arn:aws:bedrock:us-east-2::foundation-model/*',
-        'arn:aws:bedrock:us-west-2::foundation-model/*',
+        `arn:aws:bedrock:${region}:${account}:inference-profile/eu.amazon.nova-*`,
+        `arn:aws:bedrock:${region}:${account}:inference-profile/eu.anthropic.claude-haiku-*`,
+        // EU cross-Region profiles route to these Regions' foundation models (aws bedrock list-inference-profiles).
+        ...['eu-north-1', 'eu-west-1', 'eu-west-3', 'eu-central-1', 'eu-south-1', 'eu-south-2'].map(
+          (r) => `arn:aws:bedrock:${r}::foundation-model/*`,
+        ),
       ],
     }),
   )

@@ -6,7 +6,7 @@ import { ChatBedrockConverse } from '@langchain/aws'
  * Models receive public notice text and product codes only (see each agent's call card).
  */
 export interface ModelSpec {
-  /** A Bedrock inference profile ID, such as us.amazon.nova-lite-v1:0. */
+  /** A Bedrock inference profile ID, such as eu.amazon.nova-lite-v1:0. */
   modelId: string
   maxTokens: number
   temperature?: number
@@ -25,10 +25,12 @@ export function chatModel(spec: ModelSpec): ChatBedrockConverse {
   })
 }
 
-/** Model per agent (ADR 0003). Changed here and nowhere else, and only after `make eval`. */
+/**
+ * Model per agent (ADR 0003), through EU cross-Region profiles: the AWS Organization this account
+ * belongs to allows eu-north-1 only (ADR 0004). Changed here and nowhere else, and only after `make eval`. */
 export const MODELS = {
-  watcher: { modelId: 'us.amazon.nova-micro-v1:0', maxTokens: 400 },
-  matcher: { modelId: 'us.amazon.nova-pro-v1:0', maxTokens: 300 },
-  checker: { modelId: 'us.anthropic.claude-haiku-4-5-20251001-v1:0', maxTokens: 300 },
-  writer: { modelId: 'us.amazon.nova-lite-v1:0', maxTokens: 450, temperature: 0.2 },
+  watcher: { modelId: 'eu.amazon.nova-micro-v1:0', maxTokens: 400 },
+  matcher: { modelId: 'eu.amazon.nova-pro-v1:0', maxTokens: 300 },
+  checker: { modelId: 'eu.anthropic.claude-haiku-4-5-20251001-v1:0', maxTokens: 300 },
+  writer: { modelId: 'eu.amazon.nova-lite-v1:0', maxTokens: 450, temperature: 0.2 },
 } satisfies Record<string, ModelSpec>
