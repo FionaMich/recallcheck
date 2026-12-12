@@ -45,12 +45,23 @@ export interface RecallNotice {
   url: string
 }
 
-/** Lot numbers from text such as "Lot #: PK25110035, Exp Date: 05/2029" or "Lots: A1234, A1235". */
+const LOT_LABEL = /\blot\s*(?:numbers?|nos?\.?|#\s*s?|s)?\s*[:#.]?\s*(.*?)(?=\bexp|\bexpir|$)/gi
+/** A later item of a lettered lot list: "b) 12251163B, Exp 05-31-2027". */
+const LOT_ITEM = /^\s*\(?[a-z]\)\s*(.*?)(?=\bexp|\bexpir|$)/i
+
+/**
+ * Lot numbers from text such as "Lot #: PK25110035, Exp Date: 05/2029", "Lots: A1234, A1235", or
+ * "Lot #: a) 12251163A, Exp ...; b) 12251163B, Exp ..." where later items carry no Lot label.
+ */
 export function extractLots(text: string): string[] {
   const lots = new Set<string>()
-  const pattern = /\blot\s*(?:numbers?|nos?\.?|#\s*s?|s)?\s*[:#.]?\s*([^;]*?)(?=\bexp|\bexpir|$|;)/gi
-  for (const m of text.matchAll(pattern)) {
-    for (const token of m[1]!.split(/[,\s/]+|\band\b/i)) {
+  let inList = false
+  for (const segment of text.split(';')) {
+    const found = [...segment.matchAll(LOT_LABEL)].map((m) => m[1]!)
+    const item = !found.length && inList ? segment.match(LOT_ITEM) : null
+    if (item) found.push(item[1]!)
+    inList = found.length > 0
+    for (const token of found.flatMap((f) => f.split(/[,\s/]+|\band\b/i))) {
       const t = token.replace(/[^A-Za-z0-9-]/g, '').toUpperCase()
       if (t.length >= 3 && /\d/.test(t) && !/^\d{1,2}-\d{4}$/.test(t)) lots.add(t)
     }

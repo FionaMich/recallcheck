@@ -39,6 +39,11 @@ function normalisedCode(system: CodeSystem, code: string): { normalised: string;
   return plain ? { normalised: plain, productKey: plain } : null
 }
 
+/** Strength numbers written with a unit or as a combination: "60 mg", "40 mg/10 mg/12.5mg", "40/10/12.5 mg". */
+function strengths(text: string): Set<string> {
+  return new Set([...text.toLowerCase().matchAll(/(?<![\d.,])(\d+(?:\.\d+)?)\s*(?=mg|mcg|µg|g\b|ml|%|\/\s*\d)/g)].map((m) => String(Number(m[1]))))
+}
+
 /**
  * Decides, without a model, whether a notice concerns a saved medicine.
  * Rules, in order: the market must agree; a saved lot that the notice does not list rules the
@@ -72,6 +77,10 @@ export function matchMedicine(notice: RecallNotice, med: SavedMedicine): MatchHy
       const base = ing.split(/\s+/)[0] ?? ''
       return base.length > 3 && words.has(base)
     })
+    // A strength the person wrote that the notice never mentions rules the medicine out; no strength written, a model and a person decide.
+    const wanted = strengths(med.name)
+    const listed = strengths(notice.description)
+    if (hit && wanted.size && listed.size && ![...wanted].some((s) => listed.has(s))) return null
     if (hit) return { ...base, verdict: 'name_candidate', rule: 'name_ingredient' }
   }
   return null

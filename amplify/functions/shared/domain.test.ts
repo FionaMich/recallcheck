@@ -57,6 +57,11 @@ describe('openFDA notice', () => {
     expect(extractLots('Lot Numbers: A1234, A1235 and B2001; Exp. 06/2028')).toEqual(['A1234', 'A1235', 'B2001'])
     expect(extractLots('All lots within expiry')).toEqual([])
   })
+
+  it('EC-MATCH-007 reads lots listed per pack as a) and b) after one Lot label', () => {
+    expect(extractLots('Lot #: a) 12251163A, Exp 05-31-2027; b) 12251163B, Exp 05-31-2027')).toEqual(['12251163A', '12251163B'])
+    expect(extractLots('Lot #: PK25110035; b) not a lot list, Exp 2027')).toEqual(['PK25110035'])
+  })
 })
 
 describe('Matcher rules', () => {
@@ -91,6 +96,13 @@ describe('Matcher rules', () => {
   it('EC-MATCH-006 does not treat a shared salt word as the same medicine', () => {
     expect(matchMedicine(notice, med({ codeSystem: undefined, productCode: undefined, name: 'metformin hydrochloride 500 mg' }))).toBeNull()
     expect(matchMedicine(notice, med({ codeSystem: undefined, productCode: undefined, name: 'Propranolol 60mg' }))?.verdict).toBe('name_candidate')
+  })
+
+  it('EC-MATCH-008 rules out a name-only medicine whose strength the notice does not list', () => {
+    const byName = (name: string) => matchMedicine(notice, med({ codeSystem: undefined, productCode: undefined, name }))
+    expect(byName('propranolol 10 mg tablets')).toBeNull()
+    expect(byName('propranolol ER 60 mg capsules')?.verdict).toBe('name_candidate')
+    expect(byName('propranolol')?.verdict).toBe('name_candidate')
   })
 })
 
