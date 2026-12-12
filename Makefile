@@ -2,8 +2,10 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 PROFILE ?= recallcheck
+# The public site on Amplify Hosting; the Notifier's email links point here.
+export RECALLCHECK_SITE_URL ?= https://main.d3nvjgcuue3k65.amplifyapp.com
 
-.PHONY: help install lint typecheck test test-edge eval test-e2e screenshots deploy budget email-key destroy test-all \
+.PHONY: help install lint typecheck test test-edge eval test-e2e screenshots deploy site budget email-key destroy test-all \
         up seed test-contract chaos load interview test-mcp cluster-up chain chain-bench
 
 help: ## List the commands
@@ -38,6 +40,9 @@ screenshots: ## Redraw every README screenshot from live commands
 
 deploy: ## Deploy a personal Amplify sandbox once (needs `aws login --profile $(PROFILE)`)
 	npx ampx sandbox --once --profile $(PROFILE)
+
+site: ## Build the web app and publish it to Amplify Hosting (the backend must be deployed first)
+	scripts/publish-site.sh $(PROFILE)
 
 budget: ## Create or update the $$5 a month Bedrock budget alarm (Budgets is global, not in CloudFormation here)
 	PROFILE=$(PROFILE) scripts/budget.sh
