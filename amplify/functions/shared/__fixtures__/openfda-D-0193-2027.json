@@ -1,0 +1,84 @@
+{
+  "status": "Ongoing",
+  "city": "Parsippany",
+  "state": "NJ",
+  "country": "United States",
+  "classification": "Class II",
+  "openfda": {
+    "application_number": [
+      "ANDA211094"
+    ],
+    "brand_name": [
+      "DASATINIB"
+    ],
+    "generic_name": [
+      "DASATINIB"
+    ],
+    "manufacturer_name": [
+      "Teva Pharmaceuticals, Inc."
+    ],
+    "product_ndc": [
+      "0480-3523",
+      "0480-5101",
+      "0480-5102",
+      "0480-5103",
+      "0480-5104",
+      "0480-3524"
+    ],
+    "product_type": [
+      "HUMAN PRESCRIPTION DRUG"
+    ],
+    "route": [
+      "ORAL"
+    ],
+    "substance_name": [
+      "DASATINIB"
+    ],
+    "rxcui": [
+      "643105",
+      "643107",
+      "643109",
+      "799047",
+      "1045402",
+      "1045406"
+    ],
+    "spl_id": [
+      "97769ebd-872d-4851-bf3f-51630e995dd6"
+    ],
+    "spl_set_id": [
+      "3000fd91-1b09-4d72-8522-1ca5e35ed956"
+    ],
+    "package_ndc": [
+      "0480-5101-06",
+      "0480-5102-06",
+      "0480-5103-06",
+      "0480-3523-56",
+      "0480-5104-56",
+      "0480-3524-56"
+    ],
+    "is_original_packager": [
+      true
+    ],
+    "unii": [
+      "RBZ1571X5H"
+    ]
+  },
+  "product_type": "Drugs",
+  "event_id": "100273",
+  "recalling_firm": "Teva Pharmaceuticals USA, Inc",
+  "address_1": "400 Interpace Pkwy Bldg A",
+  "address_2": "",
+  "postal_code": "07054-1120",
+  "voluntary_mandated": "Voluntary: Firm initiated",
+  "initial_firm_notification": "Telephone",
+  "distribution_pattern": "Nationwide in the USA.",
+  "recall_number": "D-0193-2027",
+  "product_description": "Dasatinib Tablets, 100 mg, 30 Tablets per bottle, Rx only, Manufactured For: Teva Pharmaceuticals, Parsippany, NJ 07054.  NDC: 0480-5104-56",
+  "product_quantity": "1,992 bottles",
+  "reason_for_recall": "Product Mix-up: 50mg Dasatinib tablets found in two bottles of Dasatinib 100mg tablets.",
+  "recall_initiation_date": "20261103",
+  "center_classification_date": "20261123",
+  "report_date": "20261125",
+  "code_info": "Lot #: 6267124, Exp. Date 11/2027",
+  "more_code_info": ""
+}
