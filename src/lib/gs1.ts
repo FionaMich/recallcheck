@@ -16,7 +16,7 @@ const VARIABLE = new Set(['10', '21'])
 
 function gtinValid(g: string): boolean {
   if (!/^\d{14}$/.test(g)) return false
-  const sum = [...g.slice(0, 13)].reverse().reduce((s, c, i) => s + Number(c) * (i % 2 === 0 ? 3 : 1), 0)
+  const sum = g.slice(0, 13).split('').reverse().reduce((s, c, i) => s + Number(c) * (i % 2 === 0 ? 3 : 1), 0)
   return (10 - (sum % 10)) % 10 === Number(g[13])
 }
 
