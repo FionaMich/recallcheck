@@ -1,0 +1,51 @@
+# The standard commands (same names in every portfolio repository). Run `make help` for the list.
+SHELL := /bin/bash
+.DEFAULT_GOAL := help
+PROFILE ?= recallcheck
+
+.PHONY: help install lint typecheck test test-edge eval test-e2e screenshots deploy destroy test-all \
+        up seed test-contract chaos load interview test-mcp cluster-up chain chain-bench
+
+help: ## List the commands
+	@grep -hE '^[a-z0-9 -]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-14s %s\n", $$1, $$2}'
+
+install: ## Install the app's and the agent functions' dependencies
+	npm ci
+	npm ci --prefix amplify/functions
+
+lint: ## oxlint and ESLint, without fixing
+	npx oxlint .
+	npx eslint .
+
+typecheck: ## Type-check the Vue app and its tool configs
+	npx vue-tsc --build
+
+test: ## Backend tests in Node, component tests in jsdom
+	npm run test:backend
+	npx vitest run src
+
+test-edge: ## Every edge-case test by ID, as a table; fails if any is red
+	node scripts/edge-case-report.mjs
+
+eval: ## The golden set against evals/thresholds.json
+	npm run eval
+
+test-e2e: ## Playwright journeys (needs the dev server and Playwright's browser)
+	npx playwright test --trace off
+
+screenshots: ## Redraw every README screenshot from live commands
+	bash scripts/readme-shots.sh
+
+deploy: ## Deploy a personal Amplify sandbox once (needs `aws login --profile $(PROFILE)`)
+	npx ampx sandbox --once --profile $(PROFILE)
+
+destroy: ## Delete the personal Amplify sandbox
+	npx ampx sandbox delete --profile $(PROFILE)
+
+test-all: lint typecheck test test-edge eval ## Everything CI runs
+
+up seed test-contract chaos load interview test-mcp: ## Not built yet (see the README, Not built yet)
+	@echo "make $@: not built yet; see the README's Not built yet list."
+
+cluster-up chain chain-bench: ## Not part of RecallCheck (no cluster, no ledger)
+	@echo "make $@: not part of RecallCheck, which runs on serverless AWS and stores no ledger."
