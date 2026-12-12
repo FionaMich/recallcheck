@@ -178,7 +178,7 @@ setEnv(['notifier'], {
   RESEND_KEY_PARAM: resendKeyParam,
   // Resend's shared sender until a domain is verified; it then delivers only to the Resend account's own address.
   EMAIL_FROM: process.env.RECALLCHECK_EMAIL_FROM ?? 'RecallCheck <onboarding@resend.dev>',
-  // shortcut: localhost until Amplify Hosting is live, then set RECALLCHECK_SITE_URL to the public URL.
+  // make deploy sets RECALLCHECK_SITE_URL to the Amplify Hosting site; a bare sandbox links to the local dev server.
   SITE_URL: process.env.RECALLCHECK_SITE_URL ?? 'http://localhost:5179',
 })
 fn.notifier.addToRolePolicy(new iam.PolicyStatement({ actions: ['cognito-idp:AdminGetUser'], resources: [userPool.userPoolArn] }))
