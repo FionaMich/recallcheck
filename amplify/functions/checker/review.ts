@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { chatModel, MODELS } from '../shared/bedrock'
 import type { MatchHypothesis } from '../shared/match'
 import type { MedicineCodes } from '../shared/medicines'
-import type { RecallNotice } from '../shared/notice'
+import { modelSafeDescription, type RecallNotice } from '../shared/notice'
 import type { CheckerStance } from '../shared/receipt'
 
 export const Review = z.object({
@@ -21,7 +21,7 @@ export function checkerPrompt(n: RecallNotice, med: Pick<MedicineCodes, 'codeSys
     'Say "agree" if the notice clearly covers this medicine, "disagree" if it clearly does not, otherwise "unsure".',
     'Give a one-sentence reason that quotes the notice. Do not give medical advice.',
     '',
-    `Notice product description: ${n.description}`,
+    `Notice product description: ${modelSafeDescription(n.description)}`,
     `Notice reason: ${n.reason}`,
     `Notice lots: ${n.lots.join(', ') || 'none listed'}`,
     `Notice product codes: ${n.products.map((p) => `${p.system} ${p.code}`).join(', ') || 'none'}`,

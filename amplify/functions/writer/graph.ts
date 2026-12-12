@@ -1,6 +1,6 @@
 import { Annotation, END, START, StateGraph } from '@langchain/langgraph'
 import { checkAlertText, PHARMACIST_LINE, type Violation } from '../shared/claimcheck'
-import type { RecallNotice } from '../shared/notice'
+import { modelSafeDescription, type RecallNotice } from '../shared/notice'
 
 export const MAX_DRAFTS = 3
 
@@ -28,7 +28,7 @@ export function writerPrompt(n: RecallNotice, lotKnown: boolean, previous?: { dr
     `End with exactly: "Please ${PHARMACIST_LINE} before your next dose."`,
     '',
     `Firm: ${n.firm}`,
-    `Product: ${n.description}`,
+    `Product: ${modelSafeDescription(n.description)}`,
     `Reason: ${n.reason}`,
     `Lots: ${n.lots.join(', ') || 'none listed'}`,
     `Classification: ${n.classification}`,

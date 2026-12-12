@@ -7,7 +7,7 @@ import oxycodone from './__fixtures__/openfda-D-0195-2027.json'
 import { parseOpenFda, type OpenFdaEnforcement } from './feeds/openfda'
 import { matchMedicine, type SavedMedicine } from './match'
 import { findNdcs, parseNdc } from './ndc'
-import { extractLots } from './notice'
+import { extractLots, modelSafeDescription } from './notice'
 import { base64url, derToP1363, fromBase64url } from './receipt'
 
 const notice = parseOpenFda(propranolol as OpenFdaEnforcement)
@@ -154,5 +154,18 @@ describe('Receipt signatures', () => {
       const key = await crypto.subtle.importKey('jwk', publicKey.export({ format: 'jwk' }), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify'])
       expect(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, raw, message)).toBe(true)
     }
+  })
+})
+
+describe('modelSafeDescription', () => {
+  const text = parseOpenFda(propranolol as OpenFdaEnforcement).description
+
+  it('drops the firms’ business addresses, which the Guardrail blocks as addresses', () => {
+    const safe = modelSafeDescription(text)
+    expect(safe).not.toMatch(/Berkeley Heights|Vandalia|07922|04377|Manufactured by|Distributed by/)
+  })
+
+  it('keeps what the Checker and Writer need: product, strength, form, pack and code', () => {
+    expect(modelSafeDescription(text)).toBe('Propranolol Hydrochloride, 60 mg, Extended-Release Capsules, USP, 100-count bottles, Rx only. NDC: 51991-817-01')
   })
 })
