@@ -352,7 +352,7 @@ Every change reaches `develop` through a pull request, and every pull request ru
 
 - The web app: medicine list, live alerts, caregiver view, `/verify/{hash}` and its WebCrypto check in the browser, accessibility, the synthetic data banner.
 - Any deployment, so no live URL, AWS console screenshots or measured cost yet.
-- The Checker's evaluation (needs Bedrock) and call cards for the Checker and Writer in `docs/ai-governance/model-calls/`.
+- The Checker's evaluation (needs Bedrock) and call cards for the Checker and Writer (kept with the private build notes).
 - LangSmith tracing with identifiers masked.
 - Health Canada, TGA and HPRA feeds and their regions.
 - The MCP server on Amazon Bedrock AgentCore Gateway (`check_recalls`, `get_recall_notice`, `verify_alert`, `my_alerts`).
