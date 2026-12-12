@@ -1,0 +1,58 @@
+// Screenshots the live site, desktop and phone: node scripts/site-shots.mjs [site-url]
+// Anonymous browser against the public URL, so the pictures show exactly what a judge sees.
+import { chromium } from 'playwright'
+import { mkdirSync } from 'node:fs'
+
+const site = process.argv[2] ?? process.env.RECALLCHECK_SITE_URL ?? 'https://main.d3nvjgcuue3k65.amplifyapp.com'
+const dir = '.github/readme/10-live-site'
+mkdirSync(dir, { recursive: true })
+
+const scan = (page, serial) => page.locator('li', { hasText: serial }).getByRole('button', { name: 'Scan this' }).click()
+const status = (page, text) => page.getByRole('status').filter({ hasText: text }).waitFor()
+
+const shots = [
+  ['01-home', '/', async () => {}],
+  ['02-recall-affected', '/recall/sample', async (page) => {
+    await page.getByRole('button', { name: 'Try the recalled pack' }).click()
+    await status(page, 'Your pack is named in this recall')
+  }],
+  ['03-receipt-verified', `/verify/${process.env.VITE_SAMPLE_RECEIPT ?? 'ac30c6746cc7b4ed35901cd98bfc3548b258572a845371473a485c98754fe860'}`, async (page) => {
+    await page.getByText('Genuine').first().waitFor({ timeout: 20_000 })
+  }],
+  ['04-pharmacy-us-recalled', '/pharmacy', async (page) => {
+    await page.getByRole('radio', { name: 'Dispense' }).click()
+    await scan(page, 'SYNTH0001')
+    await status(page, 'Do not dispense')
+  }],
+  ['05-pharmacy-eu-falsified', '/pharmacy', async (page) => {
+    await page.getByRole('radio', { name: /Ireland/ }).click()
+    await page.getByRole('radio', { name: 'Receive' }).click()
+    await scan(page, 'EUSYN9999')
+    await status(page, 'possible falsified medicine')
+  }],
+  ['06-sign-in', '/app', async (page) => { await page.waitForTimeout(1500) }],
+]
+
+const devices = [
+  ['desktop', { viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 }],
+  ['phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }],
+]
+
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
+for (const [device, options] of devices) {
+  const context = await browser.newContext({ ...options, colorScheme: 'light', reducedMotion: 'reduce' })
+  const page = await context.newPage()
+  page.on('pageerror', (e) => { throw new Error(`${device}: page error ${e.message}`) })
+  for (const [name, path, act] of shots) {
+    await page.goto(site + path, { waitUntil: 'networkidle' })
+    await act(page)
+    await page.waitForTimeout(400)
+    const verdict = page.getByRole('status').first()
+    if (name !== '01-home' && name !== '06-sign-in' && await verdict.count()) await verdict.scrollIntoViewIfNeeded()
+    const file = `${dir}/${name}-${device}.jpg`
+    await page.screenshot({ path: file, type: 'jpeg', quality: 85, timeout: 120_000 })
+    console.log(file)
+  }
+  await context.close()
+}
+await browser.close()
