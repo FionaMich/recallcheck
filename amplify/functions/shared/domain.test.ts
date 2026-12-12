@@ -1,0 +1,146 @@
+import { generateKeyPairSync, sign } from 'node:crypto'
+import { describe, expect, it } from 'vitest'
+import { canonicalJson } from './canonical'
+import { checkAlertText } from './claimcheck'
+import propranolol from './__fixtures__/openfda-D-0194-2027.json'
+import oxycodone from './__fixtures__/openfda-D-0195-2027.json'
+import { parseOpenFda, type OpenFdaEnforcement } from './feeds/openfda'
+import { matchMedicine, type SavedMedicine } from './match'
+import { findNdcs, parseNdc } from './ndc'
+import { extractLots } from './notice'
+import { base64url, derToP1363, fromBase64url } from './receipt'
+
+const notice = parseOpenFda(propranolol as OpenFdaEnforcement)
+const med = (over: Partial<SavedMedicine>): SavedMedicine => ({
+  medicineId: 'm1',
+  householdId: 'h1',
+  market: 'US',
+  codeSystem: 'NDC',
+  productCode: '51991-817-01',
+  lot: 'PK25110035',
+  ...over,
+})
+
+describe('NDC', () => {
+  it('pads every 10-digit shape to the same 11 digits', () => {
+    expect(parseNdc('51991-817-01')?.normalised).toBe('51991081701')
+    expect(parseNdc('51991-0817-01')?.normalised).toBe('51991081701')
+    expect(parseNdc('51991081701')?.productKey).toBe('519910817')
+    expect(parseNdc('1234-5678-90')?.normalised).toBe('01234567890')
+  })
+
+  it('refuses a bare 10-digit code, because its shape is ambiguous', () => {
+    expect(parseNdc('5199181701')).toBeNull()
+  })
+
+  it('finds every NDC written in a description', () => {
+    const codes = findNdcs(oxycodone.product_description).map((n) => n.written)
+    expect(codes).toEqual(['68084-354-01', '68084-354-11'])
+  })
+})
+
+describe('openFDA notice', () => {
+  it('keeps the described NDC as the recalled product and the family as related only', () => {
+    expect(notice.products.map((p) => p.code)).toEqual(['51991-817-01'])
+    expect(notice.relatedProducts.map((p) => p.code)).toContain('51991-818-01')
+    expect(notice.lots).toEqual(['PK25110035'])
+    expect(notice.sourceHash).toMatch(/^[0-9a-f]{64}$/)
+  })
+
+  it('hashes the same record to the same notice hash whatever its key order', () => {
+    const reordered = Object.fromEntries(Object.entries(propranolol).reverse()) as OpenFdaEnforcement
+    expect(parseOpenFda(reordered).sourceHash).toBe(notice.sourceHash)
+  })
+
+  it('reads lots in the shapes regulators write them', () => {
+    expect(extractLots('Lot #: PK25110035, Exp Date: 05/2029')).toEqual(['PK25110035'])
+    expect(extractLots('Lot Numbers: A1234, A1235 and B2001; Exp. 06/2028')).toEqual(['A1234', 'A1235', 'B2001'])
+    expect(extractLots('All lots within expiry')).toEqual([])
+  })
+})
+
+describe('Matcher rules', () => {
+  it('matches the recalled package and lot', () => {
+    expect(matchMedicine(notice, med({}))?.verdict).toBe('match')
+  })
+
+  it('matches a different pack size of the same product when the lot is listed', () => {
+    expect(matchMedicine(notice, med({ productCode: '51991-817-05' }))?.rule).toBe('product_code_and_lot')
+  })
+
+  it('EC-MATCH-001 refuses a different strength from the same product family', () => {
+    expect(matchMedicine(notice, med({ productCode: '51991-818-01' }))).toBeNull()
+  })
+
+  it('EC-MATCH-002 refuses a saved lot the notice does not list', () => {
+    expect(matchMedicine(notice, med({ lot: 'PK99999999' }))).toBeNull()
+  })
+
+  it('EC-MATCH-003 asks the person to check the box when no lot was saved', () => {
+    expect(matchMedicine(notice, med({ lot: undefined }))?.verdict).toBe('check_lot')
+  })
+
+  it('EC-MATCH-004 refuses a medicine saved in another market', () => {
+    expect(matchMedicine(notice, med({ market: 'IE' }))).toBeNull()
+  })
+
+  it('EC-MATCH-005 matches lots written with different spacing or case', () => {
+    expect(matchMedicine(notice, med({ lot: 'pk 2511-0035' }))?.verdict).toBe('match')
+  })
+
+  it('EC-MATCH-006 does not treat a shared salt word as the same medicine', () => {
+    expect(matchMedicine(notice, med({ codeSystem: undefined, productCode: undefined, name: 'metformin hydrochloride 500 mg' }))).toBeNull()
+    expect(matchMedicine(notice, med({ codeSystem: undefined, productCode: undefined, name: 'Propranolol 60mg' }))?.verdict).toBe('name_candidate')
+  })
+})
+
+describe('Writer claim checks', () => {
+  const good =
+    'Breckenridge Pharmaceutical has recalled Propranolol Hydrochloride 60 mg extended-release capsules, lot PK25110035, because metal pieces were found. Check the lot number on your bottle and speak to your pharmacist before your next dose.'
+
+  it('passes an alert that only repeats the notice', () => {
+    expect(checkAlertText(good, notice)).toEqual([])
+  })
+
+  it('EC-WRITE-001 refuses an alert that tells someone to stop taking a medicine', () => {
+    expect(checkAlertText(`${good} Stop taking it now.`, notice).map((v) => v.rule)).toContain('stop_taking')
+  })
+
+  it('EC-WRITE-002 refuses a date the notice does not contain', () => {
+    expect(checkAlertText(`${good} The recall began on 2026-12-01.`, notice).map((v) => v.rule)).toContain('date_not_in_notice')
+  })
+
+  it('EC-WRITE-003 refuses certainty the notice does not state', () => {
+    expect(checkAlertText(`${good} The capsules will harm you.`, notice).map((v) => v.rule)).toContain('certainty_raised')
+  })
+
+  it('EC-WRITE-004 refuses a leftover placeholder', () => {
+    expect(checkAlertText(`${good} Dear [PATIENT NAME],`, notice).map((v) => v.rule)).toContain('placeholder')
+  })
+
+  it('EC-WRITE-005 refuses an alert without the pharmacist line', () => {
+    expect(checkAlertText('Propranolol lot PK25110035 has been recalled.', notice).map((v) => v.rule)).toContain('missing_pharmacist_line')
+  })
+
+  it('EC-WRITE-006 refuses a strength or lot the notice does not contain', () => {
+    const rules = checkAlertText(`${good} Lot PK25110036 of the 80 mg capsules too.`, notice).map((v) => v.rule)
+    expect(rules).toEqual(expect.arrayContaining(['lot_not_in_notice', 'number_not_in_notice']))
+  })
+})
+
+describe('Receipt signatures', () => {
+  it('canonical JSON is independent of key order', () => {
+    expect(canonicalJson({ b: 1, a: { d: [1, { f: 2, e: 3 }], c: null } })).toBe('{"a":{"c":null,"d":[1,{"e":3,"f":2}]},"b":1}')
+  })
+
+  it('a KMS-style DER signature converts to the form WebCrypto verifies', async () => {
+    const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' })
+    const message = new TextEncoder().encode(canonicalJson({ hello: 'world' }))
+    for (let i = 0; i < 20; i++) {
+      const der = sign('sha256', message, { key: privateKey, dsaEncoding: 'der' })
+      const raw = fromBase64url(base64url(derToP1363(new Uint8Array(der))))
+      const key = await crypto.subtle.importKey('jwk', publicKey.export({ format: 'jwk' }), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify'])
+      expect(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, raw, message)).toBe(true)
+    }
+  })
+})
