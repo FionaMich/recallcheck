@@ -45,6 +45,7 @@ watch(
       <RouterLink to="/" class="brand" aria-label="RecallCheck, home">RecallCheck</RouterLink>
       <nav aria-label="Main">
         <RouterLink :to="{ path: '/', hash: '#how' }" class="nav">How it works</RouterLink>
+        <RouterLink to="/recall/sample" class="nav">A recall</RouterLink>
         <RouterLink to="/verify" class="nav">Verify</RouterLink>
         <a href="https://github.com/FionaMich/recallcheck" class="nav">Source</a>
         <button class="theme" type="button" :aria-pressed="theme === 'dark'" @click="toggleTheme">
@@ -67,6 +68,7 @@ watch(
         RecallCheck tells you that a recall notice names your pack. It never tells you to stop or change a medicine. Speak to your pharmacist.
       </p>
       <ul class="links mono">
+        <li><RouterLink to="/recall/sample">A recall, explained</RouterLink></li>
         <li><RouterLink to="/verify">Verify a receipt</RouterLink></li>
         <li><a href="https://github.com/FionaMich/recallcheck">Source, MIT licence</a></li>
         <li>AWS Amplify Gen 2 · eu-north-1</li>
