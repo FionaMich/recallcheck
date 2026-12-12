@@ -1,7 +1,6 @@
 import { defineBackend } from '@aws-amplify/backend'
 import { Duration, RemovalPolicy, Stack, Tags } from 'aws-cdk-lib'
 import * as bedrock from 'aws-cdk-lib/aws-bedrock'
-import * as budgets from 'aws-cdk-lib/aws-budgets'
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb'
 import * as events from 'aws-cdk-lib/aws-events'
 import * as targets from 'aws-cdk-lib/aws-events-targets'
@@ -38,8 +37,8 @@ for (const table of Object.values(backend.data.resources.cfnResources.amplifyDyn
 const medicineTable = backend.data.resources.tables['Medicine']!
 
 // ---------------------------------------------------------------- Pipeline resources
-// They live in the functions' own stack: the bus's rules point at the functions and the functions
-// point at the bus, which across two stacks would be a circular dependency.
+// They live in the functions' own stack (the data stack, via resourceGroupName): the bus's rules point
+// at the functions and the functions point at the bus, which across two stacks would be a cycle.
 const fn = {
   watcherUs: backend.watcherUs.resources.lambda,
   matcher: backend.matcher.resources.lambda,
@@ -137,24 +136,8 @@ const guardrailVersion = new bedrock.CfnGuardrailVersion(guardrailStack, 'Guardr
 })
 
 // ---------------------------------------------------------------- Budget alarm
-// The address comes from the deploying shell or the Amplify console, never from the repository.
-const alertEmail = process.env.BUDGET_ALERT_EMAIL
-if (alertEmail) {
-  const budgetStack = backend.createStack('Budget')
-  new budgets.CfnBudget(budgetStack, 'BedrockBudget', {
-    budget: {
-      budgetName: `recallcheck-bedrock-${budgetStack.stackName.slice(-8)}`,
-      budgetType: 'COST',
-      timeUnit: 'MONTHLY',
-      budgetLimit: { amount: 5, unit: 'USD' },
-      costFilters: { Service: ['Amazon Bedrock'] },
-    },
-    notificationsWithSubscribers: [50, 90, 100].map((threshold) => ({
-      notification: { notificationType: threshold === 100 ? 'FORECASTED' : 'ACTUAL', comparisonOperator: 'GREATER_THAN', threshold, thresholdType: 'PERCENTAGE' },
-      subscribers: [{ subscriptionType: 'EMAIL', address: alertEmail }],
-    })),
-  })
-}
+// Not here: CloudFormation in eu-north-1 has no AWS::Budgets::Budget. Budgets is a global API, so
+// scripts/budget.sh creates the alarm once (make budget).
 
 // ---------------------------------------------------------------- Wiring and least privilege
 type FnName = keyof typeof fn
@@ -171,7 +154,11 @@ noticeBucket.grantRead(fn.watcherUs) // the conditional put needs to see an exis
 for (const f of [fn.matcher, fn.checker, fn.signer, fn.writer, fn.recall, fn.publicApi]) noticeBucket.grantRead(f)
 
 setEnv(['matcher', 'checker'], { MEDICINE_TABLE: medicineTable.tableName })
-for (const f of [fn.matcher, fn.checker]) medicineTable.grantReadData(f)
+for (const f of [fn.matcher, fn.checker]) {
+  medicineTable.grantReadData(f)
+  // Amplify's table is imported without its indexes, so grantReadData leaves byProductKey and byMarket out.
+  f.addToRolePolicy(new iam.PolicyStatement({ actions: ['dynamodb:Query'], resources: [`${medicineTable.tableArn}/index/*`] }))
+}
 
 setEnv(['signer', 'publicApi'], { RECEIPTS_TABLE: receipts.tableName, SIGNING_KEY_ID: signingKey.keyId })
 receipts.grantWriteData(fn.signer)

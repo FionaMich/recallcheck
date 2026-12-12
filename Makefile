@@ -3,7 +3,7 @@ SHELL := /bin/bash
 .DEFAULT_GOAL := help
 PROFILE ?= recallcheck
 
-.PHONY: help install lint typecheck test test-edge eval test-e2e screenshots deploy destroy test-all \
+.PHONY: help install lint typecheck test test-edge eval test-e2e screenshots deploy budget destroy test-all \
         up seed test-contract chaos load interview test-mcp cluster-up chain chain-bench
 
 help: ## List the commands
@@ -38,6 +38,9 @@ screenshots: ## Redraw every README screenshot from live commands
 
 deploy: ## Deploy a personal Amplify sandbox once (needs `aws login --profile $(PROFILE)`)
 	npx ampx sandbox --once --profile $(PROFILE)
+
+budget: ## Create or update the $$5 a month Bedrock budget alarm (Budgets is global, not in CloudFormation here)
+	PROFILE=$(PROFILE) scripts/budget.sh
 
 destroy: ## Delete the personal Amplify sandbox
 	npx ampx sandbox delete --profile $(PROFILE)
