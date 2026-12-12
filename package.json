@@ -14,9 +14,11 @@
     "lint": "run-s \"lint:*\"",
     "lint:oxlint": "oxlint . --fix",
     "lint:eslint": "eslint . --fix --cache",
-    "format": "prettier --write --experimental-cli src/"
+    "format": "prettier --write --experimental-cli src/",
+    "test:backend": "vitest run --config vitest.backend.config.ts"
   },
   "dependencies": {
+    "@aws-amplify/ui-vue": "^4.4.8",
     "aws-amplify": "^6.22.2",
     "pinia": "^4.1.0",
     "vue": "^3.5.47",
@@ -27,6 +29,7 @@
     "@aws-amplify/backend-cli": "^1.10.1",
     "@playwright/test": "^1.65.2",
     "@tsconfig/node26": "^26.0.2",
+    "@types/aws-lambda": "^8.10.165",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^26.6.11",
     "@vitejs/plugin-vue": "^6.1.1",

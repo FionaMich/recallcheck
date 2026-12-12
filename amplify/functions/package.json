@@ -1,0 +1,20 @@
+{
+  "name": "recallcheck-agents",
+  "private": true,
+  "type": "module",
+  "description": "Dependencies of the agent Lambda functions, kept apart from the Amplify CLI's pinned versions.",
+  "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1189.0",
+    "@aws-sdk/client-dynamodb": "^3.1189.0",
+    "@aws-sdk/client-eventbridge": "^3.1189.0",
+    "@aws-sdk/client-kms": "^3.1189.0",
+    "@aws-sdk/client-s3": "^3.1189.0",
+    "@aws-sdk/client-sesv2": "^3.1189.0",
+    "@aws-sdk/lib-dynamodb": "^3.1189.0",
+    "@langchain/aws": "^1.5.4",
+    "@langchain/core": "^1.5.4",
+    "@langchain/langgraph": "^1.8.0",
+    "langsmith": "^0.14.6",
+    "zod": "^4.6.7"
+  }
+}

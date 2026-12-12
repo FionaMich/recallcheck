@@ -1,0 +1,12 @@
+import { defineFunction } from '@aws-amplify/backend'
+
+/** Watcher for the US market: openFDA drug enforcement reports, every hour. */
+export const watcherUs = defineFunction({
+  name: 'watcher-us',
+  entry: './handler.ts',
+  timeoutSeconds: 120,
+  memoryMB: 512,
+  runtime: 22,
+  schedule: 'every 1h',
+  environment: { MARKET: 'US', LOOKBACK_DAYS: '30' },
+})
