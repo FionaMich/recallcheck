@@ -138,7 +138,7 @@ describe('Receipt signatures', () => {
     const message = new TextEncoder().encode(canonicalJson({ hello: 'world' }))
     for (let i = 0; i < 20; i++) {
       const der = sign('sha256', message, { key: privateKey, dsaEncoding: 'der' })
-      const raw = fromBase64url(base64url(derToP1363(new Uint8Array(der))))
+      const raw = new Uint8Array(fromBase64url(base64url(derToP1363(new Uint8Array(der))))) // copy onto a plain ArrayBuffer for WebCrypto
       const key = await crypto.subtle.importKey('jwk', publicKey.export({ format: 'jwk' }), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify'])
       expect(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, raw, message)).toBe(true)
     }
