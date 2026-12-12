@@ -44,56 +44,12 @@ RecallCheck uses this recall, saved exactly as the FDA published it in `amplify/
 
 ## Architecture
 
-```mermaid
-flowchart LR
-  subgraph People["People (synthetic accounts)"]
-    web["Vue 3 web app<br/>Amplify Hosting"]
-    anyone["Anyone with a receipt link<br/>/verify/{hash}"]
-  end
-  subgraph Amplify["Amplify Gen 2 backend, us-east-1"]
-    cognito["Cognito<br/>email sign-in, TOTP MFA"]
-    appsync["AppSync + DynamoDB<br/>Household, Medicine, Alert, consent"]
-  end
-  subgraph Pipeline["Agent pipeline: one Lambda per agent"]
-    watcher["Watcher<br/>hourly, openFDA<br/>no model"]
-    recall["Recall<br/>nightly re-run<br/>no model"]
-    matcher["Matcher<br/>code and lot rules<br/>no model"]
-    checker["Checker<br/>Claude Haiku 4.5<br/>flags only"]
-    signer["Signer<br/>KMS ECDSA P-256<br/>write once"]
-    writer["Writer<br/>Nova Lite, LangGraph<br/>code claim checks"]
-  end
-  bus{{"EventBridge bus<br/>IDs and hashes only<br/>DLQ after 4 retries"}}
-  s3[("S3 notice archive<br/>keyed by SHA-256")]
-  receipts[("Receipts table<br/>public, write once")]
-  kms["KMS signing key"]
-  guard["Bedrock Guardrail"]
-  publicapi["Public API<br/>receipts, notices, JWKS"]
-  fda["openFDA"]
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/00-architecture/architecture-dark.png">
+  <img alt="RecallCheck on AWS in us-east-1. A person reaches the Vue app on Amplify Hosting, signs in with Cognito and reads data through AppSync and DynamoDB. openFDA feeds the hourly Watcher; Watcher, Matcher, Checker, Signer and Writer Lambdas pass events on an EventBridge bus. The Watcher archives notices in S3, the nightly Recall replays them, the Checker calls Claude Haiku 4.5 and the Writer Nova Lite on Bedrock, the Signer signs with KMS and writes receipts to DynamoDB and alerts through AppSync. Anyone can verify a receipt through the public API, which reads the receipts table and the public key." src=".github/readme/00-architecture/architecture.png">
+</picture>
 
-  web --> cognito
-  web --> appsync
-  fda --> watcher
-  watcher -- "RecallNotice.v1" --> bus
-  recall -- "RecallNotice.v1" --> bus
-  bus --> matcher
-  matcher -- "MatchHypothesis.v1" --> bus
-  bus --> checker
-  checker -- "CheckedMatch.v1" --> bus
-  bus --> signer
-  signer -- "AlertSigned.v1" --> bus
-  bus --> writer
-  watcher --> s3
-  signer --> kms
-  signer --> receipts
-  signer --> appsync
-  writer --> appsync
-  checker -.-> guard
-  writer -.-> guard
-  anyone --> publicapi
-  publicapi --> receipts
-  publicapi --> kms
-  publicapi --> s3
-```
+Drawn with the stack-diagram skill from `.github/readme/00-architecture/architecture.src.html`, using AWS Architecture Icons.
 
 Events carry identifiers and hashes only: a notice hash, a medicine ID, a household ID, a verdict. No notice text and nothing about a person travels on the bus. An agent that needs the notice reads it from the archive by its hash.
 
@@ -255,6 +211,8 @@ amplify/
 scripts/
   pipeline-demo.ts        the pipeline run offline against a real recall
   readme-shots.sh         regenerates every README screenshot
+  render-diagram.mjs      screenshots a built diagram in light and dark themes
+.github/readme/00-architecture/architecture.src.html  diagram source (icons fetched at build time, never committed)
   terminal-shot.py        renders a terminal transcript as an image
   check-forbidden-files.sh  pre-commit guard
 src/                      Vue 3 app (starter template today)
