@@ -179,7 +179,7 @@ for (const f of [fn.watcherUs, fn.matcher, fn.checker, fn.writer]) {
       actions: ['bedrock:InvokeModel', 'bedrock:InvokeModelWithResponseStream'],
       resources: [
         `arn:aws:bedrock:${region}:${account}:inference-profile/eu.amazon.nova-*`,
-        `arn:aws:bedrock:${region}:${account}:inference-profile/eu.anthropic.claude-haiku-*`,
+        `arn:aws:bedrock:${region}:${account}:inference-profile/eu.anthropic.claude-opus-4-6-v1`,
         // EU cross-Region profiles route to these Regions' foundation models (aws bedrock list-inference-profiles).
         ...['eu-north-1', 'eu-west-1', 'eu-west-3', 'eu-central-1', 'eu-south-1', 'eu-south-2'].map(
           (r) => `arn:aws:bedrock:${r}::foundation-model/*`,
