@@ -156,6 +156,7 @@ Anyone can then fetch the receipt and the public key (`/.well-known/jwks.json`) 
 
 | Command | What it proves |
 | --- | --- |
+| `make test-all` | Lint, type checks, every test, the edge-case table and the evaluation, exactly as CI runs them on every pull request (`.github/workflows/ci.yml`, after a guards job: forbidden files, no AI attribution in commit messages, gitleaks). `make help` lists every command. |
 | `npm run test:backend` | 30 tests of the domain code: NDC parsing, notice parsing and hashing, every matcher rule, every claim check, the Writer graph's redraft and fallback, and receipt signatures verified with WebCrypto. |
 | `npm run eval` | The golden set: 20 real recall and medicine pairs with the answers written before any run, scored against `evals/thresholds.json`. Exits non-zero below a threshold. |
 | `npx tsx scripts/pipeline-demo.ts notice\|match\|write\|sign` | The real pipeline code run offline against recall D-0194-2027 and seven synthetic saved medicines, one stage at a time. No AWS account and no model needed. |
@@ -337,7 +338,6 @@ Five more recalls were taken from the openFDA enforcement API on 12 December 202
 - The web app: medicine list, live alerts, caregiver view, `/verify/{hash}` and its WebCrypto check in the browser, accessibility, the synthetic data banner.
 - Any deployment, so no live URL, AWS console screenshots or measured cost yet.
 - The Checker's evaluation (needs Bedrock) and call cards for the Checker and Writer in `docs/ai-governance/model-calls/`.
-- CI on GitHub Actions and the `make` harness.
 - LangSmith tracing with identifiers masked.
 - Health Canada, TGA and HPRA feeds and their regions.
 - The MCP server on Amazon Bedrock AgentCore Gateway (`check_recalls`, `get_recall_notice`, `verify_alert`, `my_alerts`).
