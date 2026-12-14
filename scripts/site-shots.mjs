@@ -12,6 +12,7 @@ const status = (page, text) => page.getByRole('status').filter({ hasText: text }
 
 const shots = [
   ['01-home', '/', async () => {}],
+  ['02-recall-notice', '/recall/sample', async () => {}],
   ['02-recall-affected', '/recall/sample', async (page) => {
     await page.getByRole('button', { name: 'Try the recalled pack' }).click()
     await status(page, 'Your pack is named in this recall')
@@ -48,7 +49,7 @@ for (const [device, options] of devices) {
     await act(page)
     await page.waitForTimeout(400)
     const verdict = page.getByRole('status').first()
-    if (name !== '01-home' && name !== '06-sign-in' && await verdict.count()) await verdict.scrollIntoViewIfNeeded()
+    if (!['01-home', '02-recall-notice', '06-sign-in'].includes(name) && await verdict.count()) await verdict.scrollIntoViewIfNeeded()
     const file = `${dir}/${name}-${device}.jpg`
     await page.screenshot({ path: file, type: 'jpeg', quality: 85, timeout: 120_000 })
     console.log(file)
