@@ -86,10 +86,10 @@ Pharmacy mode runs in the browser on synthetic packs today; a cloud-backed stock
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/readme/00-architecture/architecture-dark.png">
-  <img alt="RecallCheck on AWS in eu-north-1 (Stockholm). A person reaches the Vue app on Amplify Hosting, signs in with Cognito and reads data through AppSync and DynamoDB. openFDA feeds the hourly Watcher; Watcher, Matcher, Checker, Signer and Writer Lambdas pass events on an EventBridge bus. The Watcher archives notices in S3, the nightly Recall replays them, the Checker calls Claude Opus 4.6 and the Writer Nova Lite on Bedrock, the Signer signs with KMS and writes receipts to DynamoDB and alerts through AppSync. Anyone can verify a receipt through the public API, which reads the receipts table and the public key." src=".github/readme/00-architecture/architecture.png">
+  <img alt="RecallCheck on AWS in eu-north-1 (Stockholm). A person reaches the Vue app on Amplify Hosting, signs in with Cognito and reads data through AppSync and DynamoDB. openFDA, Health Canada and the EMA feed the Watchers; the Writer notifies the Notifier, which emails through Resend; Watcher, Matcher, Checker, Signer and Writer Lambdas pass events on an EventBridge bus. The Watcher archives notices in S3, the nightly Recall replays them, the Checker calls Claude Opus 4.6 and the Writer Nova Lite on Bedrock, the Signer signs with KMS and writes receipts to DynamoDB and alerts through AppSync. Anyone can verify a receipt through the public API, which reads the receipts table and the public key." src=".github/readme/00-architecture/architecture.png">
 </picture>
 
-Drawn with the stack-diagram skill from `.github/readme/00-architecture/architecture.src.html`, using AWS Architecture Icons. The diagram shows the US pipeline. The Canadian and EU Watchers feed the same bus with the same `RecallNotice.v1` event, and the Notifier listens for `AlertPublished.v1` after the Writer.
+Drawn with the stack-diagram skill from `.github/readme/00-architecture/architecture.src.html`, using AWS Architecture Icons and Lucide. The three Watchers share one box: each reads one regulator and emits the same `RecallNotice.v1` event.
 
 Events carry identifiers and hashes only: a notice hash, a medicine ID, a household ID, a verdict. No notice text and nothing about a person travels on the bus. An agent that needs the notice reads it from the archive by its hash.
 
@@ -433,7 +433,7 @@ The three Watchers' live run is shown under [Three markets](#three-markets-from-
 
 ## Not built yet
 
-- Screenshots of the live web app on desktop and phone, and an architecture diagram redrawn with the Canadian and EU Watchers and the Notifier.
+- Screenshots of the live web app on desktop and phone.
 - The Checker's evaluation, five runs with and without it. The first live alert recorded the Checker as `not_run`; the cause is being read from its logs.
 - Confirmed email delivery to a real inbox. The Notifier sends through Resend; the sending domain is not verified yet.
 - Git-connected deploys on Amplify Hosting, so each push to `main` publishes the site.

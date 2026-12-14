@@ -88,7 +88,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(22px, 
 
 .scroller { overflow-x: auto; border: 1px solid var(--color-rule-2); border-radius: var(--radius-card); }
 /* CANVAS SIZE: set width/height here AND on svg.edges AND its viewBox, keep the three in sync */
-.canvas { position: relative; width: 1212px; height: 960px; background: var(--color-paper);
+.canvas { position: relative; width: 1392px; height: 960px; background: var(--color-paper);
   background-image:
     linear-gradient(var(--color-rule) 1px, transparent 1px),
     linear-gradient(90deg, var(--color-rule) 1px, transparent 1px);
@@ -151,7 +151,7 @@ h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(22px, 
 .node .name span, .node .role span { background: var(--color-veil); backdrop-filter: blur(1.5px);
   padding: 0 var(--space-xs); border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 
-svg.edges { position:absolute; inset:0; width:1212px; height:960px; pointer-events:none; }
+svg.edges { position:absolute; inset:0; width:1392px; height:960px; pointer-events:none; }
 .e  { stroke: var(--color-accent); stroke-width:1.6; fill:none; }   /* primary flow */
 .n  { stroke: var(--color-neutral); stroke-width:1.4; fill:none; }  /* internal */
 path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
@@ -181,7 +181,7 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <div class="kicker">RecallCheck / AWS Builder Center hackathon / December 2026</div>
       <h1>RecallCheck architecture</h1>
     </div>
-    <p class="lede">Every resource is defined in TypeScript with AWS Amplify Gen 2. Agents pass typed events on one bus; only the Checker and Writer call a model.</p>
+    <p class="lede">Every resource is defined in TypeScript with AWS Amplify Gen 2. Agents pass typed events on one bus; only the Checker and Writer call a model. Three Watchers read the regulators' open data; the Notifier emails households that said yes.</p>
   </header>
   <div class="scroller">
   <div class="canvas">
@@ -194,7 +194,7 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
     <div class="group aws" style="left:240px; top:320px; width:900px; height:210px;">
       <div class="g-label"><img src="%%ICON_eventbridge%%" alt="">Amazon EventBridge bus: typed events, IDs and hashes only, DLQ after 4 retries</div>
     </div>
-    <svg class="edges" viewBox="0 0 1212 960" aria-hidden="true">
+    <svg class="edges" viewBox="0 0 1392 960" aria-hidden="true">
       <defs>
         <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
           <path d="M0 0 L10 5 L0 10 z" fill="context-stroke"/>
@@ -211,7 +211,7 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <text class="el" x="620" y="192" text-anchor="middle">JWT</text>
       <path class="aws" d="M726 200 H834" marker-end="url(#open)"/>
       <path class="aws" d="M126 410 H294" marker-end="url(#open)"/>
-      <text class="el" x="267" y="402" text-anchor="middle">hourly</text>
+      <text class="el" x="267" y="402" text-anchor="middle">open data</text>
       <path class="aws" d="M366 410 H474" marker-end="url(#open)"/>
       <text class="el" x="420" y="402" text-anchor="middle">notice</text>
       <path class="aws" d="M546 410 H654" marker-end="url(#open)"/>
@@ -242,6 +242,10 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <path class="aws" d="M1020 756 V725 H880 V696" marker-end="url(#open)"/>
       <text class="el" x="950" y="717" text-anchor="middle">public key</text>
       <path class="aws" d="M126 790 H1014" marker-end="url(#open)"/>
+      <path class="aws" d="M1108 376 V276" marker-end="url(#open)"/>
+      <text class="el" x="1114" y="304" text-anchor="start">notify</text>
+      <path class="aws" d="M1082 200 H1268" marker-end="url(#open)"/>
+      <text class="el" x="1226" y="192" text-anchor="middle">email</text>
       <text class="el" x="570" y="782" text-anchor="middle">GET /verify, /.well-known/jwks.json</text>
     </svg>
     <div class="node" style="left:24px;top:170px;">
@@ -249,8 +253,8 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <div class="name"><span>Person</span></div><div class="role"><span>synthetic household</span></div>
     </div>
     <div class="node" style="left:24px;top:380px;">
-      <div class="tile"><img src="%%ICON_fda%%" alt=""></div>
-      <div class="name"><span>openFDA</span></div><div class="role"><span>drug enforcement API</span></div>
+      <div class="tile"><img src="%%ICON_regulators%%" alt=""></div>
+      <div class="name"><span>Regulators</span></div><div class="role"><span>openFDA, Health Canada, EMA</span></div>
     </div>
     <div class="node" style="left:24px;top:760px;">
       <div class="tile"><img src="%%ICON_verify%%" alt=""></div>
@@ -274,7 +278,7 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
     </div>
     <div class="node" style="left:264px;top:380px;">
       <div class="tile bare"><img src="%%ICON_lambda%%" alt=""></div>
-      <div class="name"><span>Watcher</span></div><div class="role"><span>hourly, no model</span></div>
+      <div class="name"><span>Watchers</span></div><div class="role"><span>US 1h; CA, EU 12h</span></div>
     </div>
     <div class="node" style="left:444px;top:380px;">
       <div class="tile bare"><img src="%%ICON_lambda%%" alt=""></div>
@@ -316,10 +320,18 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <div class="tile bare"><img src="%%ICON_lambda%%" alt=""></div>
       <div class="name"><span>Public API</span></div><div class="role"><span>receipts, notices, JWKS</span></div>
     </div>
+    <div class="node" style="left:984px;top:170px;">
+      <div class="tile bare"><img src="%%ICON_lambda%%" alt=""></div>
+      <div class="name"><span>Notifier</span></div><div class="role"><span>email if opted in</span></div>
+    </div>
+    <div class="node" style="left:1236px;top:170px;">
+      <div class="tile"><img src="%%ICON_resend%%" alt=""></div>
+      <div class="name"><span>Resend</span></div><div class="role"><span>sends the email</span></div>
+    </div>
   </div>
   </div>
   <div class="foot">
-    <span>Synthetic households only. Recall notices are public FDA records.</span>
+    <span>Synthetic households only. Recall notices are public records from the FDA, Health Canada and the EMA.</span>
     <span>icons: AWS Architecture Icons / Lucide · made with <a href="https://github.com/caru-ini/stack-diagram" target="_blank" rel="noopener">stack-diagram</a></span>
   </div>
 </div>
