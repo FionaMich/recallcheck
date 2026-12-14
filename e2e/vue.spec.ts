@@ -7,6 +7,14 @@ test('the home page tells the story and labels the data as synthetic', async ({ 
   await expect(page.getByRole('heading', { name: /Six agents/ })).toBeVisible()
 })
 
+test.describe('with reduced motion', () => {
+  test.use({ reducedMotion: 'reduce' })
+  test('the home page loads and shows the demo still, instead of freezing', async ({ page }) => {
+    await page.goto('/', { timeout: 15_000 })
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('matched to the lot')
+  })
+})
+
 test('the verify page refuses a malformed hash without calling the API', async ({ page }) => {
   await page.goto('/verify')
   await page.getByLabel('Receipt hash').fill('not-a-hash')

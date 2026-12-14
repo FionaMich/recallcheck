@@ -203,10 +203,15 @@ function play(i: number) {
     tl = build(chapter.value.id)
     // Stretch the script to the chapter's length so every tab bar fills at the same pace.
     tl.timeScale(tl.duration() / chapter.value.seconds)
+    if (reducedMotion()) {
+      // Show the last frame without firing onComplete, which would chain every chapter forever and freeze the page.
+      tl.progress(1, true).pause()
+      progress.value = 1
+      return
+    }
     tl.eventCallback('onUpdate', () => (progress.value = tl!.progress()))
     tl.eventCallback('onComplete', () => play((active.value + 1) % chapters.length))
-    if (reducedMotion()) tl.progress(1).pause()
-    else if (onScreen && !paused.value) tl.play()
+    if (onScreen && !paused.value) tl.play()
   })
 }
 
