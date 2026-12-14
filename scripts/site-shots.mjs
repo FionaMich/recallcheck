@@ -21,6 +21,8 @@ const shots = [
     await page.getByText('Genuine').first().waitFor({ timeout: 20_000 })
   }],
   ['04-pharmacy-us-recalled', '/pharmacy', async (page) => {
+    await scan(page, 'SYNTH0001')
+    await status(page, 'Received, but this lot is recalled')
     await page.getByRole('radio', { name: 'Dispense' }).click()
     await scan(page, 'SYNTH0001')
     await status(page, 'Do not dispense')
@@ -49,7 +51,12 @@ for (const [device, options] of devices) {
     await act(page)
     await page.waitForTimeout(400)
     const verdict = page.getByRole('status').first()
-    if (!['01-home', '02-recall-notice', '06-sign-in'].includes(name) && await verdict.count()) await verdict.scrollIntoViewIfNeeded()
+    // The header is sticky, so scrollIntoView would hide the top of the target under it.
+    const toTop = (loc) => loc.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 96))
+    if (name.includes('pharmacy') && device === 'desktop') await toTop(page.locator('.counter .tag').first())
+    else if (!['01-home', '02-recall-notice', '06-sign-in'].includes(name) && await verdict.count()) {
+      await (device === 'phone' ? toTop(verdict) : verdict.scrollIntoViewIfNeeded())
+    }
     const file = `${dir}/${name}-${device}.jpg`
     await page.screenshot({ path: file, type: 'jpeg', quality: 85, timeout: 120_000 })
     console.log(file)
