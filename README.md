@@ -434,7 +434,7 @@ The three Watchers' live run is shown under [Three markets](#three-markets-from-
 ## Not built yet
 
 - Screenshots of the live web app on desktop and phone.
-- The Checker's evaluation, five runs with and without it. The first live alert recorded the Checker as `not_run`; the cause is being read from its logs.
+- The Checker's evaluation, five runs with and without it. The first live alert, on 12 December 2026, recorded the Checker as `not_run`: Bedrock answered `ResourceNotFoundException` because the account's access to the Anthropic model was not yet granted, and the pipeline carried on as designed. Access is now granted, and a test call through the Guardrail on 14 December answered.
 - Confirmed email delivery to a real inbox. The Notifier sends through Resend; the sending domain is not verified yet.
 - Git-connected deploys on Amplify Hosting, so each push to `main` publishes the site.
 - A cloud-backed pharmacy stock ledger with a pharmacist role, and a mock IMVS as a Lambda.
