@@ -33,6 +33,15 @@ describe('Health Canada feed', () => {
     expect(peg!.notice.products[0]!.code).toBe('00777838')
   })
 
+  it('EC-FEED-003 reads two lots that share one table cell, separated only by spaces', () => {
+    // Health Canada RA-82965, Taro-Candesartan: the cell holds "PTG5442A  PTG5443A".
+    const table = '<table class="field_affected_products"><tr><td data-label="Product">Taro-Candesartan</td><td data-label="DIN, NPN, DIN-HIM">DIN 02380692</td><td data-label="Lot">PTG5442A&nbsp; PTG5443A</td></tr></table>'
+    const rows = parseHcProducts(table)
+    expect(rows[0]!.lots).toEqual(['PTG5442A', 'PTG5443A'])
+    const notice = parseHealthCanada(teva!.record, rows)
+    expect(matchMedicine(notice, saved({ codeSystem: 'DIN', productCode: '02380692', lot: 'PTG5442A' }))?.verdict).toBe('match')
+  })
+
   it('matches a saved DIN and lot, and refuses a lot the recall does not list', () => {
     expect(matchMedicine(teva!.notice, saved({ codeSystem: 'DIN', productCode: '02171929', lot: '100063034' }))).toMatchObject({ verdict: 'match' })
     expect(matchMedicine(teva!.notice, saved({ codeSystem: 'DIN', productCode: '02171929', lot: '999' }))).toBeNull()

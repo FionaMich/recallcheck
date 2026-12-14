@@ -60,7 +60,7 @@ export function parseHcProducts(page: string): HcProductRow[] {
         product: get('product'),
         authorization: get('authori') || get('din'),
         strength: get('strength').replace(/\s*\n\s*/g, ', '),
-        lots: /all lots/i.test(lotCell) ? [] : lotCell.split(/[,\n;]+/).map((l) => l.trim()).filter(Boolean),
+        lots: /all lots/i.test(lotCell) ? [] : lotCell.split(/[,\n;]+|\s{2,}/).map((l) => l.trim()).filter(Boolean),
       }
     })
     .filter((r) => r.product || r.authorization)
