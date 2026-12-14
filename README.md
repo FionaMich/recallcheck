@@ -431,9 +431,29 @@ The three Watchers' live run is shown under [Three markets](#three-markets-from-
 
 </details>
 
+<details>
+<summary><strong>12. The live site</strong>: what a visitor sees, on desktop and phone</summary>
+
+`node scripts/site-shots.mjs` opens the public URL in a fresh, signed-out browser, with "reduce motion" on, and takes each picture after the page has given its answer: the recall page has said whether the pack is named, the receipt has been checked in the browser, the pharmacy counter has returned its verdict. Anyone can rerun it against the live site.
+
+![The home page on the live site, with the synthetic data banner](.github/readme/10-live-site/01-home-desktop.jpg)
+
+![The real FDA recall D-0194-2027: the sample pack's lot is named, so the page says so and sends the reader to their pharmacist](.github/readme/10-live-site/02-recall-affected-desktop.jpg)
+
+![Pharmacy mode in the US: a pack from the recalled lot is received, then refused at the dispense step](.github/readme/10-live-site/04-pharmacy-us-recalled-desktop.jpg)
+
+![Pharmacy mode in Ireland: a serial the national system has never seen raises a possible falsified medicine alert](.github/readme/10-live-site/05-pharmacy-eu-falsified-desktop.jpg)
+
+<p>
+<img src=".github/readme/10-live-site/02-recall-affected-phone.jpg" width="250" alt="On a phone: the recall page says the pack is named in the recall">
+<img src=".github/readme/10-live-site/03-receipt-verified-phone.jpg" width="250" alt="On a phone: the alert receipt is checked in the browser and shown as genuine">
+<img src=".github/readme/10-live-site/04-pharmacy-us-recalled-phone.jpg" width="250" alt="On a phone: the pharmacy counter refuses to dispense a recalled pack">
+</p>
+
+</details>
+
 ## Not built yet
 
-- Screenshots of the live web app on desktop and phone.
 - The Checker's evaluation, five runs with and without it. The first live alert, on 12 December 2026, recorded the Checker as `not_run`: Bedrock answered `ResourceNotFoundException` because the account's access to the Anthropic model was not yet granted, and the pipeline carried on as designed. Access is now granted, and a test call through the Guardrail on 14 December answered.
 - Confirmed email delivery to a real inbox. The Notifier sends through Resend; the sending domain is not verified yet.
 - Git-connected deploys on Amplify Hosting, so each push to `main` publishes the site.
