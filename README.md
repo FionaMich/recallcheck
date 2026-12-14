@@ -29,7 +29,7 @@ No account is needed for any of these.
 | Shape | An AWS Amplify Gen 2 backend in TypeScript; ten Lambda functions (three Watchers, six more agents and a public API), the agents passing typed events on an Amazon EventBridge bus; notices archived in S3 by their SHA-256 hash; a Vue 3 web app on Amplify Hosting. |
 | AI | Amazon Bedrock, behind a Bedrock Guardrail, with a token cap on every call. The Checker uses Claude Opus 4.6 and the Writer uses Amazon Nova Lite. Matching is done in code, not by a model. |
 | Trust | Each alert has a public receipt signed with ECDSA P-256 in KMS. The receipt names the notice and the product, never the household. `/verify/{hash}` checks it in the browser with WebCrypto. |
-| Proof | 74 tests, 31 of them named with an edge-case ID, all passing; 6 browser journeys; a 20-pair golden set of real recalls. Every terminal screenshot below is redrawn by a script anyone can rerun (`make screenshots`). |
+| Proof | 77 tests, 33 of them named with an edge-case ID, all passing; 7 browser journeys; a 20-pair golden set of real recalls. Every terminal screenshot below is redrawn by a script anyone can rerun (`make screenshots`). |
 
 ## The story: one real recall
 
@@ -111,7 +111,7 @@ Code decides the match (steps 3 to 5); the models only flag (6) and write (12); 
 | Checker | On `MatchHypothesis.v1` | Claude Opus 4.6 | Public notice text, the saved code and lot; the typed name only when there is no code | `CheckedMatch.v1` with agree, disagree or unsure and a reason | It can only flag. A disagreement holds the message for a person; a model failure records `not_run` and the pipeline carries on. |
 | Signer | On `CheckedMatch.v1` | None | The match and the notice | A signed public receipt (write once) and the private `Alert` row; `AlertSigned.v1` | The alert ID is derived from the pair, so retries and re-runs collapse into one alert. |
 | Writer | On `AlertSigned.v1` | Amazon Nova Lite | Public notice text only | The alert's message; `AlertPublished.v1` | Code checks every claim against the notice. After three failed drafts, a fixed alert built from the notice's own words is used instead. |
-| Notifier | On `AlertPublished.v1` | None | The published alert and the account's verified email address | One email with links to the recall page and the receipt | Sends only a published message, only to a verified address; escapes notice text so a hostile title cannot inject markup; always ends with the pharmacist line and the synthetic label; logs an outcome, never an address. |
+| Notifier | On `AlertPublished.v1` | None | The published alert, the household's email preference and the account's verified email address | One email with links to the recall page and the receipt | Sends only a published message, only to a household that said yes, only to a verified address; escapes notice text so a hostile title cannot inject markup; always ends with the pharmacist line and the synthetic label; logs an outcome, never an address. |
 | Recall | Every night at 03:00 UTC | None | Notices archived in the last 30 days | `RecallNotice.v1` again, marked as not new | The Signer skips pairs that already have an alert, so only medicines saved since then produce alerts. |
 | Public API | On request | None | Receipts, archived notices, the public key | `GET /receipts/{hash}`, `GET /notices/{hash}`, `GET /jwks.json` | GET only, public data only. |
 
@@ -121,7 +121,7 @@ Two more model calls are configured in `amplify/functions/shared/bedrock.ts` but
 
 | Model | Holds | Owner | Caregivers named on it | Pipeline functions |
 | --- | --- | --- | --- | --- |
-| `Household` | An optional nickname ("Mum"), market, caregiver list, email preference | Everything | Read | None |
+| `Household` | An optional nickname ("Mum"), market, caregiver list, email preference | Everything | Read | The Notifier reads the email preference |
 | `Medicine` | Market, code system, product code, lot, optional typed name | Everything | Read and update | The Matcher and Checker read the code, lot and market fields only |
 | `Alert` | Notice hash, receipt hash, verdict, the Checker's stance and reason, the message and its status | Read, update, delete | Read | The Signer and Writer create and update alerts |
 | `CaregiverConsent` | Which caregiver may see which household, when granted, when revoked | Everything | Read and delete (a caregiver can leave) | None |
@@ -176,15 +176,15 @@ Anyone can then fetch the receipt and the public key and check the signature wit
 | Command | What it proves |
 | --- | --- |
 | `make test-all` | Lint, type checks, every test, the edge-case table and the evaluation, exactly as CI runs them on every pull request, after a guards job: forbidden files, no AI attribution in commit messages, gitleaks. `make help` lists every command. |
-| `npm run test:backend` | 74 tests in 9 files: NDC parsing, all three feeds, every matcher rule, every claim check, the Writer graph, receipt signatures verified with WebCrypto, the alert email, GS1 barcodes, the FMD rules and the pharmacy counter. |
+| `npm run test:backend` | 77 tests in 9 files: NDC parsing, all three feeds, every matcher rule, every claim check, the Writer graph, receipt signatures verified with WebCrypto, the alert email and when it may be sent, GS1 barcodes, the FMD rules and the pharmacy counter. |
 | `make test-edge` | Every edge-case test by ID, as a table. Fails if any is red. |
-| `npm run test:e2e` | 6 browser journeys in Chromium: the home page, the recall page by button and by barcode photo, the verify page's refusal, and pharmacy mode in the US and the EU. |
+| `npm run test:e2e` | 7 browser journeys in Chromium: the home page, with and without reduced motion, the recall page by button and by barcode photo, the verify page's refusal, and pharmacy mode in the US and the EU. |
 | `npm run eval` | The golden set: 20 real recall and medicine pairs, answers written before any run, scored against `evals/thresholds.json`. Exits non-zero below a threshold. |
 | `npx tsx scripts/pipeline-demo.ts notice\|match\|write\|sign` | The real pipeline code run offline against recall D-0194-2027 and seven synthetic saved medicines, one stage at a time. No AWS account and no model needed. |
 
 ### Edge cases with a test
 
-All 31 pass (`make test-edge`).
+All 33 pass (`make test-edge`).
 
 | ID | Case | Handling |
 | --- | --- | --- |
@@ -208,6 +208,8 @@ All 31 pass (`make test-edge`).
 | EC-WRITE-008 | Three drafts fail | The fixed alert, built from the notice's own words, is used |
 | EC-SIGN-001 | A receipt changed after signing | Refused in the browser |
 | EC-SIGN-002 | A signature from a key that is not published | Refused in the browser |
+| EC-NOTIFY-001 | A household turned email off, or never said yes | No email |
+| EC-NOTIFY-002 | A message held for review, still drafting, or with no owner | No email |
 | EC-FMD-001 | A serial the manufacturer never uploaded | Alert: possible falsified medicine |
 | EC-FMD-002 | A printed lot or expiry that differs from the upload | Alert |
 | EC-FMD-003 | A pack already supplied elsewhere | Reported, and not supplied twice |
@@ -434,7 +436,6 @@ The three Watchers' live run is shown under [Three markets](#three-markets-from-
 - Screenshots of the live web app on desktop and phone, and an architecture diagram redrawn with the Canadian and EU Watchers and the Notifier.
 - The Checker's evaluation, five runs with and without it. The first live alert recorded the Checker as `not_run`; the cause is being read from its logs.
 - Confirmed email delivery to a real inbox. The Notifier sends through Resend; the sending domain is not verified yet.
-- The Notifier honouring the household's email preference. Today it emails every published alert to the account's verified address, whatever the preference says.
 - Git-connected deploys on Amplify Hosting, so each push to `main` publishes the site.
 - A cloud-backed pharmacy stock ledger with a pharmacist role, and a mock IMVS as a Lambda.
 - Caregiver consent screens, export and deletion.
