@@ -45,9 +45,11 @@ export interface RecallNotice {
   url: string
 }
 
-const LOT_LABEL = /\blot\s*(?:numbers?|nos?\.?|#\s*s?|s)?\s*[:#.]?\s*(.*?)(?=\bexp|\bexpir|$)/gi
+const LOT_LABEL = /\blot\s*(?:numbers?|nos?\.?|#\s*s?|s)?\s*[:#.]?\s*(.*?)(?=\bexp|\bexpir|\bbud\b|\bbeyond[-\s]use|$)/gi
 /** A later item of a lettered lot list: "b) 12251163B, Exp 05-31-2027". */
 const LOT_ITEM = /^\s*\(?[a-z]\)\s*(.*?)(?=\bexp|\bexpir|$)/i
+/** A later item that is a lone lot code, with at most its own date: "SUCC12020260729, BUD 10/27/2026". */
+const LOT_CODE_ITEM = /^\s*([A-Z0-9-]*\d[A-Z0-9-]*)\s*(?:,\s*(?:bud|exp|beyond)[^;]*)?[.\s]*$/i
 
 /**
  * Lot numbers from text such as "Lot #: PK25110035, Exp Date: 05/2029", "Lots: A1234, A1235", or
@@ -58,7 +60,7 @@ export function extractLots(text: string): string[] {
   let inList = false
   for (const segment of text.split(';')) {
     const found = [...segment.matchAll(LOT_LABEL)].map((m) => m[1]!)
-    const item = !found.length && inList ? segment.match(LOT_ITEM) : null
+    const item = !found.length && inList ? (segment.match(LOT_ITEM) ?? segment.match(LOT_CODE_ITEM)) : null
     if (item) found.push(item[1]!)
     inList = found.length > 0
     for (const token of found.flatMap((f) => f.split(/[,\s/]+|\band\b/i))) {

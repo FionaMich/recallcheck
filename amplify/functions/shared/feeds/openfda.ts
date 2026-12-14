@@ -6,6 +6,7 @@ import { extractLots, type ProductRef, type RecallNotice } from '../notice'
 /** One record of https://api.fda.gov/drug/enforcement.json, with only the fields we read typed. */
 export interface OpenFdaEnforcement {
   recall_number: string
+  event_id?: string
   status: string
   classification: string
   recalling_firm: string
@@ -67,7 +68,8 @@ export function parseOpenFda(record: OpenFdaEnforcement): RecallNotice {
   return {
     market: 'US',
     source: 'openFDA',
-    sourceId: record.recall_number,
+    // A recall the FDA has not classified yet has no recall number; its event id still finds it.
+    sourceId: record.recall_number || `FDA-EVENT-${record.event_id}`,
     sourceHash: sha256Hex(canonicalJson(record)),
     title: record.product_description.split(',')[0]!.trim(),
     description: record.product_description,
@@ -82,6 +84,6 @@ export function parseOpenFda(record: OpenFdaEnforcement): RecallNotice {
     brandNames: (record.openfda?.brand_name ?? []).map((b) => b.toLowerCase()),
     recallDate: isoDate(record.recall_initiation_date),
     reportDate: isoDate(record.report_date),
-    url: `https://api.fda.gov/drug/enforcement.json?search=recall_number:"${record.recall_number}"`,
+    url: `https://api.fda.gov/drug/enforcement.json?search=${record.recall_number ? `recall_number:"${record.recall_number}"` : `event_id:"${record.event_id}"`}`,
   }
 }

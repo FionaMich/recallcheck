@@ -176,7 +176,7 @@ Anyone can then fetch the receipt and the public key and check the signature wit
 | Command | What it proves |
 | --- | --- |
 | `make test-all` | Lint, type checks, every test, the edge-case table and the evaluation, exactly as CI runs them on every pull request, after a guards job: forbidden files, no AI attribution in commit messages, gitleaks. `make help` lists every command. |
-| `npm run test:backend` | 77 tests in 9 files: NDC parsing, all three feeds, every matcher rule, every claim check, the Writer graph, receipt signatures verified with WebCrypto, the alert email and when it may be sent, GS1 barcodes, the FMD rules and the pharmacy counter. |
+| `npm run test:backend` | 80 tests in 9 files: NDC parsing, all three feeds, every matcher rule, every claim check, the Writer graph, receipt signatures verified with WebCrypto, the alert email and when it may be sent, GS1 barcodes, the FMD rules and the pharmacy counter. |
 | `make test-edge` | Every edge-case test by ID, as a table. Fails if any is red. |
 | `npm run test:e2e` | 7 browser journeys in Chromium: the home page, with and without reduced motion, the recall page by button and by barcode photo, the verify page's refusal, and pharmacy mode in the US and the EU. |
 | `npm run eval` | The golden set: 20 real recall and medicine pairs, answers written before any run, scored against `evals/thresholds.json`. Exits non-zero below a threshold. |
@@ -184,7 +184,7 @@ Anyone can then fetch the receipt and the public key and check the signature wit
 
 ### Edge cases with a test
 
-All 33 pass (`make test-edge`).
+All 36 pass (`make test-edge`).
 
 | ID | Case | Handling |
 | --- | --- | --- |
@@ -196,8 +196,11 @@ All 33 pass (`make test-edge`).
 | EC-MATCH-006 | Two medicines that share only a salt word ("hydrochloride") | Not treated as the same medicine |
 | EC-MATCH-007 | A notice lists lots per pack as "a) ... ; b) ..." under one Lot label | Every lot is read, not only the first |
 | EC-MATCH-008 | A medicine saved by name with a strength the notice does not list | No alert |
+| EC-MATCH-009 | An FDA lot list split by semicolons, each lot with its own beyond-use date | Every lot is read; a date is never read as a lot |
 | EC-FEED-001 | A Canadian recall with lots split by line breaks, and two DINs | Every lot and both DINs are read |
 | EC-FEED-002 | Health Canada records that are not drug recalls, or have no hazard class | Skipped |
+| EC-FEED-003 | Two Canadian lots in one table cell, separated only by spaces | Both lots are read, and a pack from either one matches |
+| EC-FEED-004 | An FDA recall not yet classified, so it has no recall number | Named by its FDA event, with a link that finds it |
 | EC-WRITE-001 | A draft tells someone to stop taking a medicine | Refused |
 | EC-WRITE-002 | A draft contains a date the notice does not | Refused |
 | EC-WRITE-003 | A draft states certainty the notice does not | Refused |
@@ -222,6 +225,25 @@ All 33 pass (`make test-edge`).
 | EC-PHARM-004 | A move the stock ledger refuses | The national system is not called, so neither changes |
 | EC-PHARM-005 | A recalled batch arrives | It can be received and destroyed, never dispensed |
 
+## Error handling
+
+Every failure has a named place to go, and none of them ends in a silent wrong answer.
+
+| Where | What can go wrong | What happens |
+| --- | --- | --- |
+| Watchers | A regulator's API is slow, rate-limited or down | Server errors and rate limits are retried; an empty result means zero recalls, not an outage. Each run looks back 30 days, so the next run picks up anything a failed run missed. |
+| Canadian Watcher | One recall page fails to load | That page is skipped and tried again next run; the others carry on. |
+| Archive | The same notice arrives twice, from a retry or a rerun | It is stored once, under the SHA-256 of the regulator's record, so no second alert is raised. |
+| Event bus | An agent's Lambda fails | EventBridge retries it 4 times over up to 6 hours, then keeps the event in a dead-letter queue for 14 days. |
+| Checker | The model errors or times out | The match records `not_run` and the pipeline carries on; a disagreement holds the message for a person. |
+| Writer | A draft breaks a claim rule | It is redrafted with the broken rules named; after three failed drafts, a fixed alert built from the notice's own words is sent. |
+| Model calls | The Guardrail is missing | A configuration error: no model is ever called without it. |
+| Receipts | A receipt is changed, or signed by an unpublished key | The browser's own WebCrypto check fails and the page says so. |
+| Notifier | A household never said yes to email, or a message is held or has no owner | No email is sent. |
+| Scanner | The camera is not allowed, or none can be opened | "The camera was not allowed. You can upload a photo of the pack instead." |
+| Scanner | A photo has no barcode, or is not an image | "No medicine barcode found in that photo. Try closer, flat and in good light." or "That file could not be read as an image." |
+| Pharmacy | The stock ledger refuses a move | The national system is not called, so the two never disagree. |
+
 ## Evaluation
 
 The golden set (`evals/golden-v1.json`) holds 20 pairs of a real FDA recall and a synthetic saved medicine, drawn from seven recalls published between September and December 2026. Each answer (`alert`, `check` or `none`) and the reason for it were written from the notice's own text before anything was scored. The thresholds (`evals/thresholds.json`) were also set before the first run: no missed alerts, at most 20% false alarms, at least 80% of labels right.
@@ -233,6 +255,16 @@ The golden set (`evals/golden-v1.json`) holds 20 pairs of a real FDA recall and 
 | Matcher with Checker | Not run yet | | | |
 
 The first run found two real faults. The olmesartan recall D-0077-2027 lists its lots per pack as "Lot #: a) 12251163A ...; b) 12251163B", and the parser read only the first, so a person holding the recalled 90-count bottle would have had no alert (fixed, EC-MATCH-007). Two medicines saved by name with a strength the notice does not list ("propranolol 10 mg" against a 60 mg recall) were flagged (fixed, EC-MATCH-008). The one remaining miss, G08, is a 30-count bottle saved with the 90-count bottle's lot: the Matcher alerts where a person should check, because it pools the lots of every pack in a notice. It errs on the safe side and is recorded as a known gap.
+
+### Checked against the live FDA, 14 December 2026
+
+The notice archive in the deployed account was compared with the regulators' live data. All 29 stored notices (20 FDA, 6 Health Canada, 3 EMA) are stored under the SHA-256 of the record exactly as the regulator published it, and all 29 fingerprints recompute. 19 of the 20 FDA notices match openFDA today on firm, class and reason; the 20th is a real recall the FDA has not yet classified, so it has no recall number to look up.
+
+The comparison found three parsing faults that the golden set had missed, each of which could have hidden a recalled lot:
+
+- A Leesar succinylcholine recall lists three lots, each with its own beyond-use date. The parser kept the first lot and read the year "2026" as a lot, so packs from the other two lots would have had no alert (fixed, EC-MATCH-009).
+- Health Canada's Taro-Candesartan recall puts two lots in one table cell, "PTG5442A  PTG5443A". They were stored as one lot, so neither would ever match (fixed, EC-FEED-003).
+- The unclassified FDA recall had an empty name and a link that found nothing (fixed, EC-FEED-004).
 
 The Matcher is deterministic, so one run is enough. The five runs per design apply to the Checker, whose model can answer differently each time.
 
