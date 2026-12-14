@@ -30,7 +30,8 @@ const MARKETS: Record<WatchMarket, { label: string; code: string; example: strin
 const nickname = ref('')
 const newMarket = ref<WatchMarket>('US')
 const form = ref({ name: '', code: '', lot: '' })
-const market = computed(() => (households.value.find((h) => h.id === current.value)?.market ?? 'US') as WatchMarket)
+const household = computed(() => households.value.find((h) => h.id === current.value))
+const market = computed(() => (household.value?.market ?? 'US') as WatchMarket)
 
 /** undefined: nothing typed (or an EU household, where letters name the medicine, not a code); null: unreadable. */
 const code = computed<{ codeSystem: 'NDC' | 'DIN'; productCode: string; productKey: string; hint: string } | null | undefined>(() => {
@@ -72,12 +73,19 @@ async function loadHouseholds() {
 }
 
 async function addHousehold() {
-  const h = await attempt(() => client.models.Household.create({ label: nickname.value.trim() || undefined, market: newMarket.value }))
+  const h = await attempt(() => client.models.Household.create({ label: nickname.value.trim() || undefined, market: newMarket.value, emailAlerts: true }))
   if (h) {
     nickname.value = ''
     await loadHouseholds()
     current.value = h.id
   }
+}
+
+async function setEmailAlerts(on: boolean) {
+  const h = household.value
+  if (!h) return
+  const saved = await attempt(() => client.models.Household.update({ id: h.id, emailAlerts: on }))
+  if (saved) h.emailAlerts = saved.emailAlerts
 }
 
 async function loadMedicines() {
@@ -146,7 +154,7 @@ const VERDICT = { match: 'Your pack is named', check_lot: 'Check your lot', name
 
     <div v-if="!households.length && !busy" class="first card">
       <h2>Start a household</h2>
-      <p>A household is a list of medicines you watch, for yourself or someone you care for. The nickname is optional and stays in your account.</p>
+      <p>A household is a list of medicines you watch, for yourself or someone you care for. The nickname is optional and stays in your account. We email you when a recall names one of your packs; you can turn that off at any time.</p>
       <form @submit.prevent="addHousehold" class="row">
         <label class="sr-only" for="nick">Nickname</label>
         <input id="nick" v-model="nickname" placeholder="Nickname, for example Home" maxlength="40" />
@@ -166,9 +174,13 @@ const VERDICT = { match: 'Your pack is named', check_lot: 'Check your lot', name
             {{ h.label || 'Household' }} · {{ h.market }}
           </button>
         </div>
+        <label class="email-pref">
+          <input type="checkbox" :checked="household?.emailAlerts === true" :disabled="busy" @change="setEmailAlerts(($event.target as HTMLInputElement).checked)" />
+          Email me when a recall names a pack in {{ household?.label || 'this household' }}
+        </label>
         <p v-if="!shown.length" class="empty">
           <SealMark :size="26" state="ok" />
-          No recall names your packs. We check every hour.
+          No recall names your packs. We check {{ market === 'US' ? 'every hour' : 'twice a day' }}.
         </p>
         <TransitionGroup name="drop" tag="ul" class="list">
           <li v-for="a in shown" :key="a.id" class="alert card" :class="{ unseen: !a.seenAt }">
@@ -307,6 +319,18 @@ h2 {
   .grid {
     grid-template-columns: 1fr;
   }
+}
+.email-pref {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  cursor: pointer;
+}
+.email-pref input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--ink);
 }
 .tabs {
   display: flex;

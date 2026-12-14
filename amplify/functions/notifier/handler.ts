@@ -6,7 +6,7 @@ import { Amplify } from 'aws-amplify'
 import { generateClient } from 'aws-amplify/data'
 import { env } from '$amplify/env/notifier'
 import type { Schema } from '../../data/resource'
-import { alertEmail } from '../shared/email'
+import { alertEmail, skipEmail } from '../shared/email'
 import type { EventMap } from '../shared/events'
 
 const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
@@ -40,7 +40,9 @@ const log = (alertId: string, outcome: string) => console.log(JSON.stringify({ a
 export const handler: EventBridgeHandler<'AlertPublished.v1', EventMap['AlertPublished.v1'], void> = async (event) => {
   const { alertId } = event.detail
   const alert = (await client.models.Alert.get({ id: alertId })).data
-  if (!alert?.message || alert.messageStatus !== 'published' || !alert.owner) return log(alertId, 'nothing_to_send')
+  const household = alert && (await client.models.Household.get({ id: alert.householdId })).data
+  const skip = skipEmail(alert, household?.emailAlerts)
+  if (skip || !alert?.owner) return log(alertId, skip ?? 'nothing_to_send')
 
   const key = await resendKey()
   if (!key) return log(alertId, 'not_configured')
