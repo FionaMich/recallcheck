@@ -42,7 +42,7 @@ export const handler: EventBridgeHandler<'AlertPublished.v1', EventMap['AlertPub
   const alert = (await client.models.Alert.get({ id: alertId })).data
   const household = alert && (await client.models.Household.get({ id: alert.householdId })).data
   const skip = skipEmail(alert, household?.emailAlerts)
-  if (skip || !alert?.owner) return log(alertId, skip ?? 'nothing_to_send')
+  if (skip || !alert?.owner || !alert.message) return log(alertId, skip ?? 'nothing_to_send')
 
   const key = await resendKey()
   if (!key) return log(alertId, 'not_configured')
