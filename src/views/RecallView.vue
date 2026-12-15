@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import type { RecallNotice } from '../../amplify/functions/shared/notice'
-import PackDiagram from '../components/PackDiagram.vue'
+import PackBottle3D from '../components/PackBottle3D.vue'
 import ScanPanel from '../components/ScanPanel.vue'
 import SealMark from '../components/SealMark.vue'
 import { gsap, reducedMotion, ScrollTrigger, wireMotion } from '../lib/motion'
@@ -260,7 +260,7 @@ onBeforeUnmount(() => {
     </section>
     <section v-else id="check" class="wrap block check">
       <div class="diagram">
-        <PackDiagram
+        <PackBottle3D
           :title="notice.title"
           :strength="strength"
           :system="system"
