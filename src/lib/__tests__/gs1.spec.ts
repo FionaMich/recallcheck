@@ -46,10 +46,10 @@ describe('codeFromGtin', () => {
     expect(codeFromGtin(notice, '00300930058011')).toBeNull()
   })
 
-  it('EC-SCAN-001 a non-US EAN-13 that starts with 3, read from a real tube, is never taken for a US NDC', () => {
-    const scan = parseScan('3337875761123')
-    expect(scan).toEqual({ gtin: '03337875761123' })
-    const sameDigits: RecallNotice = { ...notice, products: [{ system: 'NDC', code: '37875-761-12', normalised: '37875076112', productKey: '378750761' }] }
+  it('EC-SCAN-001 a non-US EAN-13 that starts with 3 is never taken for a US NDC', () => {
+    const scan = parseScan('3012345678902')
+    expect(scan).toEqual({ gtin: '03012345678902' })
+    const sameDigits: RecallNotice = { ...notice, products: [{ system: 'NDC', code: '12345-678-90', normalised: '12345067890', productKey: '123450678' }] }
     expect(codeFromGtin(sameDigits, scan!.gtin)).toBeNull()
     expect(codeFromGtin(notice, scan!.gtin)).toBeNull()
   })
