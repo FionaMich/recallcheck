@@ -305,6 +305,10 @@ The tablet box was also scanned with "Scan with camera", with its photo given to
 
 ![The answer after the camera scan: "This recall does not name that product", with the code it read, GTIN 08906078109992](.github/readme/10-live-site/13-real-pack-scan-result.jpg)
 
+The nasal spray, uploaded the same way: the recall page read GTIN 08904091132782 and said the recall does not name it, and pharmacy mode refused it for having no serial number.
+
+![The nasal spray's two answers on the live site: the recall page says "This recall does not name that product" under "Scanned GTIN 08904091132782", and pharmacy mode says "This code has no serial number", GTIN 08904091132782](.github/readme/10-live-site/15-real-spray-result.jpg)
+
 ![Pharmacy mode after the mouthwash's photo was uploaded: "This code has no serial number. Scan the square 2D code. Tracing each pack needs its serial, which the line barcode does not carry." GTIN 08902281311016](.github/readme/10-live-site/11-real-pack-pharmacy.jpg)
 
 What it found:
@@ -541,6 +545,22 @@ The three Watchers' live run is shown under [Three markets](#three-markets-from-
 <p>
 <img src=".github/readme/10-live-site/07-real-scan-phone.jpg" width="250" alt="On a phone: the frame locks onto a real tube's barcode as it is read, corners green, and says Read">
 <img src=".github/readme/10-live-site/08-real-scan-result-phone.jpg" width="250" alt="On a phone: the page says this recall does not name that product, and shows the code it read, GTIN 03337875761123">
+</p>
+
+The four real medicine packs and the French tube, as written up under [Evaluation](#four-real-medicines-15-december-2026): the tablet box read by camera and its answer, the nasal spray's two answers, the mouthwash refused in pharmacy mode, and the tube refused in Ireland's falsification check.
+
+<p>
+<img src=".github/readme/10-live-site/12-real-pack-scan-camera.jpg" width="400" alt="The camera frame locked onto the real tablet box's barcode, corners green">
+<img src=".github/readme/10-live-site/13-real-pack-scan-result.jpg" width="400" alt="This recall does not name that product, GTIN 08906078109992">
+</p>
+
+<p>
+<img src=".github/readme/10-live-site/15-real-spray-result.jpg" width="400" alt="The nasal spray: not named in the recall, and refused in pharmacy mode for having no serial number, GTIN 08904091132782">
+<img src=".github/readme/10-live-site/11-real-pack-pharmacy.jpg" width="400" alt="Pharmacy mode refuses the mouthwash: this code has no serial number, GTIN 08902281311016">
+</p>
+
+<p>
+<img src=".github/readme/10-live-site/14-real-tube-eu-pharmacy.jpg" width="400" alt="Ireland pharmacy mode refuses the French tube: this code has no serial number, GTIN 03337875761123">
 </p>
 
 </details>
