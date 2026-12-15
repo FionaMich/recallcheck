@@ -1,0 +1,21 @@
+{
+ "_source": "European Medicines Agency DHPC data, https://www.ema.europa.eu/en/documents/report/dhpc-output-json-report_en.json, retrieved 2026-12-12. Source: EMA.",
+ "record": {
+  "category": "Human",
+  "name_of_medicine": "Caelyx pegylated liposomal",
+  "procedure_number": "",
+  "active_substances": "doxorubicin hydrochloride",
+  "dhpc_type": "Quality defect",
+  "regulatory_outcome": "",
+  "referral_name": "",
+  "atc_code_human": "L01DB",
+  "atcvet_code_veterinary": "",
+  "therapeutic_area_mesh": "Sarcoma, Kaposi;Multiple Myeloma;Ovarian Neoplasms;Breast Neoplasms",
+  "species": "",
+  "other_related_medicines_nationally_authorised": "",
+  "dissemination_date": "30/10/2026",
+  "first_published_date": "17/11/2026",
+  "last_updated_date": "",
+  "dhpc_url": "https://www.ema.europa.eu/en/medicines/dhpc/caelyx-pegylated-liposomal"
+ }
+}

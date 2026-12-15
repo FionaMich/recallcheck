@@ -1,0 +1,100 @@
+{
+  "market": "US",
+  "source": "openFDA",
+  "sourceId": "D-0194-2027",
+  "sourceHash": "5e35d6b13d16b75baff82ece87f2db4dd3e5bbea7a116ea9b768950df8779693",
+  "title": "Propranolol Hydrochloride",
+  "description": "Propranolol Hydrochloride, 60 mg, Extended-Release Capsules, USP, 100-count bottles, Rx only, Manufactured by: Adare Pharmaceuticals Inc., Vandalia, OH 04377; Distributed by: Breckenridge Pharmaceutical, Inc., Berkeley Heights, NJ 07922. NDC: 51991-817-01",
+  "reason": "Presence of Foreign Substance: metal contamination identified as austenitic stainless steel",
+  "classification": "Class II",
+  "status": "ongoing",
+  "firm": "Breckenridge Pharmaceutical, Inc.",
+  "products": [
+    {
+      "system": "NDC",
+      "code": "51991-817-01",
+      "normalised": "51991081701",
+      "productKey": "519910817"
+    }
+  ],
+  "relatedProducts": [
+    {
+      "system": "NDC",
+      "code": "51991-817-05",
+      "normalised": "51991081705",
+      "productKey": "519910817"
+    },
+    {
+      "system": "NDC",
+      "code": "51991-818-01",
+      "normalised": "51991081801",
+      "productKey": "519910818"
+    },
+    {
+      "system": "NDC",
+      "code": "51991-818-05",
+      "normalised": "51991081805",
+      "productKey": "519910818"
+    },
+    {
+      "system": "NDC",
+      "code": "51991-819-01",
+      "normalised": "51991081901",
+      "productKey": "519910819"
+    },
+    {
+      "system": "NDC",
+      "code": "51991-819-05",
+      "normalised": "51991081905",
+      "productKey": "519910819"
+    },
+    {
+      "system": "NDC",
+      "code": "51991-820-01",
+      "normalised": "51991082001",
+      "productKey": "519910820"
+    },
+    {
+      "system": "NDC",
+      "code": "51991-820-05",
+      "normalised": "51991082005",
+      "productKey": "519910820"
+    },
+    {
+      "system": "NDC",
+      "code": "51991-817",
+      "normalised": "519910817",
+      "productKey": "519910817"
+    },
+    {
+      "system": "NDC",
+      "code": "51991-818",
+      "normalised": "519910818",
+      "productKey": "519910818"
+    },
+    {
+      "system": "NDC",
+      "code": "51991-819",
+      "normalised": "519910819",
+      "productKey": "519910819"
+    },
+    {
+      "system": "NDC",
+      "code": "51991-820",
+      "normalised": "519910820",
+      "productKey": "519910820"
+    }
+  ],
+  "lots": [
+    "PK25110035"
+  ],
+  "ingredients": [
+    "propranolol hydrochloride"
+  ],
+  "brandNames": [
+    "propranolol hydrochloride"
+  ],
+  "recallDate": "2026-11-16",
+  "reportDate": "2026-12-02",
+  "url": "https://api.fda.gov/drug/enforcement.json?search=recall_number:\"D-0194-2027\""
+}

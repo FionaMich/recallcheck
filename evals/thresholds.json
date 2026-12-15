@@ -1,0 +1,14 @@
+{
+  "missed_alerts": {
+    "max": 0,
+    "why": "an affected medicine that gets no alert is the one failure that can hurt someone"
+  },
+  "false_alarm_rate": {
+    "max": 0.2,
+    "why": "too many false alarms and people stop reading alerts"
+  },
+  "label_accuracy": {
+    "min": 0.8,
+    "why": "alert, check and none should mostly be told apart, not only safe"
+  }
+}
