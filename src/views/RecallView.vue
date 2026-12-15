@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import type { RecallNotice } from '../../amplify/functions/shared/notice'
 import PackBottle3D from '../components/PackBottle3D.vue'
+import AlertPhone from '../components/AlertPhone.vue'
 import ScanPanel from '../components/ScanPanel.vue'
 import SealMark from '../components/SealMark.vue'
 import { gsap, reducedMotion, ScrollTrigger, wireMotion } from '../lib/motion'
@@ -215,9 +216,6 @@ onBeforeUnmount(() => {
 
   <article v-else ref="root" class="recall">
     <header class="wrap head">
-      <p v-if="isSample" class="sample mono">
-        Sample page: the real openFDA notice {{ notice.sourceId }}, bundled so this page works offline. Live pages load each notice from the archive by its fingerprint.
-      </p>
       <p class="tag live" data-scramble>Recall · {{ notice.classification }} · {{ notice.source }} {{ notice.sourceId }}</p>
       <h1 data-split="load">{{ notice.title }}</h1>
       <p class="lede">{{ strength }}</p>
@@ -348,7 +346,8 @@ onBeforeUnmount(() => {
       </ol>
     </section>
 
-    <section id="timeline" class="wrap block">
+    <section id="timeline" class="wrap block timeline">
+      <div>
       <p class="tag">03 · Timeline</p>
       <h2 data-split>From the firm to your phone.</h2>
       <div class="tl">
@@ -361,6 +360,8 @@ onBeforeUnmount(() => {
         </li>
         </ol>
       </div>
+      </div>
+      <AlertPhone :title="notice.title" :strength="strength" :firm="notice.firm" :lot="firstLot" :source-id="notice.sourceId" />
     </section>
 
     <section id="proof" class="wrap block proof">
@@ -408,14 +409,6 @@ onBeforeUnmount(() => {
 }
 .head {
   padding-top: clamp(40px, 7vw, 96px);
-}
-.sample {
-  border: 1px dashed var(--rule-soft);
-  padding: 0.7em 0.9em;
-  color: var(--ink-soft);
-  font-size: 0.78rem;
-  margin-bottom: 1.6rem;
-  max-width: 72ch;
 }
 h1 {
   font-size: clamp(1.9rem, 7.4vw, 5rem);
@@ -697,6 +690,12 @@ dd {
 }
 
 /* 03 Timeline */
+.timeline {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: clamp(28px, 5vw, 80px);
+  align-items: center;
+}
 .tl {
   position: relative;
   margin-top: 2rem;
@@ -817,7 +816,8 @@ details dd {
   }
   .check,
   .todo,
-  .proof {
+  .proof,
+  .timeline {
     grid-template-columns: 1fr;
   }
   .diagram {

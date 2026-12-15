@@ -98,6 +98,7 @@ watch(
 
 <template>
   <section class="wrap verify">
+    <div class="top">
     <div class="intro">
       <p class="tag">Public receipt check</p>
       <h1>Check that an alert is genuine.</h1>
@@ -111,6 +112,16 @@ watch(
         <button class="btn">Verify</button>
       </form>
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+    </div>
+    <figure class="seal-fig">
+      <SealMark :size="168" :state="verdict" class="big-seal" />
+      <ul class="mono proves">
+        <li><span>Signed</span> ECDSA P-256, ES256</li>
+        <li><span>Key</span> held in AWS KMS, never exported</li>
+        <li><span>Checked</span> here, with your browser’s WebCrypto</li>
+        <li><span>Public key</span> <a href="/.well-known/jwks.json">/.well-known/jwks.json</a></li>
+      </ul>
+    </figure>
     </div>
 
     <div v-if="steps.length" class="result">
@@ -142,8 +153,52 @@ watch(
 .verify {
   padding-top: clamp(40px, 7vw, 96px);
 }
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: clamp(32px, 6vw, 96px);
+  align-items: center;
+}
 .intro {
   max-width: 44rem;
+}
+.seal-fig {
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 1.6rem;
+}
+.big-seal :deep(circle:nth-of-type(2)) {
+  transform-origin: 16px 16px;
+  animation: turn 24s linear infinite;
+}
+@keyframes turn {
+  to { transform: rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .big-seal :deep(circle:nth-of-type(2)) { animation: none; }
+}
+.proves {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  max-width: 24rem;
+  font-size: 0.78rem;
+  border-top: 1px solid var(--rule);
+}
+.proves li {
+  display: grid;
+  grid-template-columns: 6.5em minmax(0, 1fr);
+  gap: 0.8rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--rule-soft);
+}
+.proves span {
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.68rem;
 }
 h1 {
   font-size: clamp(2.4rem, 5.5vw, 4.2rem);
@@ -176,6 +231,7 @@ h1 {
   align-items: start;
 }
 @media (max-width: 820px) {
+  .top,
   .result {
     grid-template-columns: 1fr;
   }
