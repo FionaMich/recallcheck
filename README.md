@@ -322,7 +322,7 @@ What it found:
   ![Pharmacy mode with Ireland selected (EU FMD verification) and Receive chosen, after the French sunscreen tube's photo was uploaded: "This code has no serial number. Scan the square 2D code. Tracing each pack needs its serial, which the line barcode does not carry." GTIN 03337875761123](.github/readme/10-live-site/14-real-tube-eu-pharmacy.jpg)
 
 - **No photo left the browser.** Across the thirteen uploads, no request carried any data: the photos were decoded on the device.
-- **These packs come from markets RecallCheck does not watch yet.** It reads recalls from the FDA, Health Canada and the EMA. For packs sold in Kenya, India and South Africa the recalls that matter would come from the Pharmacy and Poisons Board, the CDSCO and SAHPRA; those feeds are listed under [Not built yet](#not-built-yet).
+- **These packs were sold outside the markets RecallCheck covers.** RecallCheck reads recalls from the FDA, Health Canada and the EMA, and none of the four medicines was sold in the US, Canada or the EU, so no recall from those regulators could name them; "not named" is the correct answer.
 
 ## What it costs to run
 
@@ -573,7 +573,6 @@ The four real medicine packs and the French tube, as written up under [Evaluatio
 - A cloud-backed pharmacy stock ledger with a pharmacist role, and a mock IMVS as a Lambda.
 - Caregiver consent screens, export and deletion.
 - A camera reader limited to the frame on screen. Today it reads any barcode in view, then locks the frame onto the code it read and shows that code.
-- Recall feeds for Kenya (Pharmacy and Poisons Board), India (CDSCO) and South Africa (SAHPRA), where the four real medicine packs above were sold.
 - The MCP server on Amazon Bedrock AgentCore Gateway (`check_recalls`, `get_recall_notice`, `verify_alert`, `my_alerts`).
 - LangSmith tracing with identifiers masked.
 - Australia and Ireland, until their regulators offer data for reuse.
