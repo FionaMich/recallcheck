@@ -29,7 +29,7 @@ No account is needed for any of these.
 | Shape | An AWS Amplify Gen 2 backend in TypeScript; ten Lambda functions (three Watchers, six more agents and a public API), the agents passing typed events on an Amazon EventBridge bus; notices archived in S3 by their SHA-256 hash; a Vue 3 web app on Amplify Hosting. |
 | AI | Amazon Bedrock, behind a Bedrock Guardrail, with a token cap on every call. The Checker uses Claude Opus 4.6 and the Writer uses Amazon Nova Lite. Matching is done in code, not by a model. |
 | Trust | Each alert has a public receipt signed with ECDSA P-256 in KMS. The receipt names the notice and the product, never the household. `/verify/{hash}` checks it in the browser with WebCrypto. |
-| Proof | 84 tests and 39 edge cases checked by ID, all passing; 7 browser journeys; a 20-pair golden set of real recalls; real packs from published pictures, one of them recalled, read on the live site. Every terminal picture below is a screenshot of a real terminal on the laptop RecallCheck was built on, with the command at the prompt; `make screenshots` takes them all again. |
+| Proof | 85 tests and 40 edge cases checked by ID, all passing; 7 browser journeys; a 20-pair golden set of real recalls; real packs from published pictures, one of them recalled, read on the live site. Every terminal picture below is a screenshot of a real terminal on the laptop RecallCheck was built on, with the command at the prompt; `make screenshots` takes them all again. |
 
 ## The story: one real recall
 
@@ -176,7 +176,7 @@ Anyone can then fetch the receipt and the public key and check the signature wit
 | Command | What it proves |
 | --- | --- |
 | `make test-all` | Lint, type checks, every test, the edge-case table and the evaluation, exactly as CI runs them on every pull request, after a guards job: forbidden files, no AI attribution in commit messages, gitleaks. `make help` lists every command. |
-| `npm run test:backend` | 84 tests in 10 files: NDC parsing, all three feeds, every matcher rule, every claim check, the Writer graph, receipt signatures verified with WebCrypto, the alert email and when it may be sent, GS1 barcodes, where the scan frame locks onto a code, the FMD rules and the pharmacy counter. |
+| `npm run test:backend` | 85 tests in 10 files: NDC parsing, all three feeds, every matcher rule, every claim check, the Writer graph, receipt signatures verified with WebCrypto, the alert email and when it may be sent, GS1 barcodes, where the scan frame locks onto a code, the FMD rules and the pharmacy counter. |
 | `make test-edge` | Every edge-case test by ID, as a table. Fails if any is red. |
 | `npm run test:e2e` | 7 browser journeys in Chromium: the home page, with and without reduced motion, the recall page by button and by barcode photo, the verify page's refusal, and pharmacy mode in the US and the EU. |
 | `npm run eval` | The golden set: 20 real recall and medicine pairs, answers written before any run, scored against `evals/thresholds.json`. Exits non-zero below a threshold. |
@@ -197,10 +197,11 @@ All 37 pass (`make test-edge`).
 | EC-MATCH-007 | A notice lists lots per pack as "a) ... ; b) ..." under one Lot label | Every lot is read, not only the first |
 | EC-MATCH-008 | A medicine saved by name with a strength the notice does not list | No alert |
 | EC-MATCH-009 | An FDA lot list split by semicolons, each lot with its own beyond-use date | Every lot is read; a date is never read as a lot |
+| EC-MATCH-010 | An FDA lot list followed by "Ex. Date November 2027" | The year is never read as a lot |
 | EC-FEED-001 | A Canadian recall with lots split by line breaks, and two DINs | Every lot and both DINs are read |
 | EC-FEED-002 | Health Canada records that are not drug recalls, or have no hazard class | Skipped |
 | EC-FEED-003 | Two Canadian lots in one table cell, separated only by spaces | Both lots are read, and a pack from either one matches |
-| EC-FEED-004 | An FDA recall not yet classified, so it has no recall number | Named by its FDA event, with a link that finds it |
+| EC-FEED-004 | An FDA recall not yet classified, so it has no recall number (openFDA writes "N/A") | Named by its FDA event, with a link that finds it |
 | EC-WRITE-001 | A draft tells someone to stop taking a medicine | Refused |
 | EC-WRITE-002 | A draft contains a date the notice does not | Refused |
 | EC-WRITE-003 | A draft states certainty the notice does not | Refused |
