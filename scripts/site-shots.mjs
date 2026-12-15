@@ -18,7 +18,7 @@ const shots = [
     await status(page, 'Your pack is named in this recall')
   }],
   ['03-receipt-verified', `/verify/${process.env.VITE_SAMPLE_RECEIPT ?? 'ac30c6746cc7b4ed35901cd98bfc3548b258572a845371473a485c98754fe860'}`, async (page) => {
-    await page.getByText('Genuine').first().waitFor({ timeout: 20_000 })
+    await status(page, 'Genuine. This receipt')
   }],
   ['04-pharmacy-us-recalled', '/pharmacy', async (page) => {
     await scan(page, 'SYNTH0001')
@@ -43,10 +43,10 @@ const devices = [
 
 const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
 for (const [device, options] of devices) {
-  const context = await browser.newContext({ ...options, colorScheme: 'light', reducedMotion: 'reduce' })
+  const context = await browser.newContext({ ...options, colorScheme: 'dark', reducedMotion: 'reduce' })
   const page = await context.newPage()
   page.on('pageerror', (e) => { throw new Error(`${device}: page error ${e.message}`) })
-  for (const [name, path, act] of shots) {
+  for (const [name, path, act] of shots.filter(([n]) => !process.env.SHOT || n === process.env.SHOT)) {
     await page.goto(site + path, { waitUntil: 'networkidle' })
     await act(page)
     await page.waitForTimeout(400)
