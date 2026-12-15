@@ -35,7 +35,7 @@ eval: ## The golden set against evals/thresholds.json
 test-e2e: ## Playwright journeys (needs the dev server and Playwright's browser)
 	npx playwright test --trace off
 
-screenshots: ## Redraw every README screenshot from live commands
+screenshots: ## Take every README terminal screenshot again, in real terminal windows
 	bash scripts/readme-shots.sh
 
 deploy: ## Deploy a personal Amplify sandbox once (needs `aws login --profile $(PROFILE)`)

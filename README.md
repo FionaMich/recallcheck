@@ -29,7 +29,7 @@ No account is needed for any of these.
 | Shape | An AWS Amplify Gen 2 backend in TypeScript; ten Lambda functions (three Watchers, six more agents and a public API), the agents passing typed events on an Amazon EventBridge bus; notices archived in S3 by their SHA-256 hash; a Vue 3 web app on Amplify Hosting. |
 | AI | Amazon Bedrock, behind a Bedrock Guardrail, with a token cap on every call. The Checker uses Claude Opus 4.6 and the Writer uses Amazon Nova Lite. Matching is done in code, not by a model. |
 | Trust | Each alert has a public receipt signed with ECDSA P-256 in KMS. The receipt names the notice and the product, never the household. `/verify/{hash}` checks it in the browser with WebCrypto. |
-| Proof | 77 tests, 33 of them named with an edge-case ID, all passing; 7 browser journeys; a 20-pair golden set of real recalls. Every terminal picture below shows the real output of a command anyone can rerun (`make screenshots`). |
+| Proof | 80 tests and 36 edge cases checked by ID, all passing; 7 browser journeys; a 20-pair golden set of real recalls. Every terminal picture below is a screenshot of a real terminal on the laptop RecallCheck was built on, with the command at the prompt; `make screenshots` takes them all again. |
 
 ## The story: one real recall
 
@@ -49,7 +49,7 @@ RecallCheck uses this recall, saved exactly as the FDA published it in `amplify/
 
 Australia (TGA) and Ireland (HPRA) were tried and left out on purpose. The TGA's recall database refused automated requests (HTTP 403), and the HPRA's terms forbid copying its site without written permission. RecallCheck reads only data its publisher offers for reuse.
 
-![The three Watchers run live against the regulators: the US Watcher saw 20 recent openFDA records, Canada 6 Health Canada drug recalls and the EU 3 EMA quality-defect letters; all were already archived, so none was added twice](.github/readme/11-markets/01-watchers.jpg)
+![The three Watchers run live against the regulators: the US Watcher saw 23 recent openFDA records, Canada 5 Health Canada drug recalls and the EU 3 EMA quality-defect letters; all were already archived, so none was added twice](.github/readme/11-markets/01-watchers.jpg)
 
 The Canadian Watcher reads a recall page only from `recalls-rappels.canada.ca`. A page that fails to load is skipped and tried again on the next run, so one slow page never blocks the rest.
 
@@ -284,7 +284,7 @@ Each model call has a token cap: 300 for the Checker and 450 for the Writer. The
 | --- | --- |
 | A web app with an AWS Amplify front end, on the free tier | The Vue app on Amplify Hosting and the Amplify Gen 2 backend in `amplify/`. Screenshot: [step 09](#how-this-was-built). |
 | Live at a public URL during judging | https://main.d3nvjgcuue3k65.amplifyapp.com |
-| The Amplify skill installed in the AWS Agent Toolkit and used to build the app | The toolkit's own `aws agent-toolkit list-installed-skills` lists `aws-amplify` (v3) as installed for Claude Code, the coding agent used to build RecallCheck. `python3 scripts/amplify-skill-proof.py used` reads the build's own session logs: 12 uses, from scaffolding to hosting. Screenshots: [step 09](#how-this-was-built). |
+| The Amplify skill installed in the AWS Agent Toolkit and used to build the app | The toolkit's own `aws agent-toolkit list-installed-skills` lists `aws-amplify` (v3) as installed for Claude Code, the coding agent used to build RecallCheck. `python3 scripts/amplify-skill-proof.py used` reads the build's own session logs: 13 uses, from scaffolding to hosting. Screenshots: [step 09](#how-this-was-built). |
 | A public GitHub repository with a README | This repository, MIT licence |
 | A demo video under three minutes | To come |
 | A Builder Center article of at least 500 words | To come |
@@ -314,8 +314,8 @@ scripts/
   seed-live.ts            saves one synthetic medicine per market into a signed-in account
   amplify-skill-proof.py  the Amplify skill proof, read from the installed skill and session logs
   pipeline-demo.ts        the pipeline run offline against a real recall
-  readme-shots.sh         reruns every command behind the terminal pictures
-  terminal-shot.py        turns a command's output into a terminal picture
+  readme-shots.sh         takes every terminal screenshot in a real terminal window
+  screen-shot.py          photographs the screen and keeps only the terminal window
   demo-codes.ts           the synthetic pharmacy DataMatrix codes, each read back after drawing
 .github/readme/           README screenshots, one folder per step
 ```
@@ -336,7 +336,7 @@ The Notifier's email key is stored in Parameter Store with `make email-key`, whi
 
 ## How this was built
 
-Each step has its screenshots under `.github/readme/<step>/`. Every terminal picture shows the output of a live command, rerun by `scripts/readme-shots.sh`, so it can be checked. Open the steps you want to read.
+Each step has its screenshots under `.github/readme/<step>/`. Every terminal picture is a screenshot of a real terminal window on the laptop RecallCheck was built on, taken by `scripts/readme-shots.sh`: it opens the window, runs the command shown at the prompt and photographs the screen, so each picture can be taken again and checked. Open the steps you want to read.
 
 <details>
 <summary><strong>01. Repository, guards and history</strong>: pre-commit, the commit message policy, Conventional Commits, pull requests</summary>
@@ -382,7 +382,7 @@ NDC codes are written in three 10-digit shapes (4-4-2, 5-3-2, 5-4-1) and an 11-d
 
 ![The Matcher against seven synthetic medicines: two matches (one typed loosely), one check_lot because no lot was saved, no alert for another strength, an unlisted lot or a Canadian medicine, and one name_candidate for a medicine saved by name only](.github/readme/04-matcher/01-match-verdicts.jpg)
 
-![All 74 backend tests passing, with the edge-case IDs in their names](.github/readme/04-matcher/02-backend-tests.jpg)
+![All 80 backend tests passing, then the edge-case report folded into columns: 36 edge cases by ID, every one passing](.github/readme/04-matcher/02-backend-tests.jpg)
 
 </details>
 
@@ -437,9 +437,9 @@ Every change reaches `develop` through a pull request, and every pull request ru
 
 RecallCheck was built with Claude Code as the coding agent, which the Agent Toolkit for AWS supports. The toolkit installed the `aws-amplify` skill for Claude Code: its own `aws agent-toolkit list-installed-skills` command lists it, and `get-skill-metadata` gives the same version, v3, as the installed copy. `scripts/amplify-skill-proof.py used` then reads the build's session logs and lists every time the skill was loaded or one of its reference pages was read. The note beside each read, naming what it shaped in this repository, is written by hand in the script. It leaves out its own log-reading commands, so the count is not inflated.
 
-![The Agent Toolkit's own commands: list-installed-skills shows aws-amplify installed for Claude Code, get-skill-metadata shows version v3 in the aws-core category, and the installed copy's metadata file also says v3](.github/readme/09-amplify-skill/01-installed.jpg)
+![On the build laptop, the Agent Toolkit's own commands: list-installed-skills shows aws-amplify installed for Claude Code, get-skill-metadata shows version v3 in the aws-core category, and the installed copy's metadata file also says v3](.github/readme/09-amplify-skill/01-installed.jpg)
 
-![Twelve uses of the skill from the session logs: loaded at 05:48 UTC on 12 December 2026, then the Gen 2 references for scaffolding, auth, custom CDK, the data schema, functions and relationships, and the hosting reference at 16:26](.github/readme/09-amplify-skill/02-used.jpg)
+![Thirteen uses of the skill from the session logs: loaded at 05:48 UTC on 12 December 2026, then the Gen 2 references for scaffolding, auth, custom CDK, the data schema, functions and relationships, and the hosting reference on 12 and 14 December](.github/readme/09-amplify-skill/02-used.jpg)
 
 The site is published to Amplify Hosting by `make site`, which builds the app, zips it and starts a deployment. The hosting reference recommends connecting the GitHub repository so each push deploys; that needs the repository owner to authorise Amplify on GitHub, and is listed under [Not built yet](#not-built-yet).
 
