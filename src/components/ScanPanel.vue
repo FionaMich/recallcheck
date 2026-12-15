@@ -108,7 +108,7 @@ onBeforeUnmount(stop)
       <video ref="video" muted playsinline aria-label="Camera view" />
       <span class="frame" aria-hidden="true" />
       <span class="laser" aria-hidden="true" />
-      <p class="hint mono">Hold the square barcode inside the frame</p>
+      <p class="hint mono">Hold the barcode inside the frame</p>
       <button type="button" class="close mono" @click="stop">Stop</button>
     </div>
 
@@ -145,7 +145,7 @@ video {
 }
 .frame {
   position: absolute;
-  inset: 18% 26%;
+  inset: 22% 8%;
   --c: var(--on-seal);
   background:
     linear-gradient(var(--c), var(--c)) top left / 24px 3px,
@@ -161,9 +161,9 @@ video {
 }
 .laser {
   position: absolute;
-  left: 26%;
-  right: 26%;
-  top: 18%;
+  left: 8%;
+  right: 8%;
+  top: 22%;
   height: 2px;
   background: var(--seal);
   box-shadow: 0 0 12px var(--seal);
@@ -171,7 +171,7 @@ video {
 }
 @keyframes sweep {
   to {
-    top: 82%;
+    top: 78%;
   }
 }
 .hint {
