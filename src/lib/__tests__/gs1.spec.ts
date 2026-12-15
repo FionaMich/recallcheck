@@ -20,6 +20,11 @@ describe('parseScan', () => {
     expect(parseScan(']d2(01)00351991817017(10)PK25110035(17)290500')).toEqual({ gtin: '00351991817017', lot: 'PK25110035', expiry: '2029-05' })
   })
 
+  it('EC-SCAN-002 reads the GS1 DataBar on a US unit-dose tray, which carries the GTIN only', () => {
+    expect(parseScan(']e0(01)00368462758052')).toEqual({ gtin: '00368462758052' })
+    expect(parseScan('0100368462758052')).toEqual({ gtin: '00368462758052' })
+  })
+
   it('reads a UPC-A from a US bottle as a GTIN with no lot', () => {
     expect(parseScan('351991817017')).toEqual({ gtin: '00351991817017' })
   })
@@ -40,6 +45,11 @@ describe('codeFromGtin', () => {
 
   it('finds a related strength too, so the checker can say so', () => {
     expect(codeFromGtin(notice, '00351991818014')).toBe('51991-818-01')
+  })
+
+  it('EC-SCAN-002 finds the tray NDC a recall names from the tray DataBar', () => {
+    const tray: RecallNotice = { ...notice, products: [{ system: 'NDC', code: '68462-758-05', normalised: '68462075805', productKey: '684620758' }], relatedProducts: [] }
+    expect(codeFromGtin(tray, '00368462758052')).toBe('68462-758-05')
   })
 
   it('returns null for a pack this notice does not name', () => {
