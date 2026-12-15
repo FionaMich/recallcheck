@@ -63,13 +63,16 @@ export function parseOpenFda(record: OpenFdaEnforcement): RecallNotice {
     }
   }
 
+  // openFDA writes "N/A" for a recall it has not numbered yet.
+  const number = record.recall_number && record.recall_number !== 'N/A' ? record.recall_number : ''
+
   const ingredients = (record.openfda?.substance_name ?? record.openfda?.generic_name ?? []).map((s) => s.toLowerCase())
 
   return {
     market: 'US',
     source: 'openFDA',
     // A recall the FDA has not classified yet has no recall number; its event id still finds it.
-    sourceId: record.recall_number || `FDA-EVENT-${record.event_id}`,
+    sourceId: number || `FDA-EVENT-${record.event_id}`,
     sourceHash: sha256Hex(canonicalJson(record)),
     title: record.product_description.split(',')[0]!.trim(),
     description: record.product_description,
@@ -84,6 +87,6 @@ export function parseOpenFda(record: OpenFdaEnforcement): RecallNotice {
     brandNames: (record.openfda?.brand_name ?? []).map((b) => b.toLowerCase()),
     recallDate: isoDate(record.recall_initiation_date),
     reportDate: isoDate(record.report_date),
-    url: `https://api.fda.gov/drug/enforcement.json?search=${record.recall_number ? `recall_number:"${record.recall_number}"` : `event_id:"${record.event_id}"`}`,
+    url: `https://api.fda.gov/drug/enforcement.json?search=${number ? `recall_number:"${number}"` : `event_id:"${record.event_id}"`}`,
   }
 }

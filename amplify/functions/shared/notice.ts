@@ -45,7 +45,7 @@ export interface RecallNotice {
   url: string
 }
 
-const LOT_LABEL = /\blot\s*(?:numbers?|nos?\.?|#\s*s?|s)?\s*[:#.]?\s*(.*?)(?=\bexp|\bexpir|\bbud\b|\bbeyond[-\s]use|$)/gi
+const LOT_LABEL = /\blot\s*(?:numbers?|nos?\.?|#\s*s?|s)?\s*[:#.]?\s*(.*?)(?=\bexp|\bexpir|\bex\.?\s*date|\bbud\b|\bbeyond[-\s]use|$)/gi
 /** A later item of a lettered lot list: "b) 12251163B, Exp 05-31-2027". */
 const LOT_ITEM = /^\s*\(?[a-z]\)\s*(.*?)(?=\bexp|\bexpir|$)/i
 /** A later item that is a lone lot code, with at most its own date: "SUCC12020260729, BUD 10/27/2026". */
