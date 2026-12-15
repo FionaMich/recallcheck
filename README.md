@@ -29,7 +29,7 @@ No account is needed for any of these.
 | Shape | An AWS Amplify Gen 2 backend in TypeScript; ten Lambda functions (three Watchers, six more agents and a public API), the agents passing typed events on an Amazon EventBridge bus; notices archived in S3 by their SHA-256 hash; a Vue 3 web app on Amplify Hosting. |
 | AI | Amazon Bedrock, behind a Bedrock Guardrail, with a token cap on every call. The Checker uses Claude Opus 4.6 and the Writer uses Amazon Nova Lite. Matching is done in code, not by a model. |
 | Trust | Each alert has a public receipt signed with ECDSA P-256 in KMS. The receipt names the notice and the product, never the household. `/verify/{hash}` checks it in the browser with WebCrypto. |
-| Proof | 81 tests and 37 edge cases checked by ID, all passing; 7 browser journeys; a 20-pair golden set of real recalls; a real pack scanned through the live site's camera reader. Every terminal picture below is a screenshot of a real terminal on the laptop RecallCheck was built on, with the command at the prompt; `make screenshots` takes them all again. |
+| Proof | 84 tests and 37 edge cases checked by ID, all passing; 7 browser journeys; a 20-pair golden set of real recalls; a real tube and four real medicine packs scanned on the live site. Every terminal picture below is a screenshot of a real terminal on the laptop RecallCheck was built on, with the command at the prompt; `make screenshots` takes them all again. |
 
 ## The story: one real recall
 
@@ -176,7 +176,7 @@ Anyone can then fetch the receipt and the public key and check the signature wit
 | Command | What it proves |
 | --- | --- |
 | `make test-all` | Lint, type checks, every test, the edge-case table and the evaluation, exactly as CI runs them on every pull request, after a guards job: forbidden files, no AI attribution in commit messages, gitleaks. `make help` lists every command. |
-| `npm run test:backend` | 81 tests in 9 files: NDC parsing, all three feeds, every matcher rule, every claim check, the Writer graph, receipt signatures verified with WebCrypto, the alert email and when it may be sent, GS1 barcodes, the FMD rules and the pharmacy counter. |
+| `npm run test:backend` | 84 tests in 10 files: NDC parsing, all three feeds, every matcher rule, every claim check, the Writer graph, receipt signatures verified with WebCrypto, the alert email and when it may be sent, GS1 barcodes, where the scan frame locks onto a code, the FMD rules and the pharmacy counter. |
 | `make test-edge` | Every edge-case test by ID, as a table. Fails if any is red. |
 | `npm run test:e2e` | 7 browser journeys in Chromium: the home page, with and without reduced motion, the recall page by button and by barcode photo, the verify page's refusal, and pharmacy mode in the US and the EU. |
 | `npm run eval` | The golden set: 20 real recall and medicine pairs, answers written before any run, scored against `evals/thresholds.json`. Exits non-zero below a threshold. |
@@ -273,7 +273,7 @@ The Matcher is deterministic, so one run is enough. The five runs per design app
 
 Until this test the camera reader had only read barcodes RecallCheck draws itself. To try it on a barcode nobody made for it, Fiona photographed a sunscreen tube from her own cupboard: a real shop product with a 13-digit line barcode. The photo was given to Chromium as its camera (Chromium's test camera, `--use-file-for-fake-video-capture`), so the run can be repeated exactly, and the live recall page was asked to scan it. The tube's label is blurred to keep its brand out of the pictures; the barcode is untouched.
 
-![The live recall page scanning a real tube through the camera: the barcode is sharp inside the frame](.github/readme/10-live-site/07-real-scan-desktop.jpg)
+![The live recall page's camera, the moment it reads a real tube: the frame has locked onto the whole barcode, its corners green, and the hint says Read](.github/readme/10-live-site/07-real-scan-camera.jpg)
 
 ![The answer, a moment later: "This recall does not name that product", with the code it read, GTIN 03337875761123](.github/readme/10-live-site/08-real-scan-result-desktop.jpg)
 
@@ -283,7 +283,35 @@ What it found:
 - **The answer was right, with no false alarm.** "This recall does not name that product": the recall is for one propranolol bottle, and a sunscreen is not a medicine.
 - **A trap the synthetic codes could never have shown.** The tube's barcode starts with a 3, and on a US UPC-A barcode a leading 3 marks a drug carrying its NDC. A reader that looked only at that digit would take this tube for a US medicine. RecallCheck checks the US drug prefix in the 14-digit form (the second and third digits must be "03"); this tube's are "33", a prefix GS1 issues outside the US. The tube is now edge case EC-SCAN-001, and that test fails if the check is ever loosened to the single digit (tried, and it does).
 - **The picture was not uploaded.** Every network request from pressing "Scan with camera" to three seconds after the answer was recorded: 13, all `GET`s to the site itself, none with a body. The only ones the scan caused were the barcode reader's own WebAssembly and script files.
-- **The reader looks at the whole camera picture, not only the square on screen.** While recording the demo video, a barcode at the edge of the view was read before it reached the frame. With one pack that does no harm; with two packs in view it could read the other one. The code it read is always shown, and limiting the reader to the frame is listed under [Not built yet](#not-built-yet).
+- **The square frame was too small for a line barcode, so the frame changed.** On the first take the tube's 13-digit barcode ran past both sides of the square frame, which is sized for the DataMatrix, and looked cut off. The frame is now twice as wide as it is tall, so either code fits, and when the reader decodes a code the frame locks onto that code's own corners (wide for a line barcode, square for a DataMatrix), turns green and says "Read" before the answer appears. The reader only learns a code's shape when it decodes it, which is why the frame waits in the wide shape until then.
+- **The reader looks at the whole camera picture, not only the frame on screen.** While recording the demo video, a barcode at the edge of the view was read before it reached the frame. With one pack that does no harm; with two packs in view it could read the other one. The lock-on shows which code was read, the code is printed under the buttons, and limiting the reader to the frame is listed under [Not built yet](#not-built-yet).
+
+### Four real medicines, 15 December 2026
+
+The tube is not a medicine, so Fiona then photographed four medicine packs from home with her phone: a 0.2% chlorhexidine mouthwash made in India, a box of montelukast 10 mg and rupatadine 10 mg tablets made in India for a chemist in Nairobi, bismuth subgallate suppositories with a South African label, and a nasal spray with an Indian barcode, photographed on the side that shows only the dosing. Each photo was uploaded as it was taken (sideways or upside down, 12,000 by 9,000 pixels, nothing cropped) through "Upload a photo" on the live site: first on the recall page, then in pharmacy mode. In the pictures the brand names are blurred and everything else is as photographed; underneath each pack is its barcode, untouched.
+
+![Four real medicine packs, brand names blurred: a mouthwash bottle, a tablet box, a box of suppositories and a nasal spray box, each with a close-up of its 13-digit barcode underneath](.github/readme/10-live-site/09-real-packs.jpg)
+
+| Pack | Code the site read | Recall page | Pharmacy mode | In the FDA's recall data (openFDA, 15 December 2026) |
+| --- | --- | --- | --- | --- |
+| Chlorhexidine gluconate 0.2% mouthwash, made in India | GTIN 08902281311016 | "This recall does not name that product." | Refused: "This code has no serial number." | 34 recalls of chlorhexidine oral rinses, among them the 2020 Paroex recall for Burkholderia contamination (D-0103-2021, Class I); all are US 0.12% rinses, none this pack |
+| Montelukast 10 mg + rupatadine 10 mg tablets, made in India, sold in Kenya | GTIN 08906078109992 | "This recall does not name that product." | Refused: "This code has no serial number." | 14 montelukast recalls from 13 US firms; none for this combination, which is not sold in the US; none for rupatadine |
+| Bismuth subgallate suppositories, South African label | GTIN 05010724533918 | "This recall does not name that product." | Refused: "This code has no serial number." | None for bismuth subgallate |
+| Nasal spray, Indian barcode (the photographed side shows dosing only) | GTIN 08904091132782 | "This recall does not name that product." | Refused: "This code has no serial number." | Not searched: the medicine's name is not on the side photographed |
+
+![The recall page after the tablet box's photo was uploaded: "This recall does not name that product", with the code it read, GTIN 08906078109992](.github/readme/10-live-site/10-real-pack-recall.jpg)
+
+![Pharmacy mode after the mouthwash's photo was uploaded: "This code has no serial number. Scan the square 2D code. Tracing each pack needs its serial, which the line barcode does not carry." GTIN 08902281311016](.github/readme/10-live-site/11-real-pack-pharmacy.jpg)
+
+What it found:
+
+- **Every barcode was read from an ordinary phone photo.** Four of four, from the full photo, whichever way up the pack was; each GTIN matches the digits printed on the pack.
+- **Matching names would have raised two false alarms; matching codes raised none.** Montelukast and chlorhexidine are both in the FDA's recall data, but for US packs from other makers, in another strength or another combination. A checker that matched on the medicine's name would have warned about the tablets and the mouthwash. RecallCheck matches the product code and lot first, so neither pack is named, which is right.
+- **None was taken for a US medicine.** The prefixes are 890 (GS1 India) and 50 (GS1 UK), not the US drug prefix 03.
+- **Pharmacy mode refuses a line barcode, as it should.** Tracing a pack through receiving, dispensing and a recall needs the pack's own serial number, which only the square 2D code carries. All four packs have only the line barcode, so the counter asks for the 2D code instead of booking a pack it could never trace.
+- **The EU check refuses them for the same reason.** Fiona's sunscreen tube from the first test carries a French barcode (GS1 prefix 333, GS1 France), so all five real packs were also uploaded in pharmacy mode for Ireland, where each pack is checked for falsification under the Falsified Medicines Directive. All five got "This code has no serial number." The falsification check looks up a pack's own serial number in the national verification system, and a line barcode has none, so there is nothing to check. Prescription medicines sold in the EU carry the square 2D code for exactly this reason; none of these packs was made for the EU market, and the tube is not a medicine. The falsified medicine alert itself is shown with the synthetic pack EUSYN9999 in "10. Pharmacy mode" below.
+- **No photo left the browser.** Across the thirteen uploads, no request carried any data: the photos were decoded on the device.
+- **These packs come from markets RecallCheck does not watch yet.** It reads recalls from the FDA, Health Canada and the EMA. For packs sold in Kenya, India and South Africa the recalls that matter would come from the Pharmacy and Poisons Board, the CDSCO and SAHPRA; those feeds are listed under [Not built yet](#not-built-yet).
 
 ## What it costs to run
 
@@ -303,7 +331,7 @@ Each model call has a token cap: 300 for the Checker and 450 for the Writer. The
 | Live at a public URL during judging | https://main.d3nvjgcuue3k65.amplifyapp.com |
 | The Amplify skill installed in the AWS Agent Toolkit and used to build the app | The toolkit's own `aws agent-toolkit list-installed-skills` lists `aws-amplify` (v3) as installed for Claude Code, the coding agent used to build RecallCheck. `python3 scripts/amplify-skill-proof.py used` reads the build's own session logs: 13 uses, from scaffolding to hosting. Screenshots: [step 09](#how-this-was-built). |
 | A public GitHub repository with a README | This repository, MIT licence |
-| A demo video under three minutes | To come |
+| A demo video under three minutes | https://youtu.be/CyUOMrFnI3M (2 min 49 s) |
 | A Builder Center article of at least 500 words | To come |
 | One category tag | `#social-good` |
 
@@ -399,7 +427,7 @@ NDC codes are written in three 10-digit shapes (4-4-2, 5-3-2, 5-4-1) and an 11-d
 
 ![The Matcher against seven synthetic medicines: two matches (one typed loosely), one check_lot because no lot was saved, no alert for another strength, an unlisted lot or a Canadian medicine, and one name_candidate for a medicine saved by name only](.github/readme/04-matcher/01-match-verdicts.jpg)
 
-![All 81 backend tests passing, then the edge-case report folded into columns: 37 edge cases by ID, every one passing](.github/readme/04-matcher/02-backend-tests.jpg)
+![All 84 backend tests passing, then the edge-case report folded into columns: 37 edge cases by ID, every one passing](.github/readme/04-matcher/02-backend-tests.jpg)
 
 </details>
 
@@ -493,7 +521,9 @@ The three Watchers' live run is shown under [Three markets](#three-markets-from-
 
 ![Pharmacy mode in Ireland: a serial the national system has never seen raises a possible falsified medicine alert](.github/readme/10-live-site/05-pharmacy-eu-falsified-desktop.jpg)
 
-![A real tube scanned through the camera on the recall page, with its label blurred and its barcode inside the frame](.github/readme/10-live-site/07-real-scan-desktop.jpg)
+![A real tube read through the camera on the recall page: its label is blurred and the frame has locked onto its barcode](.github/readme/10-live-site/07-real-scan-desktop.jpg)
+
+![Four real medicine packs, brand names blurred, each with a close-up of its barcode](.github/readme/10-live-site/09-real-packs.jpg)
 
 <p>
 <img src=".github/readme/10-live-site/02-recall-affected-phone.jpg" width="250" alt="On a phone: the recall page says the pack is named in the recall">
@@ -502,7 +532,7 @@ The three Watchers' live run is shown under [Three markets](#three-markets-from-
 </p>
 
 <p>
-<img src=".github/readme/10-live-site/07-real-scan-phone.jpg" width="250" alt="On a phone: the camera reads a real tube's barcode inside the frame">
+<img src=".github/readme/10-live-site/07-real-scan-phone.jpg" width="250" alt="On a phone: the frame locks onto a real tube's barcode as it is read, corners green, and says Read">
 <img src=".github/readme/10-live-site/08-real-scan-result-phone.jpg" width="250" alt="On a phone: the page says this recall does not name that product, and shows the code it read, GTIN 03337875761123">
 </p>
 
@@ -515,11 +545,12 @@ The three Watchers' live run is shown under [Three markets](#three-markets-from-
 - Git-connected deploys on Amplify Hosting, so each push to `main` publishes the site.
 - A cloud-backed pharmacy stock ledger with a pharmacist role, and a mock IMVS as a Lambda.
 - Caregiver consent screens, export and deletion.
-- A camera reader limited to the square on screen. Today it reads any barcode in view and shows the code it read.
+- A camera reader limited to the frame on screen. Today it reads any barcode in view, then locks the frame onto the code it read and shows that code.
+- Recall feeds for Kenya (Pharmacy and Poisons Board), India (CDSCO) and South Africa (SAHPRA), where the four real medicine packs above were sold.
 - The MCP server on Amazon Bedrock AgentCore Gateway (`check_recalls`, `get_recall_notice`, `verify_alert`, `my_alerts`).
 - LangSmith tracing with identifiers masked.
 - Australia and Ireland, until their regulators offer data for reuse.
-- The demo video and the Builder Center article.
+- The Builder Center article.
 
 ## Branches and releases
 
