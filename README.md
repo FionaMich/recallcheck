@@ -15,7 +15,7 @@ No account is needed for any of these.
 | Open | What to do | What you should see |
 | --- | --- | --- |
 | [The home page](https://main.d3nvjgcuue3k65.amplifyapp.com/) | Scroll | The story of one real recall, and how six agents turn it into one alert |
-| [A real recall](https://main.d3nvjgcuue3k65.amplifyapp.com/recall/sample) | Press "Try the recalled pack", or upload a photo of the pack's barcode | "Your pack is named in this recall", then "Speak to your pharmacist". Change the lot and it says the lot is not listed. |
+| [A real recall](https://main.d3nvjgcuue3k65.amplifyapp.com/recall/sample) | Press "Try the recalled pack", scan the pack's barcode with your camera, or upload a photo of it | "Your pack is named in this recall", then "Speak to your pharmacist". Change the lot and it says the lot is not listed. |
 | [A signed receipt](https://main.d3nvjgcuue3k65.amplifyapp.com/verify/ac30c6746cc7b4ed35901cd98bfc3548b258572a845371473a485c98754fe860) | Wait a second | "Genuine": the signature was checked in your browser against the public key at [`/.well-known/jwks.json`](https://main.d3nvjgcuue3k65.amplifyapp.com/.well-known/jwks.json) |
 | [Pharmacy mode](https://main.d3nvjgcuue3k65.amplifyapp.com/pharmacy) | Choose Dispense, then "Scan this" on pack SYNTH0001 | "Do not dispense": the lot is recalled. Then switch to Ireland, choose Receive and scan EUSYN9999: "Alert: possible falsified medicine". |
 | [Your medicines](https://main.d3nvjgcuue3k65.amplifyapp.com/app) | Create an account (email, then an authenticator app if you want MFA) | Add a medicine by its US NDC, its Canadian DIN, or its EU name. A household can be in any of the three markets. |
@@ -29,7 +29,7 @@ No account is needed for any of these.
 | Shape | An AWS Amplify Gen 2 backend in TypeScript; ten Lambda functions (three Watchers, six more agents and a public API), the agents passing typed events on an Amazon EventBridge bus; notices archived in S3 by their SHA-256 hash; a Vue 3 web app on Amplify Hosting. |
 | AI | Amazon Bedrock, behind a Bedrock Guardrail, with a token cap on every call. The Checker uses Claude Opus 4.6 and the Writer uses Amazon Nova Lite. Matching is done in code, not by a model. |
 | Trust | Each alert has a public receipt signed with ECDSA P-256 in KMS. The receipt names the notice and the product, never the household. `/verify/{hash}` checks it in the browser with WebCrypto. |
-| Proof | 80 tests and 36 edge cases checked by ID, all passing; 7 browser journeys; a 20-pair golden set of real recalls. Every terminal picture below is a screenshot of a real terminal on the laptop RecallCheck was built on, with the command at the prompt; `make screenshots` takes them all again. |
+| Proof | 81 tests and 37 edge cases checked by ID, all passing; 7 browser journeys; a 20-pair golden set of real recalls; a real pack scanned through the live site's camera reader. Every terminal picture below is a screenshot of a real terminal on the laptop RecallCheck was built on, with the command at the prompt; `make screenshots` takes them all again. |
 
 ## The story: one real recall
 
@@ -176,7 +176,7 @@ Anyone can then fetch the receipt and the public key and check the signature wit
 | Command | What it proves |
 | --- | --- |
 | `make test-all` | Lint, type checks, every test, the edge-case table and the evaluation, exactly as CI runs them on every pull request, after a guards job: forbidden files, no AI attribution in commit messages, gitleaks. `make help` lists every command. |
-| `npm run test:backend` | 80 tests in 9 files: NDC parsing, all three feeds, every matcher rule, every claim check, the Writer graph, receipt signatures verified with WebCrypto, the alert email and when it may be sent, GS1 barcodes, the FMD rules and the pharmacy counter. |
+| `npm run test:backend` | 81 tests in 9 files: NDC parsing, all three feeds, every matcher rule, every claim check, the Writer graph, receipt signatures verified with WebCrypto, the alert email and when it may be sent, GS1 barcodes, the FMD rules and the pharmacy counter. |
 | `make test-edge` | Every edge-case test by ID, as a table. Fails if any is red. |
 | `npm run test:e2e` | 7 browser journeys in Chromium: the home page, with and without reduced motion, the recall page by button and by barcode photo, the verify page's refusal, and pharmacy mode in the US and the EU. |
 | `npm run eval` | The golden set: 20 real recall and medicine pairs, answers written before any run, scored against `evals/thresholds.json`. Exits non-zero below a threshold. |
@@ -184,7 +184,7 @@ Anyone can then fetch the receipt and the public key and check the signature wit
 
 ### Edge cases with a test
 
-All 36 pass (`make test-edge`).
+All 37 pass (`make test-edge`).
 
 | ID | Case | Handling |
 | --- | --- | --- |
@@ -224,6 +224,7 @@ All 36 pass (`make test-edge`).
 | EC-PHARM-003 | A suspect pack on receipt | Refused and kept out of stock |
 | EC-PHARM-004 | A move the stock ledger refuses | The national system is not called, so neither changes |
 | EC-PHARM-005 | A recalled batch arrives | It can be received and destroyed, never dispensed |
+| EC-SCAN-001 | A non-US product barcode that starts with 3, the digit US drug barcodes start with (read from a real tube) | Never taken for a US NDC |
 
 ## Error handling
 
@@ -267,6 +268,22 @@ The comparison found three parsing faults that the golden set had missed, each o
 - The unclassified FDA recall had an empty name and a link that found nothing (fixed, EC-FEED-004).
 
 The Matcher is deterministic, so one run is enough. The five runs per design apply to the Checker, whose model can answer differently each time.
+
+### Scanned from a real pack, 15 December 2026
+
+Until this test the camera reader had only read barcodes RecallCheck draws itself. To try it on a barcode nobody made for it, Fiona photographed a sunscreen tube from her own cupboard: a real shop product with a 13-digit line barcode. The photo was given to Chromium as its camera (Chromium's test camera, `--use-file-for-fake-video-capture`), so the run can be repeated exactly, and the live recall page was asked to scan it. The tube's label is blurred to keep its brand out of the pictures; the barcode is untouched.
+
+![The live recall page scanning a real tube through the camera: the barcode is sharp inside the frame](.github/readme/10-live-site/07-real-scan-desktop.jpg)
+
+![The answer, a moment later: "This recall does not name that product", with the code it read, GTIN 03337875761123](.github/readme/10-live-site/08-real-scan-result-desktop.jpg)
+
+What it found:
+
+- **The real barcode was read on the device.** The browser read the tube as GTIN 03337875761123 and the page printed that code under the buttons, so a person can compare it with the pack.
+- **The answer was right, with no false alarm.** "This recall does not name that product": the recall is for one propranolol bottle, and a sunscreen is not a medicine.
+- **A trap the synthetic codes could never have shown.** The tube's barcode starts with a 3, and on a US UPC-A barcode a leading 3 marks a drug carrying its NDC. A reader that looked only at that digit would take this tube for a US medicine. RecallCheck checks the US drug prefix in the 14-digit form (the second and third digits must be "03"); this tube's are "33", a prefix GS1 issues outside the US. The tube is now edge case EC-SCAN-001, and that test fails if the check is ever loosened to the single digit (tried, and it does).
+- **The picture was not uploaded.** Every network request from pressing "Scan with camera" to three seconds after the answer was recorded: 13, all `GET`s to the site itself, none with a body. The only ones the scan caused were the barcode reader's own WebAssembly and script files.
+- **The reader looks at the whole camera picture, not only the square on screen.** While recording the demo video, a barcode at the edge of the view was read before it reached the frame. With one pack that does no harm; with two packs in view it could read the other one. The code it read is always shown, and limiting the reader to the frame is listed under [Not built yet](#not-built-yet).
 
 ## What it costs to run
 
@@ -349,7 +366,7 @@ The repository started from the Vue 3 and Amplify Gen 2 templates. Two guards ru
 
 The work is committed in small Conventional Commits on `feat/`, `fix/`, `docs/` and `ci/` branches, and reaches `develop` only through a pull request, squash-merged.
 
-![git log of develop: the scaffold, the pipeline domain core, the README, the golden set, the move to eu-north-1 and the web app, each a squash-merged pull request](.github/readme/01-repo/03-git-history.jpg)
+![git log of develop: the scaffold on main, then ten squash-merged pull requests, from the pipeline domain core to hosting, pharmacy mode, the Amplify skill proof, the Canadian and EU markets and the hackathon README](.github/readme/01-repo/03-git-history.jpg)
 
 ![Pull request 1 read from the GitHub API](.github/readme/01-repo/04-pull-request.jpg)
 
@@ -382,7 +399,7 @@ NDC codes are written in three 10-digit shapes (4-4-2, 5-3-2, 5-4-1) and an 11-d
 
 ![The Matcher against seven synthetic medicines: two matches (one typed loosely), one check_lot because no lot was saved, no alert for another strength, an unlisted lot or a Canadian medicine, and one name_candidate for a medicine saved by name only](.github/readme/04-matcher/01-match-verdicts.jpg)
 
-![All 80 backend tests passing, then the edge-case report folded into columns: 36 edge cases by ID, every one passing](.github/readme/04-matcher/02-backend-tests.jpg)
+![All 81 backend tests passing, then the edge-case report folded into columns: 37 edge cases by ID, every one passing](.github/readme/04-matcher/02-backend-tests.jpg)
 
 </details>
 
@@ -466,7 +483,7 @@ The three Watchers' live run is shown under [Three markets](#three-markets-from-
 <details>
 <summary><strong>12. The live site</strong>: what a visitor sees, on desktop and phone</summary>
 
-`node scripts/site-shots.mjs` opens the public URL in a fresh, signed-out browser, with "reduce motion" on, and takes each picture after the page has given its answer: the recall page has said whether the pack is named, the receipt has been checked in the browser, the pharmacy counter has returned its verdict. Anyone can rerun it against the live site.
+`node scripts/site-shots.mjs` opens the public URL in a fresh, signed-out browser, with "reduce motion" on, and takes each picture after the page has given its answer: the recall page has said whether the pack is named, the receipt has been checked in the browser, the pharmacy counter has returned its verdict. Anyone can rerun it against the live site. The two real-scan pictures were taken the same way, with Fiona's photo of the tube given to the browser as its camera; that photo is not in the repository, and the test is written up under [Evaluation](#scanned-from-a-real-pack-15-december-2026).
 
 ![The home page on the live site, with the synthetic data banner](.github/readme/10-live-site/01-home-desktop.jpg)
 
@@ -476,10 +493,17 @@ The three Watchers' live run is shown under [Three markets](#three-markets-from-
 
 ![Pharmacy mode in Ireland: a serial the national system has never seen raises a possible falsified medicine alert](.github/readme/10-live-site/05-pharmacy-eu-falsified-desktop.jpg)
 
+![A real tube scanned through the camera on the recall page, with its label blurred and its barcode inside the frame](.github/readme/10-live-site/07-real-scan-desktop.jpg)
+
 <p>
 <img src=".github/readme/10-live-site/02-recall-affected-phone.jpg" width="250" alt="On a phone: the recall page says the pack is named in the recall">
 <img src=".github/readme/10-live-site/03-receipt-verified-phone.jpg" width="250" alt="On a phone: the alert receipt is checked in the browser and shown as genuine">
 <img src=".github/readme/10-live-site/04-pharmacy-us-recalled-phone.jpg" width="250" alt="On a phone: the pharmacy counter refuses to dispense a recalled pack">
+</p>
+
+<p>
+<img src=".github/readme/10-live-site/07-real-scan-phone.jpg" width="250" alt="On a phone: the camera reads a real tube's barcode inside the frame">
+<img src=".github/readme/10-live-site/08-real-scan-result-phone.jpg" width="250" alt="On a phone: the page says this recall does not name that product, and shows the code it read, GTIN 03337875761123">
 </p>
 
 </details>
@@ -491,6 +515,7 @@ The three Watchers' live run is shown under [Three markets](#three-markets-from-
 - Git-connected deploys on Amplify Hosting, so each push to `main` publishes the site.
 - A cloud-backed pharmacy stock ledger with a pharmacist role, and a mock IMVS as a Lambda.
 - Caregiver consent screens, export and deletion.
+- A camera reader limited to the square on screen. Today it reads any barcode in view and shows the code it read.
 - The MCP server on Amazon Bedrock AgentCore Gateway (`check_recalls`, `get_recall_notice`, `verify_alert`, `my_alerts`).
 - LangSmith tracing with identifiers masked.
 - Australia and Ireland, until their regulators offer data for reuse.
