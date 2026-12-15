@@ -303,7 +303,7 @@ Each model call has a token cap: 300 for the Checker and 450 for the Writer. The
 | Live at a public URL during judging | https://main.d3nvjgcuue3k65.amplifyapp.com |
 | The Amplify skill installed in the AWS Agent Toolkit and used to build the app | The toolkit's own `aws agent-toolkit list-installed-skills` lists `aws-amplify` (v3) as installed for Claude Code, the coding agent used to build RecallCheck. `python3 scripts/amplify-skill-proof.py used` reads the build's own session logs: 13 uses, from scaffolding to hosting. Screenshots: [step 09](#how-this-was-built). |
 | A public GitHub repository with a README | This repository, MIT licence |
-| A demo video under three minutes | https://youtu.be/CyUOMrFnI3M (2 min 49 s, public on YouTube) |
+| A demo video under three minutes | https://youtu.be/CyUOMrFnI3M (2 min 49 s) |
 | A Builder Center article of at least 500 words | To come |
 | One category tag | `#social-good` |
 
