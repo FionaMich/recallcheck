@@ -46,6 +46,13 @@ RecallCheck uses this recall, saved exactly as the FDA published it in `amplify/
 
 The recall page shows where each code is printed on a real pack. The bottle turns to the field being typed, then nods when the lot is clear or shakes when it is recalled. With "reduce motion" on, it shows the finished label and does not move.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/10-live-site/20-alert-phone-dark.jpg">
+  <img width="720" alt="The recall page's timeline beside a phone. The timeline: 16 November 2026, Breckenridge Pharmaceutical starts the recall; 2 December 2026, the FDA publishes notice D-0194-2027; within the hour, RecallCheck reads it and checks saved packs; now, the firm is still recovering stock. The phone shows a notification, Recall: Propranolol Hydrochloride names one of your packs, above the alert email, which names the firm, the medicine, the strength and lot PK25110035, asks the reader to check the lot and speak to their pharmacist, links to what to do and to the receipt check, and is labelled as a synthetic demo alert." src=".github/readme/10-live-site/20-alert-phone.jpg">
+</picture>
+
+The same recall from the firm to a phone. The alert names the pack and the lot, sends the reader to their pharmacist, and carries a link to check that it is genuine. It never tells anyone to stop or change a medicine.
+
 ## Three markets, from the regulators' own open data
 
 | Market | Source | Checked | What a notice gives | How a medicine is matched | Terms of reuse |
@@ -505,6 +512,22 @@ The three Watchers' live run is shown under [Three markets](#three-markets-from-
 <img src=".github/readme/10-live-site/03-receipt-verified-phone.jpg" width="250" alt="On a phone: the alert receipt is checked in the browser and shown as genuine">
 <img src=".github/readme/10-live-site/04-pharmacy-us-recalled-phone.jpg" width="250" alt="On a phone: the pharmacy counter refuses to dispense a recalled pack">
 </p>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/10-live-site/21-pack-label-dark.jpg">
+  <img width="720" alt="The top of the pharmacy page: Scan it in. Check it. Trace the recall. Beside it, a pack label with its square DataMatrix code and what the code holds: (01) product code 00351991817017, (17) expiry 290531, (10) lot PK25110035 and (21) serial SYNTH0001, which belongs to this one pack." src=".github/readme/10-live-site/21-pack-label.jpg">
+</picture>
+
+What a pharmacy scans: the square code on each pack holds the product code, the expiry, the lot and a serial for that one pack, so the counter knows which pack it has, not only which product.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/10-live-site/22-receipt-seal-dark.jpg">
+  <img width="720" alt="The receipt check page: Check that an alert is genuine. A box for the 64-character receipt hash, and beside it a seal with three pictures under it: key in AWS KMS, checked in your browser, public key." src=".github/readme/10-live-site/22-receipt-seal.jpg">
+</picture>
+
+The receipt check, before a hash is pasted: the signing key stays in AWS KMS, the signature is checked in the reader's own browser, and the public key is published for anyone to use.
+
+![The sign-in page: a photo of an older couple, three pictures for what signing in gives (save a pack by its code and lot, hear within the hour, check every alert's receipt), and the sign-in form](.github/readme/10-live-site/06-sign-in-desktop.jpg)
 
 <img src=".github/readme/10-live-site/19-bottle-phone.jpg" width="520" alt="The recall page on a 390-pixel phone. In the light theme the 3D bottle, with a charcoal cap, sits above the form, its callouts pointing to the product code and the lot. In the dark theme, with the recalled lot PK25110035 typed in, the bottle has a white cap and both fields on its label are outlined in red.">
 
