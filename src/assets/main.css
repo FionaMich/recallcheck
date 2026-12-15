@@ -1,5 +1,6 @@
 /* RecallCheck, "Lot ledger": a Swiss data sheet. Hairline ink grid, wide grotesk display, mono for every
-   code, lot and hash. One signal colour (cobalt, the seal), mint for verified, red for refused.
+   code, lot and hash. One signal colour (cobalt, the seal), mint for verified, red for refused, and the
+   amber of a pharmacy bottle for illustrations only, never for a verdict.
    Light by default; dark follows the system unless the toggle chose one (data-theme on <html>). */
 :root {
   color-scheme: light;
@@ -15,6 +16,8 @@
   --ok: #00a876;
   --ok-deep: #00764f;
   --bad: #d92d26;
+  --amber: #c0611a;
+  --amber-deep: #9a4a10;
   --shadow: rgb(11 13 18 / 0.14);
 
   --display: 'Archivo Variable', 'Arial Narrow', system-ui, sans-serif;
@@ -61,6 +64,8 @@
   --ok: #2fd69e;
   --ok-deep: #45e0ac;
   --bad: #ff5a52;
+  --amber: #e0782e;
+  --amber-deep: #f29a55;
   --shadow: rgb(0 0 0 / 0.5);
 }
 @media (prefers-color-scheme: dark) {
@@ -78,6 +83,8 @@
     --ok: #2fd69e;
     --ok-deep: #45e0ac;
     --bad: #ff5a52;
+    --amber: #e0782e;
+    --amber-deep: #f29a55;
     --shadow: rgb(0 0 0 / 0.5);
   }
 }

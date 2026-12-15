@@ -28,6 +28,13 @@ const ACTIONS: { id: StockAction; label: string; markets: PharmacyMarket[] }[] =
   { id: 'return', label: 'Undo supply', markets: ['EU'] },
 ]
 const action = ref<StockAction>('receive')
+const hero = computed(() => DELIVERY[market.value][0]!)
+const JOURNEY = [
+  { step: 'receiving', what: 'Received', note: 'Scanned in from the wholesaler' },
+  { step: 'dispensing', what: 'Dispensed', note: 'Handed to a patient' },
+  { step: 'holding', what: 'Quarantined', note: 'Held back when its lot is recalled', bad: true },
+  { step: 'destroying', what: 'Destroyed', note: 'Taken out of the supply chain for good', bad: true },
+]
 const actions = computed(() => ACTIONS.filter((a) => a.markets.includes(market.value)))
 
 function setMarket(m: PharmacyMarket) {
@@ -159,10 +166,8 @@ onBeforeUnmount(() => unwire?.())
 <template>
   <article ref="root" class="pharmacy">
     <header class="wrap head">
-      <p class="sample mono">
-        Synthetic demo. The stock and the mock Irish Medicines Verification System live in this tab only. Nothing is sent or saved,
-        and a reload starts again.
-      </p>
+      <div class="hero">
+      <div>
       <p class="tag live" data-scramble>Pharmacy mode</p>
       <h1 data-split="load">Scan it in. Check it. Trace the recall.</h1>
       <p class="lede">
@@ -177,6 +182,27 @@ onBeforeUnmount(() => unwire?.())
         <button type="button" role="radio" :aria-checked="market === 'EU'" @click="setMarket('EU')">
           <span class="mono">Ireland</span> EU FMD verification
         </button>
+      </div>
+      </div>
+
+      <figure class="label" :aria-label="`What the square code on a pack holds: product code ${hero.gtin}, expiry ${hero.expiry}, lot ${hero.lot} and serial ${hero.serial}, which belongs to this one pack.`">
+        <figcaption class="mono">What the square code holds</figcaption>
+        <div class="carton" aria-hidden="true">
+          <p class="c-name">{{ PRODUCTS[hero.gtin] }}</p>
+          <div class="c-body">
+            <div class="c-code">
+              <img :src="codeImage(hero)" alt="" width="112" height="112" />
+              <span class="c-beam" />
+            </div>
+            <ul class="c-fields">
+              <li><span class="mono ai">(01)</span><span class="mono v">{{ hero.gtin }}</span><span class="what">Product code</span></li>
+              <li><span class="mono ai">(17)</span><span class="mono v">{{ hero.expiry.slice(2).replaceAll('-', '') }}</span><span class="what">Expiry</span></li>
+              <li><span class="mono ai">(10)</span><span class="mono v">{{ hero.lot }}</span><span class="what">Lot</span></li>
+              <li class="hot"><span class="mono ai">(21)</span><span class="mono v">{{ hero.serial }}</span><span class="what">Serial: this pack only</span></li>
+            </ul>
+          </div>
+        </div>
+      </figure>
       </div>
 
       <dl class="facts">
@@ -206,6 +232,15 @@ onBeforeUnmount(() => unwire?.())
               ><template v-if="last.scan.serial"> · serial {{ last.scan.serial }}</template>
             </p>
           </div>
+          <div v-else class="verdict idle">
+            <p class="v-title">The answer appears here.</p>
+            <p>Scan a pack from today’s delivery: RecallCheck says whether to shelve it, hand it over or hold it back.</p>
+            <ol class="mono idle-steps">
+              <li><span>01</span> Choose what you are doing</li>
+              <li><span>02</span> Scan the square code</li>
+              <li><span>03</span> Read the answer</li>
+            </ol>
+          </div>
         </div>
       </div>
 
@@ -214,7 +249,7 @@ onBeforeUnmount(() => unwire?.())
         <p class="note">
           Synthetic packs. Scan a code from this screen with a phone, upload it, or press “Scan this”.
           <template v-if="market === 'US'">The product code is the real one from FDA recall D-0194-2027.</template>
-          <template v-else>Codes use GS1 prefix 952, which is reserved for demonstrations.</template>
+          <template v-else>Codes use GS1 prefix 952, which is reserved for demonstrations, and are checked against a mock national system.</template>
         </p>
         <ul class="packs">
           <li v-for="p in DELIVERY[market]" :key="p.serial">
@@ -234,13 +269,27 @@ onBeforeUnmount(() => unwire?.())
     </section>
 
     <section class="wrap block">
-      <p class="tag">02 · Recall tracer</p>
-      <h2>Where did the recalled lot go?</h2>
-      <p v-if="!traces.length" class="note">
-        No recalled lot in stock.
-        <template v-if="market === 'US'">Receive a pack from lot PK25110035 to trace it.</template>
-        <template v-else>Receive a pack from batch SYN-A102 to trace it.</template>
-      </p>
+      <div class="tracer">
+        <div>
+          <p class="tag">02 · Recall tracer</p>
+          <h2>Where did the recalled lot go?</h2>
+          <p v-if="!traces.length" class="note">
+            No recalled lot in stock.
+            <template v-if="market === 'US'">Receive a pack from lot PK25110035 to trace it.</template>
+            <template v-else>Receive a pack from batch SYN-A102 to trace it.</template>
+          </p>
+        </div>
+        <figure class="journey">
+          <figcaption class="mono">Each scan is an EPCIS 2.0 event</figcaption>
+          <ol>
+            <li v-for="j in JOURNEY" :key="j.step" :class="{ bad: j.bad }">
+              <span class="mono step">{{ j.step }}</span>
+              <span class="j-what">{{ j.what }}</span>
+              <span class="j-note">{{ j.note }}</span>
+            </li>
+          </ol>
+        </figure>
+      </div>
       <div v-for="t in traces" :key="t.gtin + t.lot" class="trace">
         <div class="t-head">
           <div>
@@ -277,7 +326,17 @@ onBeforeUnmount(() => unwire?.())
         </div>
         <button type="button" class="btn ghost" :disabled="!packs.length" @click="downloadEpcis">Download EPCIS 2.0</button>
       </div>
-      <p v-if="!packs.length" class="note">Nothing received yet.</p>
+      <div v-if="!packs.length" class="table ghost">
+        <table aria-hidden="true">
+          <thead>
+            <tr><th>Pack</th><th>Lot</th><th>Serial</th><th>Expiry</th><th>State</th><th>Events</th></tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in 3" :key="r"><td v-for="c in 6" :key="c"><span class="bar" :style="{ width: `${40 + ((r * 7 + c * 13) % 50)}%` }" /></td></tr>
+          </tbody>
+        </table>
+        <p class="note ghost-note">Nothing received yet. Scan a pack in at the counter and each of its events appears here.</p>
+      </div>
       <div v-else class="table">
         <table>
           <thead>
@@ -310,14 +369,6 @@ onBeforeUnmount(() => unwire?.())
 }
 .head {
   padding-top: clamp(40px, 7vw, 96px);
-}
-.sample {
-  border: 1px dashed var(--rule-soft);
-  padding: 0.7em 0.9em;
-  color: var(--ink-soft);
-  font-size: 0.78rem;
-  margin-bottom: 1.6rem;
-  max-width: 72ch;
 }
 h1 {
   font-size: clamp(1.9rem, 7.4vw, 5rem);
@@ -444,6 +495,24 @@ dd {
   border-color: var(--seal);
   background: color-mix(in srgb, var(--seal) 6%, var(--card));
 }
+.verdict.idle {
+  border-style: dashed;
+  border-color: var(--rule-soft);
+  border-left: 4px solid var(--seal);
+  color: var(--ink-soft);
+}
+.idle-steps {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.76rem;
+}
+.idle-steps span {
+  color: var(--seal-deep);
+  margin-right: 0.5rem;
+}
 .verdict p {
   margin: 0;
 }
@@ -557,6 +626,162 @@ dd {
   color: var(--bad);
 }
 
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: clamp(28px, 5vw, 80px);
+  align-items: center;
+}
+.label {
+  margin: 0;
+}
+.label figcaption,
+.journey figcaption {
+  font-size: 0.7rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-bottom: 0.8rem;
+}
+.carton {
+  background: var(--card);
+  border: 1px solid var(--rule);
+  box-shadow: 14px 14px 0 -1px var(--amber);
+  border-top: 8px solid var(--amber);
+  padding: 1.1rem 1.2rem 1.3rem;
+}
+.c-name {
+  font-weight: 700;
+  margin: 0 0 1rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--rule-soft);
+}
+.c-body {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1.1rem;
+  align-items: center;
+}
+.c-code {
+  position: relative;
+  padding: 6px;
+  background: #fff;
+  border: 1px solid var(--rule-soft);
+  line-height: 0;
+  overflow: hidden;
+}
+.c-code img {
+  width: 112px;
+  height: 112px;
+  image-rendering: pixelated;
+}
+.c-beam {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: var(--seal);
+  box-shadow: 0 0 12px 2px color-mix(in srgb, var(--seal) 60%, transparent);
+  animation: beam 2.6s var(--ease) infinite alternate;
+}
+@keyframes beam {
+  from { transform: translateY(6px); }
+  to { transform: translateY(116px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .c-beam { display: none; }
+}
+.c-fields {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+.c-fields li {
+  display: grid;
+  grid-template-columns: 2.6em minmax(0, auto) 1fr;
+  gap: 0.6rem;
+  align-items: baseline;
+  font-size: 0.82rem;
+}
+.ai {
+  color: var(--ink-soft);
+}
+.v {
+  overflow-wrap: anywhere;
+}
+.what {
+  font-size: 0.72rem;
+  color: var(--seal-deep);
+  text-align: right;
+}
+.c-fields li.hot .v {
+  background: color-mix(in srgb, var(--seal) 14%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--seal) 14%, transparent);
+}
+.tracer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(28px, 5vw, 80px);
+  align-items: start;
+}
+.journey {
+  margin: 0;
+}
+.journey ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-left: 2px solid var(--rule-soft);
+}
+.journey li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr);
+  column-gap: 1rem;
+  padding: 0.55rem 0 0.55rem 1.4rem;
+}
+.journey li::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 0.95rem;
+  width: 10px;
+  height: 10px;
+  background: var(--paper);
+  border: 2px solid var(--seal);
+}
+.journey li.bad::before {
+  border-color: var(--bad);
+}
+.step {
+  grid-row: span 2;
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+  padding-top: 0.15rem;
+}
+.j-what {
+  font-weight: 600;
+}
+.j-note {
+  font-size: 0.86rem;
+  color: var(--ink-soft);
+}
+.table.ghost {
+  border-style: dashed;
+  border-color: var(--rule-soft);
+}
+.ghost .bar {
+  display: block;
+  height: 0.6rem;
+  background: var(--rule-soft);
+  opacity: 0.6;
+}
+.ghost-note {
+  margin: 0;
+  padding: 0.9rem;
+}
+
 .ledger-head {
   display: flex;
   flex-wrap: wrap;
@@ -616,7 +841,9 @@ pre {
 }
 
 @media (max-width: 860px) {
-  .counter {
+  .counter,
+  .hero,
+  .tracer {
     grid-template-columns: 1fr;
   }
   .facts,
@@ -628,6 +855,12 @@ pre {
   }
 }
 @media (max-width: 520px) {
+  .c-body {
+    grid-template-columns: 1fr;
+  }
+  .c-code {
+    justify-self: start;
+  }
   .packs li {
     grid-template-columns: 56px minmax(0, 1fr);
   }
