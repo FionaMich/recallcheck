@@ -506,6 +506,10 @@ The three Watchers' live run is shown under [Three markets](#three-markets-from-
 <img src=".github/readme/10-live-site/04-pharmacy-us-recalled-phone.jpg" width="250" alt="On a phone: the pharmacy counter refuses to dispense a recalled pack">
 </p>
 
+<img src=".github/readme/10-live-site/19-bottle-phone.jpg" width="520" alt="The recall page on a 390-pixel phone. In the light theme the 3D bottle, with a charcoal cap, sits above the form, its callouts pointing to the product code and the lot. In the dark theme, with the recalled lot PK25110035 typed in, the bottle has a white cap and both fields on its label are outlined in red.">
+
+The 3D bottle on a phone: the light theme before a check, and the dark theme after the recalled lot. It fits the screen from 360 to 430 pixels wide without scrolling sideways.
+
 Real packs from published pictures, as written up under [Evaluation](#real-packs-from-published-pictures): the recalled tray, then three packs no recall names.
 
 ![The recalled phytonadione tray label, the live answer "This product is named. Now check the lot.", then a recalled lot and an unlisted lot](.github/readme/10-live-site/17-recalled-tray.jpg)
