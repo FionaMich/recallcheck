@@ -15,7 +15,7 @@ import { writer } from '../functions/writer/resource'
  */
 const schema = a
   .schema({
-    Market: a.enum(['US', 'CA', 'AU', 'IE']),
+    Market: a.enum(['US', 'CA', 'AU', 'IE', 'EU']),
     CodeSystem: a.enum(['NDC', 'DIN', 'ARTG', 'GTIN']),
     Verdict: a.enum(['match', 'check_lot', 'name_candidate']),
     CheckerStance: a.enum(['agree', 'disagree', 'unsure', 'not_run']),

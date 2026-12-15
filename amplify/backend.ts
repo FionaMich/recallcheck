@@ -17,10 +17,10 @@ import { notifier } from './functions/notifier/resource'
 import { publicApi } from './functions/public-api/resource'
 import { recall } from './functions/recall/resource'
 import { signer } from './functions/signer/resource'
-import { watcherUs } from './functions/watcher/resource'
+import { watcherCa, watcherEu, watcherUs } from './functions/watcher/resource'
 import { writer } from './functions/writer/resource'
 
-const backend = defineBackend({ auth, data, watcherUs, matcher, checker, signer, writer, notifier, recall, publicApi })
+const backend = defineBackend({ auth, data, watcherUs, watcherCa, watcherEu, matcher, checker, signer, writer, notifier, recall, publicApi })
 
 Tags.of(backend.stack).add('project', 'recallcheck')
 
@@ -42,6 +42,8 @@ const medicineTable = backend.data.resources.tables['Medicine']!
 // at the functions and the functions point at the bus, which across two stacks would be a cycle.
 const fn = {
   watcherUs: backend.watcherUs.resources.lambda,
+  watcherCa: backend.watcherCa.resources.lambda,
+  watcherEu: backend.watcherEu.resources.lambda,
   matcher: backend.matcher.resources.lambda,
   checker: backend.checker.resources.lambda,
   signer: backend.signer.resources.lambda,
@@ -150,10 +152,12 @@ const setEnv = (names: FnName[], vars: Record<string, string>) => {
 }
 
 setEnv(Object.keys(fn) as FnName[], { EVENT_BUS_NAME: bus.eventBusName, NOTICE_BUCKET: noticeBucket.bucketName })
-for (const f of [fn.watcherUs, fn.matcher, fn.checker, fn.signer, fn.writer, fn.recall]) bus.grantPutEventsTo(f)
+for (const f of [fn.watcherUs, fn.watcherCa, fn.watcherEu, fn.matcher, fn.checker, fn.signer, fn.writer, fn.recall]) bus.grantPutEventsTo(f)
 
-noticeBucket.grantPut(fn.watcherUs)
-noticeBucket.grantRead(fn.watcherUs) // the conditional put needs to see an existing object
+for (const w of [fn.watcherUs, fn.watcherCa, fn.watcherEu]) {
+  noticeBucket.grantPut(w)
+  noticeBucket.grantRead(w) // the conditional put needs to see an existing object
+}
 for (const f of [fn.matcher, fn.checker, fn.signer, fn.writer, fn.recall, fn.publicApi]) noticeBucket.grantRead(f)
 
 setEnv(['matcher', 'checker'], { MEDICINE_TABLE: medicineTable.tableName })
@@ -222,6 +226,6 @@ backend.addOutput({
   custom: {
     publicApiUrl: publicUrl.url,
     signingKeyId: signingKey.keyId,
-    markets: ['US'],
+    markets: ['US', 'CA', 'EU'],
   },
 })

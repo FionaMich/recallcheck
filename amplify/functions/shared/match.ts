@@ -73,10 +73,9 @@ export function matchMedicine(notice: RecallNotice, med: SavedMedicine): MatchHy
     // Compare the active base only ("propranolol" of "propranolol hydrochloride"): salt words such as
     // "hydrochloride" or "sodium" are shared by unrelated medicines.
     const words = new Set(med.name.toLowerCase().split(/[^a-z]+/))
-    const hit = notice.ingredients.some((ing) => {
-      const base = ing.split(/\s+/)[0] ?? ''
-      return base.length > 3 && words.has(base)
-    })
+    const first = (s: string) => s.split(/[^a-z]+/)[0] ?? ''
+    // The brand counts too: an EU letter names "Caelyx", and people save the name on the box.
+    const hit = [...notice.ingredients, ...notice.brandNames].some((n) => first(n).length > 3 && words.has(first(n)))
     // A strength the person wrote that the notice never mentions rules the medicine out; no strength written, a model and a person decide.
     const wanted = strengths(med.name)
     const listed = strengths(notice.description)
