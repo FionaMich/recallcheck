@@ -299,7 +299,11 @@ The tube is not a medicine, so Fiona then photographed four medicine packs from 
 | Bismuth subgallate suppositories, South African label | GTIN 05010724533918 | "This recall does not name that product." | Refused: "This code has no serial number." | None for bismuth subgallate |
 | Nasal spray, Indian barcode (the photographed side shows dosing only) | GTIN 08904091132782 | "This recall does not name that product." | Refused: "This code has no serial number." | Not searched: the medicine's name is not on the side photographed |
 
-![The recall page after the tablet box's photo was uploaded: "This recall does not name that product", with the code it read, GTIN 08906078109992](.github/readme/10-live-site/10-real-pack-recall.jpg)
+The tablet box was also scanned with "Scan with camera", with its photo given to the browser as the camera, as with the tube. The frame locked onto the barcode in its wide shape, read GTIN 08906078109992, and the page gave the same answer.
+
+![The live recall page's camera on the real tablet box, its brand blurred: the frame has locked onto the box's line barcode, 8 906078 109992, its corners green, and the hint says Read](.github/readme/10-live-site/12-real-pack-scan-camera.jpg)
+
+![The answer after the camera scan: "This recall does not name that product", with the code it read, GTIN 08906078109992](.github/readme/10-live-site/13-real-pack-scan-result.jpg)
 
 ![Pharmacy mode after the mouthwash's photo was uploaded: "This code has no serial number. Scan the square 2D code. Tracing each pack needs its serial, which the line barcode does not carry." GTIN 08902281311016](.github/readme/10-live-site/11-real-pack-pharmacy.jpg)
 
