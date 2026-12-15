@@ -1,17 +1,22 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref } from 'vue'
 import { parseScan, type Scan } from '../lib/gs1'
+import { boxAround, type Box, type Point } from '../lib/scan-box'
 
 const emit = defineEmits<{ scanned: [scan: Scan] }>()
 
 const mode = ref<'idle' | 'camera' | 'reading'>('idle')
 const problem = ref('')
 const video = ref<HTMLVideoElement>()
+/** Where the frame locks onto a code it has read, so it takes that code's own shape. */
+const lock = ref<Box>()
 const hasCamera = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 let stream: MediaStream | undefined
 let timer: number | undefined
+let settle: number | undefined
 
-type Detector = { detect(source: ImageBitmapSource): Promise<{ rawValue: string }[]> }
+type Hit = { rawValue: string; cornerPoints?: Point[] }
+type Detector = { detect(source: ImageBitmapSource): Promise<Hit[]> }
 let detector: Promise<Detector> | undefined
 
 /** ZXing in WebAssembly, served from this site (never a CDN), loaded on the first scan only. */
@@ -27,19 +32,21 @@ function getDetector(): Promise<Detector> {
   return detector
 }
 
-/** The first code on the image that is a GS1 medicine code. */
-async function read(source: ImageBitmapSource): Promise<Scan | null> {
+/** The first code on the image that is a GS1 medicine code, with its corners. */
+async function read(source: ImageBitmapSource): Promise<{ scan: Scan; corners?: Point[] } | null> {
   for (const hit of await (await getDetector()).detect(source)) {
     const scan = parseScan(hit.rawValue)
-    if (scan) return scan
+    if (scan) return { scan, corners: hit.cornerPoints }
   }
   return null
 }
 
 function stop() {
   window.clearInterval(timer)
+  window.clearTimeout(settle)
   stream?.getTracks().forEach((t) => t.stop())
   stream = undefined
+  lock.value = undefined
   if (mode.value === 'camera') mode.value = 'idle'
 }
 
@@ -63,12 +70,18 @@ async function startCamera() {
   timer = window.setInterval(async () => {
     if (busy || !video.value || video.value.readyState < 2) return
     busy = true
-    const scan = await read(video.value).catch(() => null)
+    const found = await read(video.value).catch(() => null)
     busy = false
-    if (scan && mode.value === 'camera') {
-      stop()
-      emit('scanned', scan)
+    if (!found || mode.value !== 'camera' || lock.value) return
+    window.clearInterval(timer)
+    const v = video.value
+    if (found.corners?.length && v?.videoWidth) {
+      lock.value = boxAround(found.corners, { width: v.videoWidth, height: v.videoHeight }, { width: v.clientWidth, height: v.clientHeight })
     }
+    settle = window.setTimeout(() => {
+      stop()
+      emit('scanned', found.scan)
+    }, lock.value ? 700 : 0)
   }, 250)
 }
 
@@ -81,8 +94,8 @@ async function fromPhoto(e: Event) {
   problem.value = ''
   mode.value = 'reading'
   try {
-    const scan = await read(await createImageBitmap(file))
-    if (scan) emit('scanned', scan)
+    const found = await read(await createImageBitmap(file))
+    if (found) emit('scanned', found.scan)
     else problem.value = 'No medicine barcode found in that photo. Try closer, flat and in good light.'
   } catch {
     problem.value = 'That file could not be read as an image.'
@@ -106,9 +119,14 @@ onBeforeUnmount(stop)
 
     <div v-if="mode === 'camera'" class="finder">
       <video ref="video" muted playsinline aria-label="Camera view" />
-      <span class="frame" aria-hidden="true" />
-      <span class="laser" aria-hidden="true" />
-      <p class="hint mono">Hold the barcode inside the frame</p>
+      <span
+        class="frame"
+        :class="{ locked: lock }"
+        :style="lock && { left: `${lock.left}%`, top: `${lock.top}%`, width: `${lock.width}%`, height: `${lock.height}%` }"
+        aria-hidden="true"
+      />
+      <span v-if="!lock" class="laser" aria-hidden="true" />
+      <p class="hint mono" aria-live="polite">{{ lock ? 'Read' : 'Hold the barcode inside the frame' }}</p>
       <button type="button" class="close mono" @click="stop">Stop</button>
     </div>
 
@@ -145,8 +163,16 @@ video {
 }
 .frame {
   position: absolute;
-  inset: 22% 8%;
+  left: 8%;
+  top: 22%;
+  width: 84%;
+  height: 56%;
   --c: var(--on-seal);
+  transition:
+    left 0.25s var(--ease),
+    top 0.25s var(--ease),
+    width 0.25s var(--ease),
+    height 0.25s var(--ease);
   background:
     linear-gradient(var(--c), var(--c)) top left / 24px 3px,
     linear-gradient(var(--c), var(--c)) top left / 3px 24px,
@@ -168,6 +194,14 @@ video {
   background: var(--seal);
   box-shadow: 0 0 12px var(--seal);
   animation: sweep 1.8s var(--ease) infinite alternate;
+}
+.frame.locked {
+  --c: var(--ok);
+}
+@media (prefers-reduced-motion: reduce) {
+  .frame {
+    transition: none;
+  }
 }
 @keyframes sweep {
   to {
