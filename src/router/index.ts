@@ -7,6 +7,7 @@ const router = createRouter({
     { path: '/', name: 'home', component: HomeView, meta: { title: 'RecallCheck' } },
     { path: '/verify/:hash?', name: 'verify', component: () => import('../views/VerifyView.vue'), meta: { title: 'Verify a receipt' } },
     { path: '/recall/:hash', name: 'recall', component: () => import('../views/RecallView.vue'), meta: { title: 'Recall' } },
+    { path: '/pharmacy', name: 'pharmacy', component: () => import('../views/PharmacyView.vue'), meta: { title: 'Pharmacy mode' } },
     { path: '/app', name: 'app', component: () => import('../views/AppView.vue'), meta: { title: 'Your medicines' } },
     { path: '/:rest(.*)*', redirect: '/' },
   ],
