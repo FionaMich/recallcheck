@@ -488,9 +488,12 @@ dd {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: clamp(28px, 5vw, 80px);
-  align-items: center;
+  align-items: start;
 }
 .diagram {
+  /* Pinned, not centred: the verdict makes the form taller, and a centred bottle would jump down. */
+  position: sticky;
+  top: 96px;
   background:
     linear-gradient(var(--rule-soft) 1px, transparent 1px) 0 0 / 24px 24px,
     linear-gradient(90deg, var(--rule-soft) 1px, transparent 1px) 0 0 / 24px 24px,
@@ -816,6 +819,9 @@ details dd {
   .todo,
   .proof {
     grid-template-columns: 1fr;
+  }
+  .diagram {
+    position: static;
   }
   .todo-head {
     position: static;
