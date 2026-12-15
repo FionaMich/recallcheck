@@ -63,4 +63,31 @@ for (const [device, options] of devices) {
   }
   await context.close()
 }
+
+// Close-ups of single parts of a page, light and dark, for <picture> pairs in the README.
+const figures = [
+  ['20-alert-phone', '/recall/sample', '#timeline'],
+  ['21-pack-label', '/pharmacy', '.hero'],
+  ['22-receipt-seal', '/verify', '.verify .top'],
+]
+for (const scheme of ['light', 'dark']) {
+  const context = await browser.newContext({ ...devices[0][1], colorScheme: scheme, reducedMotion: 'reduce' })
+  const page = await context.newPage()
+  for (const [name, path, selector] of figures.filter(([n]) => !process.env.SHOT || n === process.env.SHOT)) {
+    await page.goto(site + path, { waitUntil: 'networkidle' })
+    await page.waitForTimeout(400)
+    const file = `${dir}/${name}${scheme === 'dark' ? '-dark' : ''}.jpg`
+    // The union of the children's boxes, with a margin: the section's own padding is empty, and the label's offset shadow sits outside its box.
+    const clip = await page.locator(selector).first().evaluate((el) => {
+      const boxes = [...el.children].map((c) => c.getBoundingClientRect()).filter((r) => r.width && r.height)
+      const pad = 32
+      const x = Math.min(...boxes.map((r) => r.left)) - pad
+      const y = Math.min(...boxes.map((r) => r.top)) + window.scrollY - pad
+      return { x, y, width: Math.max(...boxes.map((r) => r.right)) + pad - x, height: Math.max(...boxes.map((r) => r.bottom)) + window.scrollY + pad - y }
+    })
+    await page.screenshot({ path: file, type: 'jpeg', quality: 85, clip, fullPage: true })
+    console.log(file)
+  }
+  await context.close()
+}
 await browser.close()
