@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import type { RecallNotice } from '../../amplify/functions/shared/notice'
+import PicIcon, { type PictogramName } from '../components/PicIcon.vue'
 import ScanPanel from '../components/ScanPanel.vue'
 import { DELIVERY, PRODUCTS, demoImvs, elementString, type DemoPack } from '../lib/demo-pharmacy'
 import { checkDigit, codeFromGtin, parseScan, type Scan } from '../lib/gs1'
@@ -29,11 +30,11 @@ const ACTIONS: { id: StockAction; label: string; markets: PharmacyMarket[] }[] =
 ]
 const action = ref<StockAction>('receive')
 const hero = computed(() => DELIVERY[market.value][0]!)
-const JOURNEY = [
-  { step: 'receiving', what: 'Received', note: 'Scanned in from the wholesaler' },
-  { step: 'dispensing', what: 'Dispensed', note: 'Handed to a patient' },
-  { step: 'holding', what: 'Quarantined', note: 'Held back when its lot is recalled', bad: true },
-  { step: 'destroying', what: 'Destroyed', note: 'Taken out of the supply chain for good', bad: true },
+const JOURNEY: { icon: PictogramName; step: string; what: string; bad?: boolean }[] = [
+  { icon: 'received', step: 'receiving', what: 'Received' },
+  { icon: 'dispensed', step: 'dispensing', what: 'Dispensed' },
+  { icon: 'quarantine', step: 'holding', what: 'Quarantined', bad: true },
+  { icon: 'destroyed', step: 'destroying', what: 'Destroyed', bad: true },
 ]
 const actions = computed(() => ACTIONS.filter((a) => a.markets.includes(market.value)))
 
@@ -170,10 +171,7 @@ onBeforeUnmount(() => unwire?.())
       <div>
       <p class="tag live" data-scramble>Pharmacy mode</p>
       <h1 data-split="load">Scan it in. Check it. Trace the recall.</h1>
-      <p class="lede">
-        Every pack has its own serial number in the square code. Scan it on the way in and on the way out, and RecallCheck keeps a
-        record of each pack that a recall can be traced through.
-      </p>
+      <p class="lede">Scan every pack in and out. When a lot is recalled, you know where each pack went.</p>
 
       <div class="markets" role="radiogroup" aria-label="Market">
         <button type="button" role="radio" :aria-checked="market === 'US'" @click="setMarket('US')">
@@ -233,12 +231,10 @@ onBeforeUnmount(() => unwire?.())
             </p>
           </div>
           <div v-else class="verdict idle">
-            <p class="v-title">The answer appears here.</p>
-            <p>Scan a pack from today’s delivery: RecallCheck says whether to shelve it, hand it over or hold it back.</p>
-            <ol class="mono idle-steps">
-              <li><span>01</span> Choose what you are doing</li>
-              <li><span>02</span> Scan the square code</li>
-              <li><span>03</span> Read the answer</li>
+            <ol class="idle-steps">
+              <li><PicIcon name="pointer" :size="40" /><span class="mono">Choose</span></li>
+              <li><PicIcon name="scan" :size="40" /><span class="mono">Scan</span></li>
+              <li><PicIcon name="answer" :size="40" /><span class="mono">Read the answer</span></li>
             </ol>
           </div>
         </div>
@@ -247,9 +243,9 @@ onBeforeUnmount(() => unwire?.())
       <div class="delivery">
         <p class="tag">Today’s delivery</p>
         <p class="note">
-          Synthetic packs. Scan a code from this screen with a phone, upload it, or press “Scan this”.
-          <template v-if="market === 'US'">The product code is the real one from FDA recall D-0194-2027.</template>
-          <template v-else>Codes use GS1 prefix 952, which is reserved for demonstrations, and are checked against a mock national system.</template>
+          Synthetic packs: press “Scan this” or scan the code with a phone.
+          <template v-if="market === 'US'">The product code is real, from FDA recall D-0194-2027.</template>
+          <template v-else>Checked against a mock national system.</template>
         </p>
         <ul class="packs">
           <li v-for="p in DELIVERY[market]" :key="p.serial">
@@ -283,9 +279,9 @@ onBeforeUnmount(() => unwire?.())
           <figcaption class="mono">Each scan is an EPCIS 2.0 event</figcaption>
           <ol>
             <li v-for="j in JOURNEY" :key="j.step" :class="{ bad: j.bad }">
-              <span class="mono step">{{ j.step }}</span>
+              <PicIcon :name="j.icon" :size="34" />
               <span class="j-what">{{ j.what }}</span>
-              <span class="j-note">{{ j.note }}</span>
+              <span class="mono step">{{ j.step }}</span>
             </li>
           </ol>
         </figure>
@@ -335,7 +331,7 @@ onBeforeUnmount(() => unwire?.())
             <tr v-for="r in 3" :key="r"><td v-for="c in 6" :key="c"><span class="bar" :style="{ width: `${40 + ((r * 7 + c * 13) % 50)}%` }" /></td></tr>
           </tbody>
         </table>
-        <p class="note ghost-note">Nothing received yet. Scan a pack in at the counter and each of its events appears here.</p>
+        <p class="note ghost-note">Nothing received yet.</p>
       </div>
       <div v-else class="table">
         <table>
@@ -503,15 +499,24 @@ dd {
 }
 .idle-steps {
   list-style: none;
-  margin: 1rem 0 0;
-  padding: 0;
+  margin: 0;
+  padding: 0.4rem 0;
   display: grid;
-  gap: 0.4rem;
-  font-size: 0.76rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+  text-align: center;
+}
+.idle-steps li {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  color: var(--amber);
+  font-size: 0.72rem;
 }
 .idle-steps span {
-  color: var(--seal-deep);
-  margin-right: 0.5rem;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 .verdict p {
   margin: 0;
@@ -732,39 +737,30 @@ dd {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-left: 2px solid var(--rule-soft);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid var(--rule);
 }
 .journey li {
-  position: relative;
   display: grid;
-  grid-template-columns: 7.5em minmax(0, 1fr);
-  column-gap: 1rem;
-  padding: 0.55rem 0 0.55rem 1.4rem;
+  justify-items: start;
+  gap: 0.5rem;
+  padding: 1rem 0.9rem 1rem 0;
+  color: var(--amber);
 }
-.journey li::before {
-  content: '';
-  position: absolute;
-  left: -6px;
-  top: 0.95rem;
-  width: 10px;
-  height: 10px;
-  background: var(--paper);
-  border: 2px solid var(--seal);
+.journey li + li {
+  padding-left: 0.9rem;
+  border-left: 1px solid var(--rule-soft);
 }
-.journey li.bad::before {
-  border-color: var(--bad);
-}
-.step {
-  grid-row: span 2;
-  font-size: 0.74rem;
-  color: var(--ink-soft);
-  padding-top: 0.15rem;
+.journey li.bad {
+  color: var(--bad);
 }
 .j-what {
   font-weight: 600;
+  color: var(--ink);
 }
-.j-note {
-  font-size: 0.86rem;
+.step {
+  font-size: 0.7rem;
   color: var(--ink-soft);
 }
 .table.ghost {
@@ -855,6 +851,9 @@ pre {
   }
 }
 @media (max-width: 520px) {
+  .journey ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .c-body {
     grid-template-columns: 1fr;
   }

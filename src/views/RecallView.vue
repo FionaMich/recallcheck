@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import type { RecallNotice } from '../../amplify/functions/shared/notice'
 import PackBottle3D from '../components/PackBottle3D.vue'
 import AlertPhone from '../components/AlertPhone.vue'
+import PicIcon, { type PictogramName } from '../components/PicIcon.vue'
 import ScanPanel from '../components/ScanPanel.vue'
 import SealMark from '../components/SealMark.vue'
 import { gsap, reducedMotion, ScrollTrigger, wireMotion } from '../lib/motion'
@@ -151,13 +152,13 @@ const verdict = computed(() => (result.value ? verdicts[result.value] : null))
 
 /* What to do: a checklist kept in memory only. */
 const steps = computed(() => [
-  { title: 'Find every pack', body: 'Look in the cupboard, your bag and anywhere you keep spares, including packs you collect for someone else.' },
-  { title: 'Check the code and lot', body: 'Use the checker above. Match all the digits: one strength can be recalled while another is not.' },
-  { title: 'Keep the pack', body: 'Put it aside rather than binning it. The pharmacy may ask for the lot number or the pack itself.' },
-  { title: 'Speak to your pharmacist', body: 'Call or visit and say which pack you have. Ask whether you need a replacement. Do not change how you take your medicine on your own.', key: true },
-  { title: 'Report a problem', body: `If you think the medicine affected you, tell your doctor and report it to ${report.value.name}.`, link: report.value },
-  { title: 'Hear about the next one first', body: 'Save your packs in RecallCheck. The Watcher reads every new notice within the hour.', to: '/app' },
-])
+  { icon: 'search', title: 'Find every pack', body: 'Cupboard, bag, spares, and packs you collect for someone else.' },
+  { icon: 'barcode', title: 'Check the code and lot', body: 'Match every digit: one strength can be recalled and another not.' },
+  { icon: 'pack', title: 'Keep the pack', body: 'Do not bin it. The pharmacy may ask for it.' },
+  { icon: 'pharmacist', title: 'Speak to your pharmacist', body: 'Say which pack you have. Do not change how you take your medicine on your own.', key: true },
+  { icon: 'flag', title: 'Report a problem', body: `If it affected you, tell your doctor and report it to ${report.value.name}.`, link: report.value },
+  { icon: 'bell', title: 'Hear about the next one first', body: 'Save your packs. The Watcher reads every notice within the hour.', to: '/app' },
+] satisfies { icon: PictogramName; title: string; body: string; key?: boolean; link?: unknown; to?: string }[])
 const done = ref<Set<number>>(new Set())
 const toggle = (i: number) => {
   const next = new Set(done.value)
@@ -171,9 +172,9 @@ const timeline = computed(() => {
   const n = notice.value
   if (!n) return []
   return [
-    { when: date(n.recallDate), what: n.firm ? `${n.firm} starts the recall` : 'The recall starts', detail: 'The firm tells wholesalers and pharmacies to stop supplying the listed lots.' },
+    { when: date(n.recallDate), what: n.firm ? `${n.firm} starts the recall` : 'The recall starts', detail: 'Wholesalers and pharmacies stop supplying the lots.' },
     { when: date(n.reportDate), what: `${SOURCE[n.source]} publishes the notice`, detail: `${n.classification}, reference ${n.sourceId}.` },
-    { when: n.market === 'US' ? 'Within the hour' : 'Within 12 hours', what: 'RecallCheck reads it and checks saved packs', detail: 'The Watcher archives it under its fingerprint; code, not a model, matches product codes and lots.' },
+    { when: n.market === 'US' ? 'Within the hour' : 'Within 12 hours', what: 'RecallCheck reads it and checks saved packs', detail: 'Code, not a model, matches codes and lots.' },
     { when: 'Now', what: STATUS[n.status][0], detail: STATUS[n.status][1], now: true },
   ]
 })
@@ -336,6 +337,7 @@ onBeforeUnmount(() => {
           <button type="button" class="tick" :aria-pressed="done.has(i)" :aria-label="`Mark “${s.title}” as done`" @click="toggle(i)">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3L12.5 5" /></svg>
           </button>
+          <PicIcon :name="s.icon" :size="34" class="s-icon" />
           <div>
             <p class="s-title"><span class="mono">0{{ i + 1 }}</span> {{ s.title }}</p>
             <p class="s-body">{{ s.body }}</p>
@@ -626,7 +628,8 @@ dd {
 }
 .steps li {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto auto 1fr;
+  align-items: start;
   gap: 1rem;
   padding: 1.2rem 0;
   border-bottom: 1px solid var(--rule-soft);
@@ -672,6 +675,12 @@ dd {
 }
 .done .tick svg {
   stroke-dashoffset: 0;
+}
+.s-icon {
+  color: var(--amber);
+}
+.steps li.key .s-icon {
+  color: var(--seal);
 }
 .s-title {
   font-weight: 700;

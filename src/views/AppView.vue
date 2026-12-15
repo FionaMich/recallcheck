@@ -3,15 +3,16 @@ import { Authenticator, useAuthenticator } from '@aws-amplify/ui-vue'
 import '@aws-amplify/ui-vue/styles.css'
 import { computed } from 'vue'
 import MedicineDesk from '../components/MedicineDesk.vue'
-import SealMark from '../components/SealMark.vue'
+import caregiversSrc from '../assets/photos/caregivers.jpg'
+import PicIcon, { type PictogramName } from '../components/PicIcon.vue'
 import { backendConfigured } from '../lib/outputs'
 
 const auth = useAuthenticator()
 const signedOut = computed(() => auth.authStatus !== 'authenticated')
-const GETS = [
-  { title: 'Save a pack', body: 'By the code on the box and the lot printed next to the expiry date. Nothing else about you.' },
-  { title: 'Hear within the hour', body: 'The Watcher reads every new notice. If one names your pack, you get an email.' },
-  { title: 'Check every alert', body: 'Each one carries a receipt signed in AWS KMS that anyone can verify.' },
+const GETS: { icon: PictogramName; title: string }[] = [
+  { icon: 'pack', title: 'Save a pack by its code and lot' },
+  { icon: 'bell', title: 'Hear within the hour' },
+  { icon: 'answer', title: 'Check every alert’s receipt' },
 ]
 </script>
 
@@ -21,17 +22,16 @@ const GETS = [
       <aside v-if="signedOut" class="intro">
         <p class="tag">Your medicines</p>
         <h1>Sign in to watch your packs.</h1>
-        <p class="warn">Use a test address. This is a demonstration with synthetic data; do not enter real health details.</p>
+        <p class="warn">Use a test address: synthetic data only, no real health details.</p>
+        <figure class="photo">
+          <img :src="caregiversSrc" alt="An older couple walking arm in arm outside their home" loading="lazy" />
+        </figure>
         <ol class="gets">
-          <li v-for="(g, i) in GETS" :key="g.title">
-            <span class="mono n">0{{ i + 1 }}</span>
-            <div>
-              <p class="g-title">{{ g.title }}</p>
-              <p class="g-body">{{ g.body }}</p>
-            </div>
+          <li v-for="g in GETS" :key="g.title">
+            <PicIcon :name="g.icon" :size="34" />
+            <span>{{ g.title }}</span>
           </li>
         </ol>
-        <p class="mono seal-line"><SealMark :size="22" state="ok" /> Every alert ends with “speak to your pharmacist”.</p>
       </aside>
       <Authenticator :login-mechanisms="['email']" :sign-up-attributes="[]">
         <template v-slot="{ user, signOut }">
@@ -66,41 +66,43 @@ const GETS = [
   font-size: 0.92rem;
   max-width: 44ch;
 }
+.photo {
+  margin: 1.4rem 0 0;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  max-width: 34rem;
+}
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
 .gets {
   list-style: none;
-  margin: 2rem 0 1.6rem;
+  margin: 0;
   padding: 0;
-  border-top: 3px solid var(--amber);
   max-width: 34rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 3px solid var(--amber);
 }
 .gets li {
   display: grid;
-  grid-template-columns: 2.4em minmax(0, 1fr);
-  gap: 0.8rem;
-  padding: 0.9rem 0;
-  border-bottom: 1px solid var(--rule-soft);
-}
-.gets p {
-  margin: 0;
-}
-.n {
-  color: var(--amber-deep);
-  font-size: 0.8rem;
-  padding-top: 0.15rem;
-}
-.g-title {
+  justify-items: start;
+  gap: 0.5rem;
+  padding: 0.9rem 0.8rem 0 0;
+  color: var(--amber);
   font-weight: 600;
-}
-.g-body {
-  color: var(--ink-soft);
   font-size: 0.9rem;
+  line-height: 1.3;
 }
-.seal-line {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  font-size: 0.74rem;
-  color: var(--ink-soft);
+.gets li + li {
+  padding-left: 0.8rem;
+  border-left: 1px solid var(--rule-soft);
+}
+.gets li span {
+  color: var(--ink);
 }
 .offline {
   max-width: 40rem;
