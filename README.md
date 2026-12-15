@@ -29,7 +29,7 @@ No account is needed for any of these.
 | Shape | An AWS Amplify Gen 2 backend in TypeScript; ten Lambda functions (three Watchers, six more agents and a public API), the agents passing typed events on an Amazon EventBridge bus; notices archived in S3 by their SHA-256 hash; a Vue 3 web app on Amplify Hosting. |
 | AI | Amazon Bedrock, behind a Bedrock Guardrail, with a token cap on every call. The Checker uses Claude Opus 4.6 and the Writer uses Amazon Nova Lite. Matching is done in code, not by a model. |
 | Trust | Each alert has a public receipt signed with ECDSA P-256 in KMS. The receipt names the notice and the product, never the household. `/verify/{hash}` checks it in the browser with WebCrypto. |
-| Proof | 84 tests and 37 edge cases checked by ID, all passing; 7 browser journeys; a 20-pair golden set of real recalls. Every terminal picture below is a screenshot of a real terminal on the laptop RecallCheck was built on, with the command at the prompt; `make screenshots` takes them all again. |
+| Proof | 84 tests and 39 edge cases checked by ID, all passing; 7 browser journeys; a 20-pair golden set of real recalls; real packs from published pictures, one of them recalled, read on the live site. Every terminal picture below is a screenshot of a real terminal on the laptop RecallCheck was built on, with the command at the prompt; `make screenshots` takes them all again. |
 
 ## The story: one real recall
 
@@ -225,6 +225,7 @@ All 37 pass (`make test-edge`).
 | EC-PHARM-004 | A move the stock ledger refuses | The national system is not called, so neither changes |
 | EC-PHARM-005 | A recalled batch arrives | It can be received and destroyed, never dispensed |
 | EC-SCAN-001 | A non-US product barcode that starts with 3, the digit US drug barcodes start with | Never taken for a US NDC |
+| EC-SCAN-002 | A US unit-dose tray that carries a GS1 DataBar, not a UPC or a DataMatrix | Read, and matched to the tray NDC a recall names |
 
 ## Error handling
 
@@ -268,6 +269,20 @@ The comparison found three parsing faults that the golden set had missed, each o
 - The unclassified FDA recall had an empty name and a link that found nothing (fixed, EC-FEED-004).
 
 The Matcher is deterministic, so one run is enough. The five runs per design apply to the Checker, whose model can answer differently each time.
+
+### Real packs, from published pictures
+
+RecallCheck was also tried on real packs that anyone can check, from pictures published by the FDA and on Wikimedia Commons: one pack from a recall the live system has stored, and three that no stored recall names. Each picture was uploaded through "Upload a photo" on the live site; brand names, logos and printer's notes are blurred or cropped, and no barcode was touched.
+
+**A recalled pack.** The FDA posted Gland Pharma's recall of phytonadione (vitamin K1) injection, sold by Glenmark, with pictures of the carton, ampul and tray labels; the ampuls can shatter when opened. This is the unclassified recall in the archive above. The tray label carries a GS1 DataBar, a barcode RecallCheck did not read at first: the upload found nothing. US unit-dose packs often carry this barcode, so the reader now reads it (EC-SCAN-002). On the recall's own page the tray reads as GTIN 00368462758052, which holds NDC 68462-758-05, and the page answers "This product is named. Now check the lot." That is the right answer: the label design leaves the lot blank, because each tray's lot is printed on it later, and only lots G2710017 and G2710018 are recalled. The person then types the lot from their own tray. With G2710017 the page says "Your pack is named in this recall" and sends them to their pharmacist; with a lot the recall does not list, G2710099, it says "Your lot is not listed."
+
+![The FDA's published tray label for the recalled phytonadione injection, maker's name and logo blurred; the live recall page's first answer, "This product is named. Now check the lot.", Scanned GTIN 00368462758052; then lot G2710017, "Your pack is named in this recall. Speak to your pharmacist today", and lot G2710099, "Your lot is not listed."](.github/readme/10-live-site/17-recalled-tray.jpg)
+
+**Three packs no recall names.** Three EU prescription packs, one from Poland and two from Germany, each with the square 2D code the Falsified Medicines Directive requires. The live site read every field from each photo (product code, lot, expiry and serial) and answered "This recall does not name that product." No request carried any data.
+
+![Three EU medicine packs with their 2D codes, each above the live recall page's answer, "This recall does not name that product", and the fields read from the code: GTIN 05909990670413, lot JDL1U00; GTIN 04150025328767, lot 9R2L7; GTIN 04150044924254, lot CR6374](.github/readme/10-live-site/16-public-packs-eu.jpg)
+
+Picture credits: tray label from [Gland Pharma's recall announcement, posted by the FDA](https://www.fda.gov/safety/recalls-market-withdrawals-safety-alerts/gland-pharma-ltd-issues-voluntary-nationwide-recall-phytonadione-injectable-emulsion-usp-10-mgml); [Polish pack](https://commons.wikimedia.org/wiki/File:Kod_DataMatrix_na_opakowaniu_leku.jpg) by Zylla and the German packs ([one](https://commons.wikimedia.org/wiki/File:L-Thyroxin_Henning_200_by_Sanofi-Aventis_with_Epedigree-6408.jpg), [two](https://commons.wikimedia.org/wiki/File:Package_Enbrel_by_Pfizer_with_PZN_and_Epedigree-6410.jpg)) by Raimond Spekking, all three [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), cropped and with brand names blurred.
 
 ## What it costs to run
 
@@ -482,6 +497,12 @@ The three Watchers' live run is shown under [Three markets](#three-markets-from-
 <img src=".github/readme/10-live-site/03-receipt-verified-phone.jpg" width="250" alt="On a phone: the alert receipt is checked in the browser and shown as genuine">
 <img src=".github/readme/10-live-site/04-pharmacy-us-recalled-phone.jpg" width="250" alt="On a phone: the pharmacy counter refuses to dispense a recalled pack">
 </p>
+
+Real packs from published pictures, as written up under [Evaluation](#real-packs-from-published-pictures): the recalled tray, then three packs no recall names.
+
+![The recalled phytonadione tray label, the live answer "This product is named. Now check the lot.", then a recalled lot and an unlisted lot](.github/readme/10-live-site/17-recalled-tray.jpg)
+
+![Three EU packs, each not named in the recall](.github/readme/10-live-site/16-public-packs-eu.jpg)
 
 </details>
 
