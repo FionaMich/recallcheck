@@ -304,6 +304,9 @@ onMounted(() => {
   )
   const themeWatch = new MutationObserver(redraw)
   themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+  // With no saved choice the page follows the system theme, which changes no attribute.
+  const systemTheme = matchMedia('(prefers-color-scheme: dark)')
+  systemTheme.addEventListener('change', redraw)
 
   const pointer = { x: 0, y: 0 }
   const onMove = (e: PointerEvent) => {
@@ -445,6 +448,7 @@ onMounted(() => {
     stopScan()
     stopMarks()
     themeWatch.disconnect()
+    systemTheme.removeEventListener('change', redraw)
     ro.disconnect()
     io.disconnect()
     el.removeEventListener('pointermove', onMove)
