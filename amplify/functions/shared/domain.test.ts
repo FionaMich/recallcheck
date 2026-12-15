@@ -70,10 +70,16 @@ describe('openFDA notice', () => {
     expect(extractLots('Lot #: PK25110035; NDC 51991-817-01')).toEqual(['PK25110035'])
   })
 
+  it('EC-MATCH-010 never reads the year of an "Ex. Date" as a lot', () => {
+    // openFDA, Gland Pharma phytonadione, December 2026.
+    expect(extractLots('Lot #: G2710017 and G2710018, Ex. Date November 2027')).toEqual(['G2710017', 'G2710018'])
+  })
+
   it('EC-FEED-004 names a recall the FDA has not numbered yet by its event, with a link that finds it', () => {
     const unnumbered = parseOpenFda({ ...propranolol, recall_number: '', event_id: '99984' } as OpenFdaEnforcement)
     expect(unnumbered.sourceId).toBe('FDA-EVENT-99984')
     expect(unnumbered.url).toBe('https://api.fda.gov/drug/enforcement.json?search=event_id:"99984"')
+    expect(parseOpenFda({ ...propranolol, recall_number: 'N/A', event_id: '99984' } as OpenFdaEnforcement).sourceId).toBe('FDA-EVENT-99984')
   })
 })
 
