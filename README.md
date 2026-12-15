@@ -39,6 +39,13 @@ The notice is precise. It names one package code and one lot, and it mentions re
 
 RecallCheck uses this recall, saved exactly as the FDA published it in `amplify/functions/shared/__fixtures__/openfda-D-0194-2027.json`, as the case everything is built around. It is the recall behind the live [recall page](https://main.d3nvjgcuue3k65.amplifyapp.com/recall/sample) and the sample receipt.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/10-live-site/18-bottle-dark.gif">
+  <img width="480" alt="The live recall page's 3D bottle: it drops in, the cap screws on, the label wraps round and a scan line reads it; the callouts point to the product code at the top of the label and the lot number beside the expiry date. When the reader moves to the lot field the camera pushes in on that line, and when the lot is the recalled PK25110035 the bottle shakes and both fields turn red." src=".github/readme/10-live-site/18-bottle.gif">
+</picture>
+
+The recall page shows where each code is printed on a real pack. The bottle turns to the field being typed, then nods when the lot is clear or shakes when it is recalled. With "reduce motion" on, it shows the finished label and does not move.
+
 ## Three markets, from the regulators' own open data
 
 | Market | Source | Checked | What a notice gives | How a medicine is matched | Terms of reuse |

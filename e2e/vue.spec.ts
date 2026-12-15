@@ -25,6 +25,7 @@ test('the verify page refuses a malformed hash without calling the API', async (
 test('the recall page checks a pack in the browser and sends the person to their pharmacist', async ({ page }) => {
   await page.goto('/recall/sample')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Propranolol')
+  await expect(page.getByRole('img', { name: /medicine bottle with its label/ })).toBeVisible()
   await page.getByRole('button', { name: 'Try the recalled pack' }).click()
   await expect(page.getByRole('status')).toContainText('Your pack is named in this recall')
   await expect(page.getByRole('status')).toContainText('Speak to your pharmacist')
