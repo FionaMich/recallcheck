@@ -12,6 +12,18 @@ export interface AlertEmailInput {
   verifyUrl: string
 }
 
+/**
+ * Why an alert is not emailed, or undefined when it should be. Only a published message goes out, and
+ * only to a household that said yes: a preference never set counts as no.
+ */
+export function skipEmail(
+  alert: { message?: string | null; messageStatus?: string | null; owner?: string | null } | null | undefined,
+  emailAlerts: boolean | null | undefined,
+): 'nothing_to_send' | 'email_off' | undefined {
+  if (!alert?.message || alert.messageStatus !== 'published' || !alert.owner) return 'nothing_to_send'
+  if (emailAlerts !== true) return 'email_off'
+}
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 
 export function alertEmail(i: AlertEmailInput): { subject: string; html: string; text: string } {

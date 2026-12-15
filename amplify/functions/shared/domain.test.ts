@@ -62,6 +62,19 @@ describe('openFDA notice', () => {
     expect(extractLots('Lot #: a) 12251163A, Exp 05-31-2027; b) 12251163B, Exp 05-31-2027')).toEqual(['12251163A', '12251163B'])
     expect(extractLots('Lot #: PK25110035; b) not a lot list, Exp 2027')).toEqual(['PK25110035'])
   })
+
+  it('EC-MATCH-009 reads every lot of a list split by semicolons, and never a beyond-use date as a lot', () => {
+    // openFDA, Leesar succinylcholine, November 2026: three lots, each with its own BUD date.
+    const codeInfo = 'Lot #: SUCCI12020260727, BUD 10/25/2026; SUCC12020260729, BUD 10/27/2026; SUCC12020260730, BUD 10/28/2026.'
+    expect(extractLots(codeInfo)).toEqual(['SUCCI12020260727', 'SUCC12020260729', 'SUCC12020260730'])
+    expect(extractLots('Lot #: PK25110035; NDC 51991-817-01')).toEqual(['PK25110035'])
+  })
+
+  it('EC-FEED-004 names a recall the FDA has not numbered yet by its event, with a link that finds it', () => {
+    const unnumbered = parseOpenFda({ ...propranolol, recall_number: '', event_id: '99984' } as OpenFdaEnforcement)
+    expect(unnumbered.sourceId).toBe('FDA-EVENT-99984')
+    expect(unnumbered.url).toBe('https://api.fda.gov/drug/enforcement.json?search=event_id:"99984"')
+  })
 })
 
 describe('Matcher rules', () => {
