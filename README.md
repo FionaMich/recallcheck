@@ -29,7 +29,7 @@ No account is needed for any of these.
 | Shape | An AWS Amplify Gen 2 backend in TypeScript; ten Lambda functions (three Watchers, six more agents and a public API), the agents passing typed events on an Amazon EventBridge bus; notices archived in S3 by their SHA-256 hash; a Vue 3 web app on Amplify Hosting. |
 | AI | Amazon Bedrock, behind a Bedrock Guardrail, with a token cap on every call. The Checker uses Claude Opus 4.6 and the Writer uses Amazon Nova Lite. Matching is done in code, not by a model. |
 | Trust | Each alert has a public receipt signed with ECDSA P-256 in KMS. The receipt names the notice and the product, never the household. `/verify/{hash}` checks it in the browser with WebCrypto. |
-| Proof | 77 tests, 33 of them named with an edge-case ID, all passing; 7 browser journeys; a 20-pair golden set of real recalls. Every terminal screenshot below is redrawn by a script anyone can rerun (`make screenshots`). |
+| Proof | 77 tests, 33 of them named with an edge-case ID, all passing; 7 browser journeys; a 20-pair golden set of real recalls. Every terminal picture below shows the real output of a command anyone can rerun (`make screenshots`). |
 
 ## The story: one real recall
 
@@ -314,8 +314,8 @@ scripts/
   seed-live.ts            saves one synthetic medicine per market into a signed-in account
   amplify-skill-proof.py  the Amplify skill proof, read from the installed skill and session logs
   pipeline-demo.ts        the pipeline run offline against a real recall
-  readme-shots.sh         redraws every terminal screenshot from live commands
-  terminal-shot.py        draws a command's output as an Ubuntu terminal window
+  readme-shots.sh         reruns every command behind the terminal pictures
+  terminal-shot.py        turns a command's output into a terminal picture
   demo-codes.ts           the synthetic pharmacy DataMatrix codes, each read back after drawing
 .github/readme/           README screenshots, one folder per step
 ```
@@ -336,7 +336,7 @@ The Notifier's email key is stored in Parameter Store with `make email-key`, whi
 
 ## How this was built
 
-Each step has its screenshots under `.github/readme/<step>/`. Every terminal image is drawn from a live command by `scripts/readme-shots.sh`, so it can be regenerated and checked. Open the steps you want to read.
+Each step has its screenshots under `.github/readme/<step>/`. Every terminal picture shows the output of a live command, rerun by `scripts/readme-shots.sh`, so it can be checked. Open the steps you want to read.
 
 <details>
 <summary><strong>01. Repository, guards and history</strong>: pre-commit, the commit message policy, Conventional Commits, pull requests</summary>
