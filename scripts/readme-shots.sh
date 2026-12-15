@@ -31,6 +31,18 @@ hosting_proof() {
   curl -sI https://main.d3nvjgcuue3k65.amplifyapp.com/recall/sample | grep -iE "^(HTTP|content-type|strict|x-frame|x-cache)"
 }
 
+toolkit_installed() {
+  local at='aws agent-toolkit --profile recallcheck --region us-east-1'
+  echo "\$ $at list-installed-skills --query \"skills[?name=='aws-amplify']\""
+  $at list-installed-skills --query "skills[?name=='aws-amplify']" --output yaml | sed "s#$HOME#~#"
+  echo
+  echo "\$ $at get-skill-metadata --skill-name aws-amplify"
+  $at get-skill-metadata --skill-name aws-amplify --query '{name:name,version:skillVersion,category:categories[0],files:length(files)}' --output table
+  echo
+  echo '$ cat ~/.claude/skills/aws-amplify/.aws-skill-metadata'
+  cat "$HOME/.claude/skills/aws-amplify/.aws-skill-metadata"
+}
+
 watchers_live() {
   for m in us ca eu; do
     f=$(aws lambda list-functions --profile recallcheck --region eu-north-1 --query "Functions[?contains(FunctionName, 'watcher$m')].FunctionName | [0]" --output text)
@@ -49,7 +61,7 @@ shot 04-matcher/02-backend-tests "Backend tests with edge-case IDs" npx vitest r
 shot 05-signer/01-receipt-verified "Signer: ES256 receipt verified with WebCrypto" npx tsx scripts/pipeline-demo.ts sign
 shot 06-writer/01-claim-checks "Writer: the model drafts, code decides" npx tsx scripts/pipeline-demo.ts write
 shot 07-eval/01-golden-set "Golden set v1: Matcher alone against 20 real recall pairs" npx tsx evals/run.ts
-shot 09-amplify-skill/01-installed "The AWS Amplify skill, installed by the AWS Agent Toolkit" python3 scripts/amplify-skill-proof.py installed
+shot 09-amplify-skill/01-installed "The AWS Amplify skill, installed by the AWS Agent Toolkit for Claude Code" toolkit_installed
 shot 09-amplify-skill/02-used "Every load and read of the Amplify skill while building RecallCheck" python3 scripts/amplify-skill-proof.py used
 shot 09-amplify-skill/03-hosting "RecallCheck on AWS Amplify Hosting" hosting_proof
 shot 11-markets/01-watchers "Watchers for the US, Canada and the EU, run live" watchers_live

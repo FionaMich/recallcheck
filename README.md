@@ -284,7 +284,7 @@ Each model call has a token cap: 300 for the Checker and 450 for the Writer. The
 | --- | --- |
 | A web app with an AWS Amplify front end, on the free tier | The Vue app on Amplify Hosting and the Amplify Gen 2 backend in `amplify/`. Screenshot: [step 09](#how-this-was-built). |
 | Live at a public URL during judging | https://main.d3nvjgcuue3k65.amplifyapp.com |
-| The Amplify skill installed in the AWS Agent Toolkit and used to build the app | `python3 scripts/amplify-skill-proof.py installed` and `used` read the installed skill and the build's own session logs: 12 uses, from scaffolding to hosting. Screenshots: [step 09](#how-this-was-built). |
+| The Amplify skill installed in the AWS Agent Toolkit and used to build the app | The toolkit's own `aws agent-toolkit list-installed-skills` lists `aws-amplify` (v3) as installed for Claude Code, the coding agent used to build RecallCheck. `python3 scripts/amplify-skill-proof.py used` reads the build's own session logs: 12 uses, from scaffolding to hosting. Screenshots: [step 09](#how-this-was-built). |
 | A public GitHub repository with a README | This repository, MIT licence |
 | A demo video under three minutes | To come |
 | A Builder Center article of at least 500 words | To come |
@@ -435,9 +435,9 @@ Every change reaches `develop` through a pull request, and every pull request ru
 <details>
 <summary><strong>09. The Amplify skill and Amplify Hosting</strong>: proof the skill was installed and used, and the live site</summary>
 
-The `aws-amplify` skill from the AWS Agent Toolkit is installed for the coding agent. `scripts/amplify-skill-proof.py` reads the installed skill's own metadata, then the build's session logs, and lists every time the skill was loaded or one of its references was read, beside what that reference shaped in this repository. It leaves out its own log-reading commands, so the count is not inflated.
+RecallCheck was built with Claude Code as the coding agent, which the Agent Toolkit for AWS supports. The toolkit installed the `aws-amplify` skill for Claude Code: its own `aws agent-toolkit list-installed-skills` command lists it, and `get-skill-metadata` gives the same version, v3, as the installed copy. `scripts/amplify-skill-proof.py used` then reads the build's session logs and lists every time the skill was loaded or one of its reference pages was read. The note beside each read, naming what it shaped in this repository, is written by hand in the script. It leaves out its own log-reading commands, so the count is not inflated.
 
-![The installed aws-amplify skill, read from disk with its version metadata](.github/readme/09-amplify-skill/01-installed.jpg)
+![The Agent Toolkit's own commands: list-installed-skills shows aws-amplify installed for Claude Code, get-skill-metadata shows version v3 in the aws-core category, and the installed copy's metadata file also says v3](.github/readme/09-amplify-skill/01-installed.jpg)
 
 ![Twelve uses of the skill from the session logs: loaded at 05:48 UTC on 12 December 2026, then the Gen 2 references for scaffolding, auth, custom CDK, the data schema, functions and relationships, and the hosting reference at 16:26](.github/readme/09-amplify-skill/02-used.jpg)
 
