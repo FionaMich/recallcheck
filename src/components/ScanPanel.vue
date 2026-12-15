@@ -27,7 +27,7 @@ function getDetector(): Promise<Detector> {
       import('zxing-wasm/reader/zxing_reader.wasm?url'),
     ])
     setZXingModuleOverrides({ locateFile: (path: string, prefix: string) => (path.endsWith('.wasm') ? wasm : prefix + path) })
-    return new BarcodeDetector({ formats: ['data_matrix', 'upc_a', 'ean_13'] })
+    return new BarcodeDetector({ formats: ['data_matrix', 'upc_a', 'ean_13', 'databar'] })
   })()
   return detector
 }

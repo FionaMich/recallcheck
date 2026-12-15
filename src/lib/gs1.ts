@@ -50,7 +50,7 @@ function fields(raw: string): Map<string, string> {
 
 /**
  * Reads what a camera or photo decoded: a GS1 DataMatrix (raw with GS separators, or the bracketed
- * form), a UPC-A from a US bottle, or an EAN-13. Returns null for anything that is not a valid GTIN.
+ * form), a GS1 DataBar from a unit-dose tray, a UPC-A from a US bottle, or an EAN-13. Returns null for anything that is not a valid GTIN.
  */
 export function parseScan(text: string): Scan | null {
   const raw = text.trim().replace(/^\]([dCQe])\d/, '')
