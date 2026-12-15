@@ -4,7 +4,7 @@ import HomeView from '../views/HomeView.vue'
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
-    { path: '/', name: 'home', component: HomeView, meta: { title: 'RecallCheck' } },
+    { path: '/', name: 'home', component: HomeView, meta: { title: 'Is my medicine recalled? Scan the barcode, check the batch' } },
     { path: '/verify/:hash?', name: 'verify', component: () => import('../views/VerifyView.vue'), meta: { title: 'Verify a receipt' } },
     { path: '/recall/:hash', name: 'recall', component: () => import('../views/RecallView.vue'), meta: { title: 'Recall' } },
     { path: '/pharmacy', name: 'pharmacy', component: () => import('../views/PharmacyView.vue'), meta: { title: 'Pharmacy mode' } },
