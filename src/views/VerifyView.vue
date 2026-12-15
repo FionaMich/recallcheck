@@ -2,6 +2,7 @@
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { SignedReceipt } from '../../amplify/functions/shared/receipt'
+import PicIcon from '../components/PicIcon.vue'
 import ReceiptCard from '../components/ReceiptCard.vue'
 import SealMark from '../components/SealMark.vue'
 import { publicApiUrl } from '../lib/outputs'
@@ -102,10 +103,7 @@ watch(
     <div class="intro">
       <p class="tag">Public receipt check</p>
       <h1>Check that an alert is genuine.</h1>
-      <p class="lede">
-        Every RecallCheck alert comes with a receipt signed by a key that never leaves AWS KMS. Paste its hash and this
-        page checks it in your browser, without trusting our server's word for it.
-      </p>
+      <p class="lede">Paste an alert’s receipt hash. Your browser checks the signature itself.</p>
       <form @submit.prevent="submit" class="form">
         <label for="hash" class="sr-only">Receipt hash</label>
         <input id="hash" v-model="input" class="mono" placeholder="64-character receipt hash" autocomplete="off" spellcheck="false" />
@@ -115,11 +113,10 @@ watch(
     </div>
     <figure class="seal-fig">
       <SealMark :size="168" :state="verdict" class="big-seal" />
-      <ul class="mono proves">
-        <li><span>Signed</span> ECDSA P-256, ES256</li>
-        <li><span>Key</span> held in AWS KMS, never exported</li>
-        <li><span>Checked</span> here, with your browser’s WebCrypto</li>
-        <li><span>Public key</span> <a href="/.well-known/jwks.json">/.well-known/jwks.json</a></li>
+      <ul class="proves">
+        <li><PicIcon name="key" :size="34" /><span class="mono">Key in AWS KMS</span></li>
+        <li><PicIcon name="browser" :size="34" /><span class="mono">Checked in your browser</span></li>
+        <li><PicIcon name="file" :size="34" /><a class="mono" href="/.well-known/jwks.json">Public key</a></li>
       </ul>
     </figure>
     </div>
@@ -183,22 +180,29 @@ watch(
   margin: 0;
   padding: 0;
   width: 100%;
-  max-width: 24rem;
-  font-size: 0.78rem;
+  max-width: 26rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   border-top: 1px solid var(--rule);
 }
 .proves li {
   display: grid;
-  grid-template-columns: 6.5em minmax(0, 1fr);
-  gap: 0.8rem;
-  padding: 0.6rem 0;
-  border-bottom: 1px solid var(--rule-soft);
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 0.9rem 0.4rem 0;
+  text-align: center;
+  color: var(--amber);
+  font-size: 0.7rem;
+  line-height: 1.35;
 }
-.proves span {
+.proves li + li {
+  border-left: 1px solid var(--rule-soft);
+}
+.proves span,
+.proves a {
   color: var(--ink-soft);
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-size: 0.68rem;
+  letter-spacing: 0.05em;
 }
 h1 {
   font-size: clamp(2.4rem, 5.5vw, 4.2rem);
