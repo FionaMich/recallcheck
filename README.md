@@ -151,6 +151,25 @@ Everything runs in **eu-north-1 (Stockholm)**, and Bedrock calls use EU cross-Re
 
 A reader can ask about the archived notices in plain words at `/ask`. This answers questions; it does not decide matches. Matching stays in code.
 
+### Where RecallCheck uses RAG, and where it does not
+
+RAG (retrieval-augmented generation) means a model answers from documents that were looked up for that question, not from its memory. The Ask page is RAG from end to end. Whether a pack is recalled is not, on purpose.
+
+| Question | How it is answered | Why |
+| --- | --- | --- |
+| "Is my pack in this recall?" (alerts, the recall page, pharmacy mode) | Code compares the product code and the lot. No retrieval, no model. | A lot number either matches or it does not. A model could only add a way to be wrong. |
+| "Is lot PK25110035 recalled?" on the Ask page | Code looks the lot up in the archived notices and writes the answer from the notice. No model. | The same reason: an exact question gets an exact lookup. |
+| "Which capsules had metal contamination?" on the Ask page | RAG: search by words and by meaning, a written answer from the notices found, then a check in code. | The person knows what happened, not the code. Searching by words and by meaning bridges the wording. |
+| "Should I stop taking it?" | Fixed wording that sends the person to their pharmacist. No model. | RecallCheck never gives medical advice. |
+
+The RAG steps, and what each one guarantees:
+
+1. **Index.** Each archived notice becomes one passage of public regulator text, embedded once. The index holds no household, medicine or person.
+2. **Retrieve.** Two searches run side by side, by words and by meaning, and their rankings are fused. At most four notices go forward.
+3. **Generate.** Nova Lite sees those notices and the question, nothing else, and is told to cite one after every sentence.
+4. **Check.** Code removes any sentence its cited notice does not support. If none is left, the reader gets the notices without a written answer.
+5. **Link.** Every sentence left on the page links to the official notice behind it, so a reader never has to take the model's word.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/readme/10-live-site/23-ask-how-dark.jpg">
   <img src=".github/readme/10-live-site/23-ask-how.jpg" alt="The Ask page on the live site: a question box with three example questions, and beside it a drawing of how an answer is found. The question is searched by words and by meaning, and leads to FDA notice D-0194-2027 with the words austenitic stainless steel highlighted.">
@@ -189,6 +208,26 @@ flowchart LR
 | Metrics for each question: latency, tokens, sentences removed, reader feedback | `ask/request.ts`, CloudWatch Embedded Metric Format |
 | Dashboard, and alarms for errors and slow answers that send an email when they start and when they clear | `amplify/backend.ts`, `make alarm-email` |
 | Guardrail, rate limits, dead-letter queue for failed indexing | `amplify/backend.ts`, `ask/limit.ts` |
+
+### Alarms that send an email
+
+| Alarm | Goes off when, in any five minutes |
+| --- | --- |
+| `AskErrors` | The Ask function fails at least once |
+| `AskSlow` | The slowest one in twenty answers takes 10 seconds or more |
+| `IndexerErrors` | The Indexer fails at least once |
+
+Each one sends an email through Amazon SNS when it starts and again when it clears. `make alarm-email` subscribes an address, which is never written in the repository; its owner confirms from the first email. Separately, a GitHub workflow checks every six hours that the live site and its backend answer.
+
+![In a terminal, the three alarms read from Amazon CloudWatch, each in state OK with one email action, then the offline evaluation that CI runs, with all four thresholds passed](.github/readme/12-ask-the-recalls/01-alarms.jpg)
+
+While the live page was being tested on 30 December 2026, the dashboard counted 11 questions in five minutes: half were answered within 1.24 seconds, 95% within 1.44 seconds, and the answer check removed one sentence.
+
+### What is not there yet
+
+- The live evaluation is run by hand, over ten questions. CI runs the offline one on every pull request.
+- Going back to an earlier prompt or model means reverting the commit and deploying again; there is no automatic rollback.
+- Traces in LangSmith, and the Checker's own evaluation.
 
 ### What the live evaluation found
 
