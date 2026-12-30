@@ -5,7 +5,7 @@ PROFILE ?= recallcheck
 # The public site on Amplify Hosting; the Notifier's email links point here.
 export RECALLCHECK_SITE_URL ?= https://main.d3nvjgcuue3k65.amplifyapp.com
 
-.PHONY: help install lint typecheck test test-edge eval test-e2e screenshots deploy site budget alarm-email email-key destroy test-all \
+.PHONY: help install lint typecheck test test-edge eval test-e2e screenshots deploy site budget alarm-email email-key destroy test-all index evaluate rollback-drill restore \
         up seed test-contract chaos load interview test-mcp cluster-up chain chain-bench
 
 help: ## List the commands
@@ -71,3 +71,17 @@ index: ## Index every archived notice for "Ask the recalls" (after deploy)
 	aws lambda invoke --profile recallcheck --region eu-north-1 --cli-binary-format raw-in-base64-out --cli-read-timeout 310 \
 	  --function-name "$$(aws lambda list-functions --profile recallcheck --region eu-north-1 --query "Functions[?contains(FunctionName,'indexer')].FunctionName | [0]" --output text)" \
 	  --payload '{"backfill":true}' /dev/stdout
+
+# Prints the function's reply only.
+EVALUATOR = @out=$$(mktemp) && aws lambda invoke --profile $(PROFILE) --region eu-north-1 --cli-binary-format raw-in-base64-out --cli-read-timeout 610 \
+	  --function-name "$$(aws lambda list-functions --profile $(PROFILE) --region eu-north-1 --query "Functions[?contains(FunctionName,'evaluator')].FunctionName | [0]" --output text)" \
+	  --payload '$(1)' "$$out" >/dev/null && python3 -m json.tool "$$out"
+
+evaluate: ## Run the nightly evaluation of the Ask page now, on the live system
+	$(call EVALUATOR,{})
+
+rollback-drill: ## Rehearse the rollback on the live system: treat the current release as failing (then run make restore)
+	$(call EVALUATOR,{"drill":true})
+
+restore: ## Put the current prompt and model back after a rollback or a drill
+	$(call EVALUATOR,{"restore":true})

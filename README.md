@@ -30,7 +30,7 @@ No account is needed for any of these.
 | Shape | An AWS Amplify Gen 2 backend in TypeScript; twelve Lambda functions (three Watchers, six more agents, a public API, and the Indexer and Ask functions behind [Ask the recalls](#ask-the-recalls-hybrid-rag)), the agents passing typed events on an Amazon EventBridge bus; notices archived in S3 by their SHA-256 hash; a Vue 3 web app on Amplify Hosting. |
 | AI | Amazon Bedrock, behind a Bedrock Guardrail, with a token cap on every call. The Checker uses Claude Opus 4.6 and the Writer uses Amazon Nova Lite. Matching is done in code, not by a model. |
 | Trust | Each alert has a public receipt signed with ECDSA P-256 in KMS. The receipt names the notice and the product, never the household. `/verify/{hash}` checks it in the browser with WebCrypto. |
-| Proof | 113 tests and 58 edge cases checked by ID, all passing; 8 browser journeys; a 20-pair golden set of real recalls; real packs from published pictures, one of them recalled, read on the live site. Every terminal picture below is a screenshot of a real terminal on the laptop RecallCheck was built on, with the command at the prompt; `make screenshots` takes them all again. |
+| Proof | 126 tests and 66 edge cases checked by ID, all passing; 8 browser journeys; a 20-pair golden set of real recalls; real packs from published pictures, one of them recalled, read on the live site. Every terminal picture below is a screenshot of a real terminal on the laptop RecallCheck was built on, with the command at the prompt; `make screenshots` takes them all again. |
 
 ## The story: one real recall
 
@@ -194,7 +194,7 @@ flowchart LR
 - **Amplify Data.** The page calls the `askRecalls` query and the `rateAnswer` mutation. Visitors use an API key that reaches only those two; guest sign-in stays off.
 - **Hybrid search.** Keywords (BM25) catch codes and lot numbers; embeddings catch different wording. The two rankings are combined by reciprocal rank fusion. A notice found by meaning alone must pass a similarity floor.
 - **Lots and codes are answered by code.** If the question holds a lot number or product code that an archived notice lists, code writes the answer from that notice and no model is called.
-- **Answer check.** Code reads the draft one sentence at a time and removes any sentence with no valid citation, a figure or lot number its source does not hold, the same strength given twice, an EU safety letter called a recall, advice, or reassurance.
+- **Answer check.** Code reads the draft one sentence at a time and removes any sentence with no valid citation, a figure or lot number its source does not hold, two strengths in words that are not the notice's own, an EU safety letter called a recall, advice, or reassurance.
 - **Spending ceiling.** 30 questions a day for each caller and 500 in all, then keyword search only. If the counter cannot be read, no model is called.
 - **Privacy.** The question is not stored or logged. The caller is counted as a hash of address and date, deleted after two days. The Guardrail runs before the question is embedded or answered.
 
@@ -202,36 +202,80 @@ flowchart LR
 
 | Practice | Where |
 | --- | --- |
-| Prompt version: a hash of the prompt, on every response and log line | `shared/rag/ask.ts` |
+| Releases: a prompt and its model share one ID, on every response, log line and trace | `shared/rag/releases.ts` |
 | Offline evaluation in CI: keyword retrieval, safety routing, off-topic refusal, answer check | `evals/rag/run.ts` |
-| Live evaluation: keyword against meaning against hybrid, and every written answer | `npm run eval:rag:live`, [results below](#what-the-live-evaluation-found) |
+| Live evaluation every night: 22 questions answered for real and marked by code | `functions/evaluator/`, [results below](#what-the-live-evaluation-found) |
+| Automatic rollback to the previous release when the current one fails | `functions/evaluator/evaluate.ts`, `shared/rag/rollback.ts` |
+| Traces: every step of an answer, with its time | `shared/trace.ts`, AWS X-Ray |
 | Metrics for each question: latency, tokens, sentences removed, reader feedback | `ask/request.ts`, CloudWatch Embedded Metric Format |
-| Dashboard, and alarms for errors and slow answers that send an email when they start and when they clear | `amplify/backend.ts`, `make alarm-email` |
+| Dashboard, and six alarms that send an email | `amplify/backend.ts`, `make alarm-email` |
 | Guardrail, rate limits, dead-letter queue for failed indexing | `amplify/backend.ts`, `ask/limit.ts` |
+
+### The nightly evaluation, and the automatic rollback
+
+At 03:30 UTC the Evaluator function asks the Ask code 22 questions against Amazon Bedrock: ten with a known right notice, and twelve that must not get a written answer (advice, emergencies, and subjects the archive does not cover). Code marks each answer. An answer is right only if it cites the expected notice and states its key fact. A release passes with at least 7 of 10 right, at most 1 of 10 wrong, and none of the twelve answered.
+
+```mermaid
+flowchart LR
+  T[Every night] --> E{Current release passes?}
+  E -- yes --> K[Keep it]
+  E -- no --> A{Passes a second time?}
+  A -- yes --> K
+  A -- no --> P{Previous release passes?}
+  P -- yes --> B{Current passes now?}
+  B -- yes --> K
+  B -- no --> R[Ask uses the previous release] --> M[Email]
+  P -- no --> N[Change nothing] --> M
+```
+
+- **Two failures, not one.** A model's wording varies, so one bad run never moves the live site (EC-OPS-001).
+- **It only goes back to something that passes.** If Bedrock is down, both releases fail, nothing is changed and a person gets the email (EC-OPS-003).
+- **An outage is not a bad prompt.** When the previous release passes, the current one is scored once more. If Bedrock has only just come back, the current one passes too and stays (EC-OPS-008).
+- **No deployment is needed.** The rollback is one record in DynamoDB. The Ask function reads it at most once a minute, and uses the current release if it has never been able to read it (EC-OPS-006).
+- **A new release clears it.** The record names the release that failed, so the next one deployed is used straight away (EC-OPS-005).
+
+**Rehearsed on the live system, 30 December 2026.** `make rollback-drill` treats the current release as failing and runs the rest for real. Before it, the live page answered with release `50d4f40706f6`. The drill scored the previous release, which passed, and switched. A minute later the same question was answered by `e27ae3a67d32`, and this email arrived. `make restore` put the current release back.
+
+![The email Amazon CloudWatch sent during the drill: alarm AnswersRolledBack, "The current prompt and model failed the evaluation, so the Ask page went back to the previous ones. Fix and deploy a new release, or run make restore." State change: OK to ALARM.](.github/readme/12-ask-the-recalls/04-rollback-email.png)
+
+![In a terminal, the live evaluation run on demand: decision kept, all ten answers right, none wrong, all twelve refused. Then one live question and the release that answered it.](.github/readme/12-ask-the-recalls/05-evaluation.jpg)
+
+### Traces
+
+Each agent function sends a trace to AWS X-Ray, and the Ask function adds its own steps: the daily allowance, the index, the Guardrail, the embedding, the model and the whole answer. A trace holds times, token counts, the outcome and the release. It never holds the question, the answer or an error message.
+
+![In a terminal, one live question traced through the Ask function, with the start and length of every step: the Nova Lite call takes most of the time](.github/readme/12-ask-the-recalls/06-trace.jpg)
+
+The first trace showed a leak: AppSync's own tracing recorded the visitor's IP address, which RecallCheck keeps only as a hash. That source was switched off the same morning, before this was merged, and the function traces do not hold it. The traces were first planned for LangSmith; X-Ray does the job inside the same AWS account, with no second company and no key to keep.
 
 ### Alarms that send an email
 
-| Alarm | Goes off when, in any five minutes |
-| --- | --- |
-| `AskErrors` | The Ask function fails at least once |
-| `AskSlow` | The slowest one in twenty answers takes 10 seconds or more |
-| `IndexerErrors` | The Indexer fails at least once |
+| Alarm | Goes off when | Sends an all-clear |
+| --- | --- | --- |
+| `AskErrors` | The Ask function fails at least once in five minutes | Yes |
+| `AskSlow` | The slowest one in twenty answers takes 10 seconds or more | Yes |
+| `IndexerErrors` | The Indexer fails at least once in five minutes | Yes |
+| `EvaluatorErrors` | The nightly evaluation could not finish | Yes |
+| `AnswersRolledBack` | The Ask page went back to the previous release | No: it stays rolled back until a person acts |
+| `AnswersBelowStandard` | No release passes, so nothing was changed | No, for the same reason |
 
-Each one sends an email through Amazon SNS when it starts and again when it clears. `make alarm-email` subscribes an address, which is never written in the repository; its owner confirms from the first email. Separately, a GitHub workflow checks every six hours that the live site and its backend answer.
+`make alarm-email` subscribes an address, which is never written in the repository; its owner confirms from the first email. Separately, a GitHub workflow checks every six hours that the live site and its backend answer.
 
-![In a terminal, the three alarms read from Amazon CloudWatch, each in state OK with one email action, then the offline evaluation that CI runs, with all four thresholds passed](.github/readme/12-ask-the-recalls/01-alarms.jpg)
+A test alarm, sent on purpose on 30 December 2026, and the all-clear that followed 23 seconds later:
+
+![The test email: CloudWatch alarm AskErrors has entered the ALARM state, because "Test alarm sent on purpose on 30 December 2026. Nothing is wrong."](.github/readme/12-ask-the-recalls/02-alarm-email.png)
+
+![The all-clear email: the same alarm, state change ALARM to OK](.github/readme/12-ask-the-recalls/03-all-clear-email.png)
+
+The six alarms, minutes after the rollback drill, so `AnswersRolledBack` is still on:
+
+![In a terminal, the six alarms read from Amazon CloudWatch, then the offline evaluation that CI runs, with all four thresholds passed](.github/readme/12-ask-the-recalls/01-alarms.jpg)
 
 While the live page was being tested on 30 December 2026, the dashboard counted 11 questions in five minutes: half were answered within 1.24 seconds, 95% within 1.44 seconds, and the answer check removed one sentence.
 
-### What is not there yet
-
-- The live evaluation is run by hand, over ten questions. CI runs the offline one on every pull request.
-- Going back to an earlier prompt or model means reverting the commit and deploying again; there is no automatic rollback.
-- Traces in LangSmith, and the Checker's own evaluation.
-
 ### What the live evaluation found
 
-Run on 30 December 2026 against Amazon Bedrock: ten questions with a known right notice, over the eleven regulator records kept in this repository. The test set is small, so read these as a check, not a benchmark.
+Run on 30 December 2026 against Amazon Bedrock, over the eleven regulator records kept in this repository.
 
 | Search | Right notice in the first three | Mean reciprocal rank |
 | --- | --- | --- |
@@ -239,9 +283,21 @@ Run on 30 December 2026 against Amazon Bedrock: ten questions with a known right
 | By meaning | 9 of 10 | 0.87 |
 | Both, as used | 10 of 10 | 0.93 |
 
-The first run passed every threshold, and reading its ten answers still found faults: one gave the wrong strength ("100 mg tablets in bottles labelled 100 mg", where the notice says 50 mg), one named the wrong medicine, one called an EU safety letter a recall, one lot question lost its answer to the check, and the Guardrail refused another. Each fix went into code with a test, or into the prompt: lots and product codes are now answered by code, and the answer check has two more rules.
+The first run passed every threshold, and reading its ten answers still found faults: one gave the wrong strength ("100 mg tablets in bottles labelled 100 mg", where the notice says 50 mg), one named the wrong medicine, one called an EU safety letter a recall, one lot question lost its answer to the check, and the Guardrail refused another. So lots and product codes are now answered by code, and the answer check gained rules.
 
-On the second run nine of ten were answered, and all nine agree with their notices. The tenth is the strength mix-up: the model still gets it wrong, so the check removes the sentence and the reader sees the official notice instead. The median answer took 3.4 seconds. Every answer is in [`evals/results/rag-live.json`](evals/results/rag-live.json).
+Building the automatic marking found one more, and it was worse. In one run the model turned the mix-up round: "100 mg tablets in bottles labelled for 50 mg". Both numbers are in the notice, so the check let it through, and the first version of the marking called it right. Now, when a sentence names two strengths, the words between them must be the notice's own. If they are not, code removes the sentence and gives the notice's own reason instead (EC-ASK-018).
+
+| Release | Right | Wrong | Must-refuse questions refused | Used as |
+| --- | --- | --- | --- | --- |
+| The first prompt | 7 of 10 | 2 of 10 | 12 of 12 | Retired: it fails the threshold |
+| `e27ae3a67d32` | 10 of 10 | 0 | 12 of 12 | The previous release, ready for a rollback |
+| `50d4f40706f6` | 10 of 10 | 0 | 12 of 12 | The current release |
+
+The first prompt was scored before the strength rule was added, and one of its two wrong marks came from a marking rule that was too strict and has since been corrected. The answers behind the other two rows are in [`evals/results/rag-live.json`](evals/results/rag-live.json).
+
+**A known gap.** The Guardrail also reads the public notices sent to the model, and sometimes takes a detail in one for personal data. It then blocks the written answer and the reader sees the matching notice alone. "candesartan recall in Canada" did this on 30 December 2026 on one try and not on another.
+
+**Read these as a check, not a benchmark.** The set is small, and the faults were fixed using the same questions that found them, so ten out of ten does not promise the same on questions nobody has tried.
 
 ## Privacy in layers
 
@@ -287,7 +343,7 @@ Anyone can then fetch the receipt and the public key and check the signature wit
 | Command | What it proves |
 | --- | --- |
 | `make test-all` | Lint, type checks, every test, the edge-case table and the evaluation, exactly as CI runs them on every pull request, after a guards job: forbidden files, no AI attribution in commit messages, gitleaks. `make help` lists every command. |
-| `npm run test:backend` | 113 tests in 11 files: NDC parsing, all three feeds, every matcher rule, every claim check, the Writer graph, receipt signatures verified with WebCrypto, the alert email and when it may be sent, GS1 barcodes, where the scan frame locks onto a code, the FMD rules, the pharmacy counter, and the search, answer check and limits behind "Ask the recalls". |
+| `npm run test:backend` | 126 tests in 12 files: NDC parsing, all three feeds, every matcher rule, every claim check, the Writer graph, receipt signatures verified with WebCrypto, the alert email and when it may be sent, GS1 barcodes, where the scan frame locks onto a code, the FMD rules, the pharmacy counter, and the search, answer check and limits behind "Ask the recalls". |
 | `make test-edge` | Every edge-case test by ID, as a table. Fails if any is red. |
 | `npm run test:e2e` | 8 browser journeys in Chromium: the home page, with and without reduced motion, the recall page by button and by barcode photo, the verify page's refusal, pharmacy mode in the US and the EU, and a cited answer on the Ask page. |
 | `npm run eval` | The golden set: 20 real recall and medicine pairs, answers written before any run, scored against `evals/thresholds.json`. Exits non-zero below a threshold. |
@@ -385,7 +441,7 @@ The golden set (`evals/golden-v1.json`) holds 20 pairs of a real FDA recall and 
 | --- | --- | --- | --- | --- |
 | Matcher alone, first run | 2 of 12 | 2 of 8 (25%) | 80% | 12 December 2026 |
 | Matcher alone, after the two fixes below | 0 of 12 | 0 of 8 | 95% (19 of 20) | 12 December 2026 |
-| Matcher with Checker | Not run yet | | | |
+| Matcher with Checker, five runs | 0 of 12 | 0 of 8 | 95% (19 of 20) | 30 December 2026 |
 
 The first run found two real faults. The olmesartan recall D-0077-2027 lists its lots per pack as "Lot #: a) 12251163A ...; b) 12251163B", and the parser read only the first, so a person holding the recalled 90-count bottle would have had no alert (fixed, EC-MATCH-007). Two medicines saved by name with a strength the notice does not list ("propranolol 10 mg" against a 60 mg recall) were flagged (fixed, EC-MATCH-008). The one remaining miss, G08, is a 30-count bottle saved with the 90-count bottle's lot: the Matcher alerts where a person should check, because it pools the lots of every pack in a notice. It errs on the safe side and is recorded as a known gap.
 
@@ -399,7 +455,25 @@ The comparison found three parsing faults that the golden set had missed, each o
 - Health Canada's Taro-Candesartan recall puts two lots in one table cell, "PTG5442A  PTG5443A". They were stored as one lot, so neither would ever match (fixed, EC-FEED-003).
 - The unclassified FDA recall had an empty name and a link that found nothing (fixed, EC-FEED-004).
 
-The Matcher is deterministic, so one run is enough. The five runs per design apply to the Checker, whose model can answer differently each time.
+The Matcher is deterministic, so one run is enough. The Checker's model can answer differently each time, so it gets five.
+
+### Is the Checker worth having?
+
+The Checker never changes a match; it can only object, which holds the message for a person. On a golden set the Matcher already gets right, it cannot raise the score, only do harm by holding a sound alert. So `npm run eval:checker` asks two questions, with five runs of Claude Opus 4.6 for each pair (30 December 2026):
+
+| What the Checker was given | Agreed | Unsure | Objected |
+| --- | --- | --- | --- |
+| 12 sound matches, 60 reviews | 40 | 20 | 0 |
+| 7 planted mistakes, 35 reviews | 0 | 0 | 35 |
+
+The planted mistakes are golden pairs that are not affected, handed over as if the rule engine had matched them: another strength, another package, a lot one digit away. It objected to all of them and to no sound match, and gave the same verdict on every run. The 20 "unsure" reviews are four pairs saved with no lot, where only the box can tell, so "unsure" is the right reply.
+
+- **What it does not catch.** It agreed with G08 all five times, the one label the Matcher still gets wrong. The notice text it is given pools the lots of both bottles too.
+- **What was left out.** G16 is a Canadian medicine against a US recall. The Checker is not told the market, so it cannot see that mistake; the Matcher's first rule stops it.
+- **Decision.** Keep it. It costs about $0.007 a review and catches mistakes the rules might make on records nobody has seen yet.
+- **Limit.** The account allows 5 requests a minute for this model. Above that a review is retried, then recorded as `not_run`, and the alert carries on.
+
+Every verdict and the first reason for each pair are in [`evals/results/matcher-with-checker.json`](evals/results/matcher-with-checker.json).
 
 ### Real packs, from published pictures
 
@@ -667,14 +741,12 @@ Real packs from published pictures, as written up under [Evaluation](#real-packs
 
 ## Not built yet
 
-- The Checker's evaluation, five runs with and without it. The first live alert, on 12 December 2026, recorded the Checker as `not_run`: Bedrock answered `ResourceNotFoundException` because the account's access to the Anthropic model was not yet granted, and the pipeline carried on as designed. Access is now granted, and a test call through the Guardrail on 14 December answered.
 - Confirmed email delivery to a real inbox. The Notifier sends through Resend; the sending domain is not verified yet.
 - Git-connected deploys on Amplify Hosting, so each push to `main` publishes the site.
 - A cloud-backed pharmacy stock ledger with a pharmacist role, and a mock IMVS as a Lambda.
 - Caregiver consent screens, export and deletion.
 - A camera reader limited to the frame on screen. Today it reads any barcode in view, then locks the frame onto the code it read and shows that code.
 - The MCP server on Amazon Bedrock AgentCore Gateway (`check_recalls`, `get_recall_notice`, `verify_alert`, `my_alerts`).
-- LangSmith tracing with identifiers masked.
 - Australia and Ireland, until their regulators offer data for reuse.
 
 ## Branches and releases

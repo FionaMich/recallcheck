@@ -16,6 +16,7 @@ import { auth } from './auth/resource'
 import { data } from './data/resource'
 import { ask } from './functions/ask/resource'
 import { checker } from './functions/checker/resource'
+import { evaluator } from './functions/evaluator/resource'
 import { indexer } from './functions/indexer/resource'
 import { matcher } from './functions/matcher/resource'
 import { notifier } from './functions/notifier/resource'
@@ -25,7 +26,7 @@ import { signer } from './functions/signer/resource'
 import { watcherCa, watcherEu, watcherUs } from './functions/watcher/resource'
 import { writer } from './functions/writer/resource'
 
-const backend = defineBackend({ auth, data, watcherUs, watcherCa, watcherEu, matcher, checker, signer, writer, notifier, recall, publicApi, indexer, ask })
+const backend = defineBackend({ auth, data, watcherUs, watcherCa, watcherEu, matcher, checker, signer, writer, notifier, recall, publicApi, indexer, ask, evaluator })
 
 Tags.of(backend.stack).add('project', 'recallcheck')
 
@@ -58,6 +59,7 @@ const fn = {
   publicApi: backend.publicApi.resources.lambda,
   indexer: backend.indexer.resources.lambda,
   ask: backend.ask.resources.lambda,
+  evaluator: backend.evaluator.resources.lambda,
 }
 const pipeline = Stack.of(fn.matcher)
 
@@ -208,7 +210,7 @@ fn.notifier.addToRolePolicy(
 
 const region = Stack.of(pipeline).region
 const account = Stack.of(pipeline).account
-setEnv(['watcherUs', 'matcher', 'checker', 'writer', 'indexer', 'ask'], {
+setEnv(['watcherUs', 'matcher', 'checker', 'writer', 'indexer', 'ask', 'evaluator'], {
   GUARDRAIL_ID: guardrail.attrGuardrailId,
   GUARDRAIL_VERSION: guardrailVersion.attrVersion,
   BEDROCK_REGION: region,
@@ -234,7 +236,7 @@ for (const f of [fn.watcherUs, fn.matcher, fn.checker, fn.writer]) {
 noticeBucket.grantPut(fn.indexer, 'index/*')
 noticeBucket.grantRead(fn.indexer)
 noticeBucket.grantRead(fn.ask, 'index/*')
-for (const f of [fn.indexer, fn.ask]) {
+for (const f of [fn.indexer, fn.ask, fn.evaluator]) {
   f.addToRolePolicy(
     new iam.PolicyStatement({
       actions: ['bedrock:InvokeModel'],
@@ -242,19 +244,21 @@ for (const f of [fn.indexer, fn.ask]) {
     }),
   )
 }
-// Only the Ask function answers questions: Nova Lite through the EU profile, and the Guardrail.
-fn.ask.addToRolePolicy(
-  new iam.PolicyStatement({
-    actions: ['bedrock:InvokeModel'],
-    resources: [
-      `arn:aws:bedrock:${region}:${account}:inference-profile/eu.amazon.nova-lite-v1:0`,
-      ...['eu-north-1', 'eu-west-1', 'eu-west-3', 'eu-central-1', 'eu-south-1', 'eu-south-2'].map(
-        (r) => `arn:aws:bedrock:${r}::foundation-model/amazon.nova-lite-v1:0`,
-      ),
-    ],
-  }),
-)
-fn.ask.addToRolePolicy(new iam.PolicyStatement({ actions: ['bedrock:ApplyGuardrail'], resources: [guardrail.attrGuardrailArn] }))
+// Ask answers the public's questions and the Evaluator the golden ones: Nova Lite through the EU profile, and the Guardrail.
+for (const f of [fn.ask, fn.evaluator]) {
+  f.addToRolePolicy(
+    new iam.PolicyStatement({
+      actions: ['bedrock:InvokeModel'],
+      resources: [
+        `arn:aws:bedrock:${region}:${account}:inference-profile/eu.amazon.nova-lite-v1:0`,
+        ...['eu-north-1', 'eu-west-1', 'eu-west-3', 'eu-central-1', 'eu-south-1', 'eu-south-2'].map(
+          (r) => `arn:aws:bedrock:${r}::foundation-model/amazon.nova-lite-v1:0`,
+        ),
+      ],
+    }),
+  )
+  f.addToRolePolicy(new iam.PolicyStatement({ actions: ['bedrock:ApplyGuardrail'], resources: [guardrail.attrGuardrailArn] }))
+}
 
 /** Daily question counters, the ceiling on what public questions can spend. */
 const askLimits = new dynamodb.Table(pipeline, 'AskLimits', {
@@ -263,8 +267,10 @@ const askLimits = new dynamodb.Table(pipeline, 'AskLimits', {
   timeToLiveAttribute: 'ttl',
   removalPolicy: RemovalPolicy.DESTROY,
 })
-askLimits.grant(fn.ask, 'dynamodb:UpdateItem')
-setEnv(['ask'], { LIMITS_TABLE: askLimits.tableName })
+askLimits.grant(fn.ask, 'dynamodb:UpdateItem', 'dynamodb:GetItem')
+// The same table holds which release was taken out of use: the Evaluator writes it, Ask reads it.
+askLimits.grant(fn.evaluator, 'dynamodb:GetItem', 'dynamodb:PutItem', 'dynamodb:DeleteItem')
+setEnv(['ask', 'evaluator'], { LIMITS_TABLE: askLimits.tableName })
 
 /** What the Ask function writes to its log as Embedded Metric Format, drawn and watched. */
 const askMetric = (metricName: string, statistic = 'Sum') =>
@@ -281,16 +287,38 @@ new cloudwatch.Dashboard(pipeline, 'AskDashboard', {
       new cloudwatch.GraphWidget({ title: 'Reader feedback', left: [askMetric('FeedbackUp'), askMetric('FeedbackDown')], width: 8 }),
       new cloudwatch.GraphWidget({ title: 'Function errors', left: [fn.ask.metricErrors(), fn.indexer.metricErrors()], width: 8 }),
     ],
+    [
+      new cloudwatch.GraphWidget({ title: 'Nightly evaluation (share of golden questions)', left: [askMetric('AnswersRight', 'Average'), askMetric('AnswersWrong', 'Average')], width: 12 }),
+      new cloudwatch.GraphWidget({ title: 'Rollbacks, and nights when nothing passed', left: [askMetric('ReleaseRolledBack'), askMetric('NoReleasePasses')], width: 12 }),
+    ],
   ],
 })
 // `make alarm-email` subscribes an address, so none is written in the repository.
 const alarmTopic = new sns.Topic(pipeline, 'AlarmTopic', { topicName: 'recallcheck-alarms' })
-for (const [id, metric, threshold] of [
-  ['AskErrors', fn.ask.metricErrors({ period: Duration.minutes(5) }), 1],
-  ['IndexerErrors', fn.indexer.metricErrors({ period: Duration.minutes(5) }), 1],
-  ['AskSlow', askMetric('AskLatency', 'p95'), 10_000],
-] as const) {
+const errors = (f: lambda.IFunction) => f.metricErrors({ period: Duration.minutes(5) })
+for (const { id, metric, threshold, says, clears } of [
+  { id: 'AskErrors', metric: errors(fn.ask), threshold: 1, says: 'The Ask page failed at least once in five minutes.', clears: true },
+  { id: 'IndexerErrors', metric: errors(fn.indexer), threshold: 1, says: 'A recall notice could not be indexed for the Ask page.', clears: true },
+  { id: 'AskSlow', metric: askMetric('AskLatency', 'p95'), threshold: 10_000, says: 'One answer in twenty took 10 seconds or more.', clears: true },
+  { id: 'EvaluatorErrors', metric: errors(fn.evaluator), threshold: 1, says: 'The nightly evaluation of the Ask page could not finish.', clears: true },
+  // No all-clear email for these two: the metric goes quiet after five minutes, which does not mean it is put right.
+  {
+    id: 'AnswersRolledBack',
+    metric: askMetric('ReleaseRolledBack'),
+    threshold: 1,
+    says: 'The current prompt and model failed the evaluation, so the Ask page went back to the previous ones. Fix and deploy a new release, or run make restore.',
+    clears: false,
+  },
+  {
+    id: 'AnswersBelowStandard',
+    metric: askMetric('NoReleasePasses'),
+    threshold: 1,
+    says: 'No prompt and model pass the evaluation. Nothing was changed: read the Evaluator log and decide.',
+    clears: false,
+  },
+]) {
   const alarm = new cloudwatch.Alarm(pipeline, id, {
+    alarmDescription: says,
     metric,
     threshold,
     evaluationPeriods: 1,
@@ -298,7 +326,15 @@ for (const [id, metric, threshold] of [
     treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
   })
   alarm.addAlarmAction(new SnsAction(alarmTopic))
-  alarm.addOkAction(new SnsAction(alarmTopic))
+  if (clears) alarm.addOkAction(new SnsAction(alarmTopic))
+}
+
+// ---------------------------------------------------------------- Tracing (AWS X-Ray)
+// Lambda, and the events between the agents, join one trace; shared/trace.ts adds the steps inside a function.
+// AppSync's own tracing stays off: it records each visitor's IP address, which RecallCheck keeps only as a hash.
+for (const name of Object.keys(fn) as FnName[]) {
+  backend[name].resources.cfnResources.cfnFunction.tracingConfig = { mode: 'Active' }
+  fn[name].addToRolePolicy(new iam.PolicyStatement({ actions: ['xray:PutTraceSegments', 'xray:PutTelemetryRecords'], resources: ['*'] }))
 }
 
 const publicUrl = fn.publicApi.addFunctionUrl({

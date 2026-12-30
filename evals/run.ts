@@ -1,7 +1,7 @@
 /**
  * Scores the Matcher against the golden set: npx tsx evals/run.ts
  * Truth labels were written from each notice's text before any model ran. Exits 1 below a threshold.
- * The Matcher is code, so one run is enough; the Checker column needs Bedrock and joins after deploy.
+ * The Matcher is code, so one run is enough; evals/checker.ts scores it with the Checker.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { parseOpenFda, type OpenFdaEnforcement } from '../amplify/functions/shared/feeds/openfda'
@@ -52,5 +52,5 @@ for (const [name, value, ok, limit] of checks) console.log(`  ${ok ? 'Passed' : 
 
 mkdirSync(new URL('results/', here), { recursive: true })
 writeFileSync(new URL('results/matcher-alone.json', here), JSON.stringify(result, null, 2) + '\n')
-console.log('\n  Matcher with Checker: not run yet (needs Amazon Bedrock after the first deploy).')
+console.log('\n  Matcher with Checker: npm run eval:checker (needs Amazon Bedrock).')
 process.exit(checks.every(([, , ok]) => ok) ? 0 : 1)

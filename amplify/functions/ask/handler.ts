@@ -1,6 +1,8 @@
 import { ask } from '../shared/rag/ask'
 import { bedrockModels } from '../shared/rag/bedrock-models'
 import { loadIndex } from '../shared/rag/index-store'
+import { activeRelease } from '../shared/rag/rollback'
+import { span } from '../shared/trace'
 import { withinAllowance } from './limit'
 import { callerAddress, feedbackLine, metricsLine, parseAsk, parseRating } from './request'
 
@@ -20,11 +22,18 @@ export const handler = async (event: ResolverEvent): Promise<string | boolean> =
   }
 
   const { question, market } = parseAsk(event.arguments)
-  const allowed = await withinAllowance(address)
-  const result = await ask(question, await loadIndex(), allowed ? bedrockModels : null, {
-    market,
-    similarityFloor: Number(process.env.SIMILARITY_FLOOR ?? '0.17'),
-  })
+  const [allowed, release, passages] = await Promise.all([
+    span('Daily allowance', () => withinAllowance(address), (r) => ({ allowed: r })),
+    activeRelease(),
+    span('Load index', () => loadIndex(), (r) => ({ notices: r.length })),
+  ])
+  const answer = () =>
+    ask(question, passages, allowed ? bedrockModels(release) : null, {
+      market,
+      release,
+      similarityFloor: Number(process.env.SIMILARITY_FLOOR ?? '0.17'),
+    })
+  const result = await span('Answer', answer, ({ outcome, meta }) => ({ outcome, promptVersion: meta.promptVersion, sentencesDropped: meta.sentencesDropped }))
   console.log(metricsLine(result))
   return JSON.stringify(result)
 }
