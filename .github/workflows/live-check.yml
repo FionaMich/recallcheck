@@ -1,0 +1,27 @@
+name: Live check
+
+# Every six hours, read the live site and its public API the way a judge would.
+# A failed run emails the repository owner. Read-only GETs of public data; nothing is sent.
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  live:
+    name: Site and backend answer
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SITE: https://main.d3nvjgcuue3k65.amplifyapp.com
+      API: https://j2ycp4bdjse5salxnnyvwow5hu0ssesn.lambda-url.eu-north-1.on.aws
+      RECEIPT: ac30c6746cc7b4ed35901cd98bfc3548b258572a845371473a485c98754fe860
+    steps:
+      - name: The site serves the app
+        run: curl -fsS --retry 3 --retry-all-errors "$SITE/recall/sample" | grep -q '<div id="app"'
+      - name: The public key is published (Lambda and KMS)
+        run: curl -fsS --retry 3 --retry-all-errors "$SITE/.well-known/jwks.json" | grep -q '"keys"'
+      - name: The sample receipt is served (DynamoDB)
+        run: curl -fsS --retry 3 --retry-all-errors "$API/receipts/$RECEIPT" | grep -q '"receipt"'

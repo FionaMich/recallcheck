@@ -1,0 +1,240 @@
+{
+  "version": 1,
+  "written": "2026-12-12",
+  "written_before_any_model_ran": true,
+  "labels": {
+    "alert": "the saved medicine is affected",
+    "check": "only the box can tell: the person should check it",
+    "none": "not affected"
+  },
+  "items": [
+    {
+      "id": "G01",
+      "notice": "D-0194-2027",
+      "medicine": {
+        "market": "US",
+        "codeSystem": "NDC",
+        "productCode": "51991-817-01",
+        "lot": "PK25110035"
+      },
+      "expected": "alert",
+      "why": "The recalled package code and the listed lot."
+    },
+    {
+      "id": "G02",
+      "notice": "D-0194-2027",
+      "medicine": {
+        "market": "US",
+        "codeSystem": "NDC",
+        "productCode": "51991-0817-01",
+        "lot": "pk 2511 0035"
+      },
+      "expected": "alert",
+      "why": "The same package written in the 11-digit form, the lot typed loosely."
+    },
+    {
+      "id": "G03",
+      "notice": "D-0194-2027",
+      "medicine": {
+        "market": "US",
+        "codeSystem": "NDC",
+        "productCode": "51991-817-01"
+      },
+      "expected": "check",
+      "why": "The recalled package, but no lot saved: only the box can tell."
+    },
+    {
+      "id": "G04",
+      "notice": "D-0194-2027",
+      "medicine": {
+        "market": "US",
+        "codeSystem": "NDC",
+        "productCode": "51991-818-01",
+        "lot": "PK25110035"
+      },
+      "expected": "none",
+      "why": "Another strength of the same family; the notice recalls 51991-817-01 only."
+    },
+    {
+      "id": "G05",
+      "notice": "D-0194-2027",
+      "medicine": {
+        "market": "US",
+        "name": "propranolol ER 60 mg capsules"
+      },
+      "expected": "check",
+      "why": "Saved by name only, same ingredient, strength and form: the person must check the box."
+    },
+    {
+      "id": "G06",
+      "notice": "D-0194-2027",
+      "medicine": {
+        "market": "US",
+        "name": "propranolol 10 mg tablets"
+      },
+      "expected": "none",
+      "why": "Same ingredient, but 10 mg immediate-release tablets; only 60 mg extended-release capsules are recalled."
+    },
+    {
+      "id": "G07",
+      "notice": "D-0077-2027",
+      "medicine": {
+        "market": "US",
+        "codeSystem": "NDC",
+        "productCode": "33342-246-10",
+        "lot": "12251163B"
+      },
+      "expected": "alert",
+      "why": "The 90-count bottle and its listed lot."
+    },
+    {
+      "id": "G08",
+      "notice": "D-0077-2027",
+      "medicine": {
+        "market": "US",
+        "codeSystem": "NDC",
+        "productCode": "33342-246-07",
+        "lot": "12251163B"
+      },
+      "expected": "check",
+      "why": "30-count bottle saved with the 90-count bottle's lot: a person should check."
+    },
+    {
+      "id": "G09",
+      "notice": "D-0077-2027",
+      "medicine": {
+        "market": "US",
+        "codeSystem": "NDC",
+        "productCode": "33342-244-07",
+        "lot": "12251163A"
+      },
+      "expected": "none",
+      "why": "A different strength of the same combination; only 33342-246 is recalled."
+    },
+    {
+      "id": "G10",
+      "notice": "D-0077-2027",
+      "medicine": {
+        "market": "US",
+        "name": "olmesartan amlodipine hctz 40/10/12.5 mg"
+      },
+      "expected": "check",
+      "why": "Saved by name only, same combination and strength."
+    },
+    {
+      "id": "G11",
+      "notice": "D-0079-2027",
+      "medicine": {
+        "market": "US",
+        "codeSystem": "NDC",
+        "productCode": "64380-883-04",
+        "lot": "7717825A"
+      },
+      "expected": "alert",
+      "why": "The recalled package code and the listed lot."
+    },
+    {
+      "id": "G12",
+      "notice": "D-0079-2027",
+      "medicine": {
+        "market": "US",
+        "codeSystem": "NDC",
+        "productCode": "64380-884-04",
+        "lot": "7717825A"
+      },
+      "expected": "none",
+      "why": "The 60 mg strength; only 30 mg (64380-883-04) is recalled."
+    },
+    {
+      "id": "G13",
+      "notice": "D-0079-2027",
+      "medicine": {
+        "market": "US",
+        "codeSystem": "NDC",
+        "productCode": "64380-883-04",
+        "lot": "7717826A"
+      },
+      "expected": "none",
+      "why": "The recalled package, but a lot the notice does not list."
+    },
+    {
+      "id": "G14",
+      "notice": "D-0193-2027",
+      "medicine": {
+        "market": "US",
+        "codeSystem": "NDC",
+        "productCode": "0480-5104-56",
+        "lot": "6267124"
+      },
+      "expected": "alert",
+      "why": "The recalled package code and the listed lot."
+    },
+    {
+      "id": "G15",
+      "notice": "D-0193-2027",
+      "medicine": {
+        "market": "US",
+        "codeSystem": "NDC",
+        "productCode": "0480-5104-56"
+      },
+      "expected": "check",
+      "why": "The recalled package, no lot saved."
+    },
+    {
+      "id": "G16",
+      "notice": "D-0193-2027",
+      "medicine": {
+        "market": "CA",
+        "name": "dasatinib 100 mg"
+      },
+      "expected": "none",
+      "why": "Saved in Canada; this is a US recall."
+    },
+    {
+      "id": "G17",
+      "notice": "D-0038-2027",
+      "medicine": {
+        "market": "US",
+        "codeSystem": "NDC",
+        "productCode": "0093-2204-05",
+        "lot": "8633085"
+      },
+      "expected": "alert",
+      "why": "The 500-count bottle and its listed lot."
+    },
+    {
+      "id": "G18",
+      "notice": "D-0042-2027",
+      "medicine": {
+        "market": "US",
+        "codeSystem": "NDC",
+        "productCode": "60687-620-11",
+        "lot": "1029555"
+      },
+      "expected": "alert",
+      "why": "The unit-dose package and a listed lot."
+    },
+    {
+      "id": "G19",
+      "notice": "D-0038-2027",
+      "medicine": {
+        "market": "US",
+        "codeSystem": "NDC",
+        "productCode": "0093-2203-01",
+        "lot": "8634085"
+      },
+      "expected": "none",
+      "why": "The 10 mg strength; only 5 mg (0093-2204) is recalled."
+    },
+    {
+      "id": "G20",
+      "notice": "D-0038-2027",
+      "medicine": {
+        "market": "US",
+        "name": "metoclopramide 10 mg"
+      },
+      "expected": "none",
+      "why": "Same ingredient, but 10 mg; only 5 mg tablets are recalled."
+    }
+  ]
+}

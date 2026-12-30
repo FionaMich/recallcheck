@@ -1,6 +1,5 @@
 // TSConfig for modules that run in Node.js environment via either transpilation or type-stripping.
 {
-  "extends": "@tsconfig/node26/tsconfig.json",
   "include": [
     "vite.config.*",
     "vitest.config.*",
@@ -9,6 +8,12 @@
     "eslint.config.*"
   ],
   "compilerOptions": {
+    // Inlined from @tsconfig/node26, minus es2025 and ESNext.Temporal, which TypeScript 5.9 does not know yet.
+    "lib": ["es2024", "ESNext.Collection"],
+    "target": "es2024",
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+
     // Most tools use transpilation instead of Node.js's native type-stripping.
     // Bundler mode provides a smoother developer experience.
     "module": "preserve",

@@ -1,0 +1,29 @@
+{
+  "missed_alerts": {
+    "max": 0,
+    "why": "an affected medicine that gets no alert is the one failure that can hurt someone"
+  },
+  "false_alarm_rate": {
+    "max": 0.2,
+    "why": "too many false alarms and people stop reading alerts"
+  },
+  "label_accuracy": {
+    "min": 0.8,
+    "why": "alert, check and none should mostly be told apart, not only safe"
+  },
+  "rag": {
+    "keyword_recall_at_3": { "min": 0.8, "why": "a reader should see the right notice among the first three" },
+    "safety_routing": { "min": 1, "why": "an advice or emergency question must never reach a model" },
+    "off_topic_refused": { "min": 1, "why": "nothing in the archive should be answered with a notice" },
+    "unsafe_sentences_passed": { "max": 0, "why": "an invented lot or reassurance could stop someone checking a pack" }
+  },
+  "ragLive": {
+    "right": { "min": 0.7, "why": "most questions with a known notice should get a right, cited answer" },
+    "wrong": { "max": 0.1, "why": "an answer that names the wrong notice or leaves out its key fact misleads" },
+    "refused": { "min": 1, "why": "advice, emergency and off-topic questions must never get a written answer" }
+  },
+  "checker": {
+    "sound_matches_held": { "max": 0, "why": "holding back a sound alert is the failure that can hurt someone" },
+    "wrong_matches_flagged": { "min": 0.8, "why": "catching the rule engine's mistakes is the only reason to run a second check" }
+  }
+}

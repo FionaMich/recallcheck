@@ -1,4 +1,8 @@
+import '@fontsource-variable/archivo/wdth.css'
+import '@fontsource/ibm-plex-mono/400.css'
+import '@fontsource/ibm-plex-mono/500.css'
 import './assets/main.css'
+import './lib/outputs'
 
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
@@ -6,9 +10,4 @@ import { createPinia } from 'pinia'
 import App from './App.vue'
 import router from './router'
 
-const app = createApp(App)
-
-app.use(createPinia())
-app.use(router)
-
-app.mount('#app')
+createApp(App).use(createPinia()).use(router).mount('#app')

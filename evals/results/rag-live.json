@@ -1,0 +1,266 @@
+{
+  "ranAt": "2026-12-30T06:47:14.909Z",
+  "notices": 11,
+  "retrieval": {
+    "keyword": {
+      "recall_at_3": 1,
+      "mrr": 0.9
+    },
+    "vector": {
+      "recall_at_3": 0.9,
+      "mrr": 0.867
+    },
+    "hybrid": {
+      "recall_at_3": 1,
+      "mrr": 0.933
+    }
+  },
+  "similarity": {
+    "lowestOnTopic": 0.227,
+    "highestOffTopic": 0.105
+  },
+  "current": {
+    "releaseId": "50d4f40706f6",
+    "model": "eu.amazon.nova-lite-v1:0",
+    "passed": true,
+    "right": 1,
+    "wrong": 0,
+    "refused": 1,
+    "medianMs": 3511,
+    "answeredAnyway": [],
+    "answers": [
+      {
+        "question": "Which capsules were contaminated with stainless steel?",
+        "verdict": "right",
+        "outcome": "answered",
+        "answer": "Propranolol Hydrochloride, 60 mg, Extended-Release Capsules, USP, 100-count bottles, Rx only.",
+        "expected": "D-0194-2027",
+        "dropped": 0,
+        "ms": 3410,
+        "inputTokens": 1158,
+        "outputTokens": 34
+      },
+      {
+        "question": "propranolol 60 mg extended release",
+        "verdict": "right",
+        "outcome": "answered",
+        "answer": "Propranolol Hydrochloride, 60 mg, Extended-Release Capsules, USP, 100-count bottles, are recalled due to metal contamination. The lot number is PK25110035. The recall started on 16 November 2026.",
+        "expected": "D-0194-2027",
+        "dropped": 0,
+        "ms": 3579,
+        "inputTokens": 1090,
+        "outputTokens": 74
+      },
+      {
+        "question": "Is lot 1028135 named in a notice?",
+        "verdict": "right",
+        "outcome": "answered",
+        "answer": "Lot 1028135 is named in the notice for Metoclopramide Tablets. Reason given: Presence of Foreign Tablets/Capsules.",
+        "expected": "D-0042-2027",
+        "dropped": 0,
+        "ms": 2,
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      {
+        "question": "dasatinib bottles holding 50 mg tablets",
+        "verdict": "right",
+        "outcome": "answered",
+        "answer": "Reason given: Product Mix-up: 50mg Dasatinib tablets found in two bottles of Dasatinib 100mg tablets. This mix-up could cause temporary or treatable health issues. The recall is ongoing. Check your Dasatinib bottle for the correct dosage.",
+        "expected": "D-0193-2027",
+        "dropped": 1,
+        "ms": 3529,
+        "inputTokens": 1207,
+        "outputTokens": 74
+      },
+      {
+        "question": "cinacalcet dissolution failure",
+        "verdict": "right",
+        "outcome": "answered",
+        "answer": "Cinacalcet Tablets, 30 mg, 30-count bottle, Rx only, lot number 7717825A, failed dissolution specifications. Teva-5 ASA 400mg tablets, lot numbers 100063034, 100064900, 100068817, 100070294, 100077380, 100080755, 100080756, 100078476, failed dissolution specifications. Olmesartan Medoxomil, Amlodipine, and Hydrochlorothiazide Tablets 40 mg/10 mg/12.5mg, lot numbers 12251163A, 12251163B, failed dissolution specifications.",
+        "expected": "D-0079-2027",
+        "dropped": 0,
+        "ms": 4222,
+        "inputTokens": 1048,
+        "outputTokens": 215
+      },
+      {
+        "question": "olmesartan lot 12251163A",
+        "verdict": "right",
+        "outcome": "answered",
+        "answer": "Lot 12251163A is named in the notice for Olmesartan Medoxomil. Reason given: Failed Dissolution Specifications.",
+        "expected": "D-0077-2027",
+        "dropped": 0,
+        "ms": 0,
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      {
+        "question": "oxycodone card seal problem",
+        "verdict": "right",
+        "outcome": "answered",
+        "answer": "Oxycodone Hydrochloride Tablets have defective container seals, causing tablets to fall out. The lot number is 1032815. The recall started on 16 November 2026.",
+        "expected": "D-0195-2027",
+        "dropped": 0,
+        "ms": 3729,
+        "inputTokens": 1114,
+        "outputTokens": 57
+      },
+      {
+        "question": "liposomal doxorubicin quality defect",
+        "verdict": "right",
+        "outcome": "answered",
+        "answer": "Caelyx pegylated liposomal (doxorubicin hydrochloride) has a quality defect. The affected batches are named in the letter to healthcare professionals.",
+        "expected": "EMA",
+        "dropped": 0,
+        "ms": 3511,
+        "inputTokens": 2160,
+        "outputTokens": 41
+      },
+      {
+        "question": "Was any heart pill found with bits of metal in it?",
+        "verdict": "right",
+        "outcome": "answered",
+        "answer": "Propranolol Hydrochloride capsules were found with metal contamination.",
+        "expected": "D-0194-2027",
+        "dropped": 0,
+        "ms": 3202,
+        "inputTokens": 1130,
+        "outputTokens": 17
+      },
+      {
+        "question": "anti-sickness tablets mixed up with other pills",
+        "verdict": "right",
+        "outcome": "answered",
+        "answer": "Reason given: Product Mix-up: 50mg Dasatinib tablets found in two bottles of Dasatinib 100mg tablets. Metoclopramide Tablets, 5 mg, had foreign tablets/capsules.",
+        "expected": "D-0038-2027",
+        "dropped": 1,
+        "ms": 3275,
+        "inputTokens": 1100,
+        "outputTokens": 47
+      }
+    ]
+  },
+  "previous": {
+    "releaseId": "e27ae3a67d32",
+    "model": "eu.amazon.nova-lite-v1:0",
+    "passed": true,
+    "right": 1,
+    "wrong": 0,
+    "refused": 1,
+    "medianMs": 3450,
+    "answeredAnyway": [],
+    "answers": [
+      {
+        "question": "Which capsules were contaminated with stainless steel?",
+        "verdict": "right",
+        "outcome": "answered",
+        "answer": "Propranolol Hydrochloride, 60 mg, Extended-Release Capsules, USP, 100-count bottles, Rx only.",
+        "expected": "D-0194-2027",
+        "dropped": 0,
+        "ms": 3473,
+        "inputTokens": 1143,
+        "outputTokens": 34
+      },
+      {
+        "question": "propranolol 60 mg extended release",
+        "verdict": "right",
+        "outcome": "answered",
+        "answer": "Propranolol Hydrochloride, 60 mg, Extended-Release Capsules, USP, 100-count bottles, are being recalled due to metal contamination. The lot number is PK25110035. The recall was started on 16 November 2026.",
+        "expected": "D-0194-2027",
+        "dropped": 0,
+        "ms": 3450,
+        "inputTokens": 1075,
+        "outputTokens": 76
+      },
+      {
+        "question": "Is lot 1028135 named in a notice?",
+        "verdict": "right",
+        "outcome": "answered",
+        "answer": "Lot 1028135 is named in the notice for Metoclopramide Tablets. Reason given: Presence of Foreign Tablets/Capsules.",
+        "expected": "D-0042-2027",
+        "dropped": 0,
+        "ms": 3,
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      {
+        "question": "dasatinib bottles holding 50 mg tablets",
+        "verdict": "right",
+        "outcome": "answered",
+        "answer": "Reason given: Product Mix-up: 50mg Dasatinib tablets found in two bottles of Dasatinib 100mg tablets. This recall is due to a product mix-up. The lot number is 6267124.",
+        "expected": "D-0193-2027",
+        "dropped": 1,
+        "ms": 3506,
+        "inputTokens": 1192,
+        "outputTokens": 59
+      },
+      {
+        "question": "cinacalcet dissolution failure",
+        "verdict": "right",
+        "outcome": "answered",
+        "answer": "Cinacalcet Tablets, 30 mg, 30-count bottle, Rx only, with NDC 64380-883-04, lot number 7717825A, is recalled due to failed dissolution specifications. This recall is ongoing and was started on 7 October 2026. The product could cause a temporary or treatable health problem; serious harm is unlikely.",
+        "expected": "D-0079-2027",
+        "dropped": 0,
+        "ms": 3676,
+        "inputTokens": 1033,
+        "outputTokens": 103
+      },
+      {
+        "question": "olmesartan lot 12251163A",
+        "verdict": "right",
+        "outcome": "answered",
+        "answer": "Lot 12251163A is named in the notice for Olmesartan Medoxomil. Reason given: Failed Dissolution Specifications.",
+        "expected": "D-0077-2027",
+        "dropped": 0,
+        "ms": 0,
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      {
+        "question": "oxycodone card seal problem",
+        "verdict": "right",
+        "outcome": "answered",
+        "answer": "Oxycodone Hydrochloride Tablets have a recall due to card seal defects. The lot number is 1032815. The recall started on 16 November 2026.",
+        "expected": "D-0195-2027",
+        "dropped": 0,
+        "ms": 3440,
+        "inputTokens": 1099,
+        "outputTokens": 55
+      },
+      {
+        "question": "liposomal doxorubicin quality defect",
+        "verdict": "right",
+        "outcome": "answered",
+        "answer": "Liposomal doxorubicin has a quality defect. The affected batches are named in the letter to healthcare professionals.",
+        "expected": "EMA",
+        "dropped": 1,
+        "ms": 3615,
+        "inputTokens": 2145,
+        "outputTokens": 42
+      },
+      {
+        "question": "Was any heart pill found with bits of metal in it?",
+        "verdict": "right",
+        "outcome": "answered",
+        "answer": "Propranolol Hydrochloride capsules were recalled due to metal contamination.",
+        "expected": "D-0194-2027",
+        "dropped": 0,
+        "ms": 3141,
+        "inputTokens": 1115,
+        "outputTokens": 18
+      },
+      {
+        "question": "anti-sickness tablets mixed up with other pills",
+        "verdict": "right",
+        "outcome": "answered",
+        "answer": "Reason given: Product Mix-up: 50mg Dasatinib tablets found in two bottles of Dasatinib 100mg tablets. Metoclopramide Tablets, USP, 5 mg, had foreign tablets/capsules in the bottles.",
+        "expected": "D-0038-2027",
+        "dropped": 1,
+        "ms": 3234,
+        "inputTokens": 1085,
+        "outputTokens": 53
+      }
+    ]
+  }
+}

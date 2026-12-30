@@ -1,11 +1,12 @@
-import { defineAuth } from '@aws-amplify/backend';
+import { defineAuth } from '@aws-amplify/backend'
 
 /**
- * Define and configure your auth resource
- * @see https://docs.amplify.aws/gen2/build-a-backend/auth
+ * Email sign-in with optional authenticator-app MFA. Caregivers are ordinary accounts: a household
+ * owner grants one access by adding them to the household's `caregivers` list, after the caregiver
+ * has accepted (CaregiverConsent in the data schema). Nobody signs in on another person's behalf.
  */
 export const auth = defineAuth({
-  loginWith: {
-    email: true,
-  },
-});
+  loginWith: { email: true },
+  multifactor: { mode: 'OPTIONAL', totp: true },
+  accountRecovery: 'EMAIL_ONLY',
+})

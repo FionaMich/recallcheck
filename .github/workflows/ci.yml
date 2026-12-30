@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guards:
+    name: Guards
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: No ignored or secret files tracked
+        run: bash scripts/check-forbidden-files.sh
+      - name: No AI attribution in commit messages
+        if: github.event_name == 'pull_request'
+        run: |
+          pattern='co-authored-by:.*(claude|anthropic)|generated with \[?claude|noreply@anthropic\.com'
+          if git log --format=%B "${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}" | grep -Eiq "$pattern"; then
+            echo "A commit message credits an AI tool as an author."
+            exit 1
+          fi
+      - name: No secrets in history
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  test:
+    name: Lint, types, tests, edge cases, evaluation
+    needs: guards
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            amplify/functions/package-lock.json
+      - run: make install
+      - run: make lint
+      - run: make typecheck
+      - run: make test
+      - run: make test-edge
+      - run: make eval

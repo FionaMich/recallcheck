@@ -1,4 +1,12 @@
 {
-  "extends": "@tsconfig/node26/tsconfig.json",
-  "include": ["./**/*"]
+  "include": ["./**/*"],
+  "compilerOptions": {
+    // Inlined from @tsconfig/node26, minus es2025 and ESNext.Temporal, which TypeScript 5.9 does not know yet.
+    "lib": ["es2024", "ESNext.Collection"],
+    "module": "nodenext",
+    "target": "es2024",
+    "types": ["node"],
+    "esModuleInterop": true,
+    "skipLibCheck": true
+  }
 }

@@ -1,35 +1,281 @@
-@import './base.css';
+/* RecallCheck, "Lot ledger": a Swiss data sheet. Hairline ink grid, wide grotesk display, mono for every
+   code, lot and hash. One signal colour (cobalt, the seal), mint for verified, red for refused, and the
+   amber of a pharmacy bottle for illustrations only, never for a verdict.
+   Light by default; dark follows the system unless the toggle chose one (data-theme on <html>). */
+:root {
+  color-scheme: light;
+  --paper: #f4f5f7;
+  --card: #ffffff;
+  --ink: #0b0d12;
+  --ink-soft: #4b5260;
+  --rule: #0b0d12;
+  --rule-soft: #d5d8de;
+  --seal: #2b3bff;
+  --seal-deep: #1f2bd1;
+  --on-seal: #ffffff;
+  --ok: #00a876;
+  --ok-deep: #00764f;
+  --bad: #d92d26;
+  --amber: #c0611a;
+  --amber-deep: #9a4a10;
+  --shadow: rgb(11 13 18 / 0.14);
 
-#app {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  font-weight: normal;
+  --display: 'Archivo Variable', 'Arial Narrow', system-ui, sans-serif;
+  --sans: 'Archivo Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --gutter: clamp(16px, 3.2vw, 40px);
+  --section: clamp(72px, 10vw, 140px);
+  --measure: 60ch;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Amplify UI Authenticator, restyled to the ledger. */
+  --amplify-fonts-default-variable: var(--sans);
+  --amplify-fonts-default-static: var(--sans);
+  --amplify-colors-background-primary: var(--card);
+  --amplify-colors-background-secondary: var(--paper);
+  --amplify-colors-font-primary: var(--ink);
+  --amplify-colors-font-secondary: var(--ink-soft);
+  --amplify-colors-font-interactive: var(--seal-deep);
+  --amplify-colors-brand-primary-10: var(--paper);
+  --amplify-colors-brand-primary-80: var(--seal);
+  --amplify-colors-brand-primary-90: var(--seal-deep);
+  --amplify-colors-brand-primary-100: var(--seal-deep);
+  --amplify-colors-border-primary: var(--rule-soft);
+  --amplify-components-authenticator-router-border-color: var(--rule);
+  --amplify-components-authenticator-router-box-shadow: none;
+  --amplify-components-button-border-radius: 0;
+  --amplify-components-fieldcontrol-border-radius: 0;
+  --amplify-components-tabs-item-active-border-color: var(--seal);
+  --amplify-components-tabs-item-active-color: var(--ink);
 }
 
-a,
-.green {
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #0a0b0e;
+  --card: #111318;
+  --ink: #eceef2;
+  --ink-soft: #9aa1ae;
+  --rule: #4a505c;
+  --rule-soft: #23272f;
+  --seal: #6b78ff;
+  --seal-deep: #a3abff;
+  --on-seal: #0a0b0e;
+  --ok: #2fd69e;
+  --ok-deep: #45e0ac;
+  --bad: #ff5a52;
+  --amber: #e0782e;
+  --amber-deep: #f29a55;
+  --shadow: rgb(0 0 0 / 0.5);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --paper: #0a0b0e;
+    --card: #111318;
+    --ink: #eceef2;
+    --ink-soft: #9aa1ae;
+    --rule: #4a505c;
+    --rule-soft: #23272f;
+    --seal: #6b78ff;
+    --seal-deep: #a3abff;
+    --on-seal: #0a0b0e;
+    --ok: #2fd69e;
+    --ok-deep: #45e0ac;
+    --bad: #ff5a52;
+    --amber: #e0782e;
+    --amber-deep: #f29a55;
+    --shadow: rgb(0 0 0 / 0.5);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scrollbar-gutter: stable;
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 16px/1.55 var(--sans);
+  font-stretch: 100%;
+  -webkit-font-smoothing: antialiased;
+  transition:
+    background-color 0.3s var(--ease),
+    color 0.3s var(--ease);
+}
+
+h1,
+h2 {
+  font-family: var(--display);
+  font-weight: 760;
+  font-stretch: 118%;
+  text-transform: uppercase;
+  letter-spacing: -0.025em;
+  line-height: 0.92;
+  margin: 0;
+  text-wrap: balance;
+}
+h3 {
+  font-family: var(--sans);
+  font-weight: 650;
+  font-stretch: 100%;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+::selection {
+  background: var(--seal);
+  color: var(--on-seal);
+}
+
+:focus-visible {
+  outline: 2px solid var(--seal);
+  outline-offset: 2px;
+}
+
+code,
+.mono {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  letter-spacing: 0;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* A mono label with a square marker: the ledger's section tag. */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  font: 500 0.72rem/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.tag::before {
+  content: '';
+  width: 0.62em;
+  height: 0.62em;
+  background: currentColor;
+  flex: none;
+}
+.tag.live::before {
+  background: var(--ok);
+  box-shadow: 0 0 0 0 var(--ok);
+  animation: pulse 2.4s var(--ease) infinite;
+}
+@keyframes pulse {
+  70% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7em;
+  padding: 0.95em 1.25em;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  font: 500 0.78rem/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   text-decoration: none;
-  color: hsla(160, 100%, 37%, 1);
-  transition: 0.4s;
-  padding: 3px;
+  cursor: pointer;
+  transition:
+    background 0.2s var(--ease),
+    color 0.2s var(--ease),
+    border-color 0.2s var(--ease);
+}
+.btn::before {
+  content: '→';
+  transition: transform 0.25s var(--ease);
+}
+.btn:hover {
+  background: var(--seal);
+  border-color: var(--seal);
+  color: var(--on-seal);
+}
+.btn:hover::before {
+  transform: translateX(3px);
+}
+.btn.ghost {
+  background: transparent;
+  color: var(--ink);
+}
+.btn.ghost:hover {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.btn.plain::before {
+  content: none;
+}
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
-@media (hover: hover) {
-  a:hover {
-    background-color: hsla(160, 100%, 37%, 0.2);
-  }
+input,
+select {
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--rule-soft);
+  border-radius: 0;
+  padding: 0.75em 0.9em;
+  width: 100%;
+  transition: border-color 0.2s var(--ease);
+}
+input:hover {
+  border-color: var(--ink-soft);
+}
+input:focus {
+  outline: none;
+  border-color: var(--seal);
+  box-shadow: inset 0 0 0 1px var(--seal);
 }
 
-@media (min-width: 1024px) {
-  body {
-    display: flex;
-    place-items: center;
-  }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 
-  #app {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 0 2rem;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

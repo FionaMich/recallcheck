@@ -1,0 +1,71 @@
+{
+  "status": "Ongoing",
+  "city": "Columbus",
+  "state": "OH",
+  "country": "United States",
+  "classification": "Class II",
+  "openfda": {
+    "application_number": [
+      "ANDA072801"
+    ],
+    "brand_name": [
+      "METOCLOPRAMIDE"
+    ],
+    "generic_name": [
+      "METOCLOPRAMIDE"
+    ],
+    "manufacturer_name": [
+      "American Health Packaging"
+    ],
+    "product_ndc": [
+      "60687-620",
+      "60687-631"
+    ],
+    "product_type": [
+      "HUMAN PRESCRIPTION DRUG"
+    ],
+    "route": [
+      "ORAL"
+    ],
+    "substance_name": [
+      "METOCLOPRAMIDE HYDROCHLORIDE"
+    ],
+    "spl_id": [
+      "61836774-f0bc-1a5c-e063-6294a90a8281"
+    ],
+    "spl_set_id": [
+      "998f1782-bbfa-469b-9fe1-c612e8588f70"
+    ],
+    "package_ndc": [
+      "60687-620-11",
+      "60687-620-01",
+      "60687-631-11",
+      "60687-631-01"
+    ],
+    "original_packager_product_ndc": [
+      "0093-2204",
+      "0093-2203"
+    ],
+    "unii": [
+      "W1792A2RVD"
+    ]
+  },
+  "product_type": "Drugs",
+  "event_id": "100100",
+  "recalling_firm": "American Health Packaging",
+  "address_1": "2550 John Glenn Ave Ste A",
+  "address_2": "",
+  "postal_code": "43217-1188",
+  "voluntary_mandated": "Voluntary: Firm initiated",
+  "initial_firm_notification": "Letter",
+  "distribution_pattern": "US Nationwide",
+  "recall_number": "D-0042-2027",
+  "product_description": "Metoclopramide Tablets, USP, 5 mg, 100 Tablets (10 x 10), Rx Only, Distributed by: American Health Packaging, Columbus, Ohio 43217.  NDC Carton: 60687-620-01; NDC Unit Dose: 60687-620-11",
+  "product_quantity": "5,363 cartons",
+  "reason_for_recall": "Presence of Foreign Tablets/Capsules",
+  "recall_initiation_date": "20261006",
+  "center_classification_date": "20261014",
+  "report_date": "20261021",
+  "code_info": "Lot 1028135, 1029555; Exp. Date 07/31/2027",
+  "more_code_info": ""
+}
