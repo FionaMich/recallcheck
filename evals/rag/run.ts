@@ -4,9 +4,11 @@
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { checkAnswer } from '../../amplify/functions/shared/rag/answer-check'
-import { ask, PROMPT_VERSION } from '../../amplify/functions/shared/rag/ask'
+import { ask } from '../../amplify/functions/shared/rag/ask'
+import { CURRENT, PREVIOUS } from '../../amplify/functions/shared/rag/releases'
 import { search, type IndexedPassage } from '../../amplify/functions/shared/rag/search'
 import { corpus } from './corpus'
+import { scoreRelease } from './live'
 
 interface Golden {
   version: number
@@ -43,7 +45,7 @@ const offline = {
   off_topic_refused: round(offTopic.filter(Boolean).length / offTopic.length),
   unsafe_sentences_passed: passed.length,
 }
-console.log(`Ask the recalls, golden set v${golden.version}: ${passages.length} notices, prompt ${PROMPT_VERSION}\n`)
+console.log(`Ask the recalls, golden set v${golden.version}: ${passages.length} notices, release ${CURRENT.id}\n`)
 let failed = false
 for (const [name, value] of Object.entries(offline)) {
   const { min, max } = limits[name]!
@@ -65,32 +67,30 @@ if (!process.argv.includes('--live')) {
 
   const ranks = { keyword: [] as number[], vector: [] as number[], hybrid: [] as number[] }
   const similarity = { onTopic: [] as number[], offTopic: [] as number[] }
-  const answers = []
+  const closest = (q: string, vector: number[]) => round(search(passages, q, vector, { mode: 'vector', limit: 1, similarityFloor: 0 })[0]!.similarity!)
   for (const f of golden.find) {
     const vector = (await embed(f.question)).vector
     for (const mode of ['keyword', 'vector', 'hybrid'] as const) ranks[mode].push(position(passages, f.question, f.expect, vector, mode))
-    similarity.onTopic.push(round(search(passages, f.question, vector, { mode: 'vector', limit: 1, similarityFloor: 0 })[0]!.similarity!))
-    const r = await ask(f.question, passages, bedrockModels, { similarityFloor: Number(process.env.SIMILARITY_FLOOR ?? '0.17') })
-    answers.push({ question: f.question, outcome: r.outcome, answer: r.sentences.map((s) => s.text).join(' '), notices: [...new Set(r.sentences.flatMap((s) => s.cites))].map((n) => r.sources[n - 1]!.sourceId), expected: f.expect, dropped: r.meta.sentencesDropped, ms: r.meta.ms, inputTokens: r.meta.inputTokens, outputTokens: r.meta.outputTokens })
+    similarity.onTopic.push(closest(f.question, vector))
   }
-  for (const q of golden.offTopic) {
-    similarity.offTopic.push(round(search(passages, q, (await embed(q)).vector, { mode: 'vector', limit: 1, similarityFloor: 0 })[0]!.similarity!))
-  }
+  for (const q of golden.offTopic) similarity.offTopic.push(closest(q, (await embed(q)).vector))
+
+  const releases = await Promise.all([CURRENT, PREVIOUS].map((r) => scoreRelease(r, passages, bedrockModels(r))))
+  failed ||= !releases[0]!.passed
   const live = {
     ranAt: new Date().toISOString(),
-    promptVersion: PROMPT_VERSION,
     notices: passages.length,
     retrieval: { keyword: score(ranks.keyword), vector: score(ranks.vector), hybrid: score(ranks.hybrid) },
     /** Set SIMILARITY_FLOOR between these two. */
     similarity: { lowestOnTopic: Math.min(...similarity.onTopic), highestOffTopic: Math.max(...similarity.offTopic) },
-    answered: round(answers.filter((a) => a.outcome === 'answered').length / answers.length),
-    medianMs: [...answers].sort((a, b) => a.ms - b.ms)[Math.floor(answers.length / 2)]!.ms,
-    answers,
+    current: releases[0],
+    previous: releases[1],
   }
   mkdirSync(new URL('../results/', import.meta.url), { recursive: true })
   writeFileSync(new URL('../results/rag-live.json', import.meta.url), JSON.stringify(live, null, 2) + '\n')
   console.table(live.retrieval)
   console.log(`  similarity: lowest on topic ${live.similarity.lowestOnTopic}, highest off topic ${live.similarity.highestOffTopic}`)
-  console.log(`  answered ${live.answered}, median ${live.medianMs} ms. Read every answer in evals/results/rag-live.json.`)
+  console.table(releases.map(({ releaseId, passed, right, wrong, refused, medianMs }) => ({ releaseId, passed, right, wrong, refused, medianMs })))
+  console.log('  Read every answer in evals/results/rag-live.json.')
 }
 process.exit(failed ? 1 : 0)

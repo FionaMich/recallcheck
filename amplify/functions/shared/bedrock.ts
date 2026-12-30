@@ -1,4 +1,5 @@
 import { ChatBedrockConverse } from '@langchain/aws'
+import { ModelTrace } from './trace'
 
 /**
  * The only way agents reach a model. Every call goes through the Bedrock Guardrail and has a
@@ -22,6 +23,7 @@ export function chatModel(spec: ModelSpec): ChatBedrockConverse {
     maxTokens: spec.maxTokens,
     temperature: spec.temperature ?? 0,
     guardrailConfig: { guardrailIdentifier, guardrailVersion, trace: 'disabled' },
+    callbacks: [new ModelTrace(spec.modelId)],
   })
 }
 

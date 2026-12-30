@@ -52,8 +52,10 @@ shot 05-signer/01-receipt-verified 'npx tsx scripts/pipeline-demo.ts sign'
 shot 06-writer/01-claim-checks 'npx tsx scripts/pipeline-demo.ts write'
 shot 07-eval/01-golden-set 'npx tsx evals/run.ts'
 shot 12-ask-the-recalls/01-alarms \
-  "aws cloudwatch describe-alarms --profile recallcheck --region eu-north-1 --query 'MetricAlarms[].[AlarmName,StateValue,Threshold,length(AlarmActions)]' --output text | sed -E 's/.*-(Ask|Indexer)([A-Z][a-z]+)[0-9A-F]{8}-[^[:space:]]*/\1\2/' | column -t -N ALARM,STATE,THRESHOLD,EMAILS" \
+  "aws cloudwatch describe-alarms --profile recallcheck --region eu-north-1 --query 'MetricAlarms[].[AlarmName,StateValue,Threshold,length(AlarmActions)]' --output text | sed -E 's/.*-((Ask|Indexer|Evaluator|Answers)[A-Za-z]+)[0-9A-F]{8}-[^[:space:]]*/\1/' | column -t -N ALARM,STATE,THRESHOLD,EMAILS" \
   'npx tsx evals/rag/run.ts'
+shot 12-ask-the-recalls/05-evaluation 'make evaluate' 'npx tsx scripts/ask-live.ts "Which capsules had metal contamination?"'
+shot 12-ask-the-recalls/06-trace 'npx tsx scripts/ask-live.ts "Which capsules had metal contamination?"' 'sleep 20; scripts/show-trace.sh'
 shot 09-amplify-skill/01-installed \
   "$toolkit list-installed-skills --query \"skills[?name=='aws-amplify']\" --output yaml" \
   "$toolkit get-skill-metadata --skill-name aws-amplify --query '{name:name,version:skillVersion,category:categories[0],files:length(files)}' --output table" \

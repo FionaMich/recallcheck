@@ -1,6 +1,8 @@
 import { ApplyGuardrailCommand, BedrockRuntimeClient, InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime'
-import { chatModel, MODELS } from '../bedrock'
+import { chatModel } from '../bedrock'
+import { span } from '../trace'
 import type { Models } from './ask'
+import type { Release } from './releases'
 
 /** In-Region in eu-north-1, so it needs no cross-Region profile. */
 export const EMBED_MODEL = 'amazon.titan-embed-text-v2:0'
@@ -37,11 +39,11 @@ async function screen(question: string): Promise<string | null> {
   return out.outputs?.[0]?.text ?? null
 }
 
-export const bedrockModels: Models = {
-  screen,
-  embed,
+export const bedrockModels = (release: Release): Models => ({
+  screen: (question) => span('Guardrail', () => screen(question), (r) => ({ blocked: r === null })),
+  embed: (text) => span('Embed question', () => embed(text), (r) => ({ tokens: r.tokens })),
   answer: async (prompt) => {
-    const msg = await chatModel(MODELS.answerer).invoke(prompt, { runName: 'answerer', tags: ['recallcheck', 'ask'] })
+    const msg = await chatModel(release.model).invoke(prompt, { runName: 'answerer', tags: ['recallcheck', 'ask'] })
     return {
       text: typeof msg.content === 'string' ? msg.content : msg.content.map((c) => ('text' in c ? c.text : '')).join(''),
       inputTokens: msg.usage_metadata?.input_tokens ?? 0,
@@ -49,5 +51,5 @@ export const bedrockModels: Models = {
     }
   },
   embedModel: EMBED_MODEL,
-  answerModel: MODELS.answerer.modelId,
-}
+  answerModel: release.model.modelId,
+})

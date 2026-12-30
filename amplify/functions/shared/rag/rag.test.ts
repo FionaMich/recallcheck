@@ -71,10 +71,14 @@ describe('the answer check', () => {
     expect(checkAnswer(draft, sources)).toEqual({ sentences: [], dropped: 1 })
   })
 
-  it('EC-ASK-018 a mix-up told with one strength twice is removed, and with both is kept', () => {
+  it('EC-ASK-018 a mix-up of two strengths is told only in the notice\'s own words', () => {
     const dasatinib = [byId('D-0193-2027').text]
-    expect(checkAnswer('Tablets of 100 mg were found in bottles labelled 100 mg. [1]', dasatinib).sentences).toEqual([])
-    expect(checkAnswer('Tablets of 50 mg were found in bottles of 100 mg tablets. [1]', dasatinib).sentences).toHaveLength(1)
+    const own = { sentences: [{ text: 'Reason given: Product Mix-up: 50mg Dasatinib tablets found in two bottles of Dasatinib 100mg tablets.', cites: [1] }], dropped: 1 }
+    expect(checkAnswer('Tablets of 100 mg were found in bottles labelled 100 mg. [1]', dasatinib)).toEqual(own)
+    expect(checkAnswer('Dasatinib 100 mg tablets were found in bottles labelled 50 mg. [1]', dasatinib)).toEqual(own)
+    expect(checkAnswer('50 mg dasatinib tablets found in two bottles of dasatinib 100 mg tablets. [1]', dasatinib).sentences).toHaveLength(1)
+    const combination = [byId('D-0077-2027').text]
+    expect(checkAnswer('Olmesartan tablets of 40 mg/10 mg/12.5 mg are recalled. [1]', combination).sentences).toHaveLength(1)
   })
 
   it('EC-ASK-019 an EU safety letter is never called a recall', () => {
