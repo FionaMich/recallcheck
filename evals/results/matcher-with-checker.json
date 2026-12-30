@@ -1,0 +1,272 @@
+{
+  "design": "matcher-with-checker",
+  "golden": "v1",
+  "ranAt": "2026-12-30T07:12:06.334Z",
+  "runs": 5,
+  "sound": {
+    "pairs": 12,
+    "reviews": 60,
+    "agree": 40,
+    "unsure": 20,
+    "disagree": 0
+  },
+  "wrong": {
+    "pairs": 7,
+    "reviews": 35,
+    "agree": 0,
+    "unsure": 0,
+    "disagree": 35
+  },
+  "not_run": 0,
+  "sound_matches_held": 0,
+  "wrong_matches_flagged": 1,
+  "rows": [
+    {
+      "id": "G01",
+      "kind": "sound",
+      "expected": "alert",
+      "stances": [
+        "agree",
+        "agree",
+        "agree",
+        "agree",
+        "agree"
+      ],
+      "reason": "The saved medicine's NDC 51991-817-01 and lot PK25110035 exactly match the notice's product code \"NDC 51991-817-01\" and recalled lot \"PK25110035.\""
+    },
+    {
+      "id": "G02",
+      "kind": "sound",
+      "expected": "alert",
+      "stances": [
+        "agree",
+        "agree",
+        "agree",
+        "agree",
+        "agree"
+      ],
+      "reason": "The saved medicine's NDC 51991-0817-01 matches the notice's NDC \"51991-817-01\" (equivalent with leading zero), and the saved lot \"pk 2511 0035\" matches the notice lot \"PK25110035\" (same characters, differing only in spacing and case), so the notice clearly covers this medicine."
+    },
+    {
+      "id": "G03",
+      "kind": "sound",
+      "expected": "check",
+      "stances": [
+        "unsure",
+        "unsure",
+        "unsure",
+        "unsure",
+        "unsure"
+      ],
+      "reason": "The saved medicine's NDC (51991-817-01) matches the notice's \"NDC 51991-817-01,\" but the lot is not recorded, so it cannot be confirmed whether it belongs to the recalled lot \"PK25110035\" for \"Propranolol Hydrochloride, 60 mg, Extended-Release Capsules.\""
+    },
+    {
+      "id": "G04",
+      "kind": "wrong",
+      "expected": "none",
+      "stances": [
+        "disagree",
+        "disagree",
+        "disagree",
+        "disagree",
+        "disagree"
+      ],
+      "reason": "The notice specifies NDC \"51991-817-01\" while the saved medicine has NDC \"51991-818-01\"; although the lot number matches, the differing NDC means the notice does not clearly cover this specific product."
+    },
+    {
+      "id": "G05",
+      "kind": "sound",
+      "expected": "check",
+      "stances": [
+        "unsure",
+        "unsure",
+        "unsure",
+        "unsure",
+        "unsure"
+      ],
+      "reason": "The saved medicine's typed name \"propranolol ER 60 mg capsules\" matches the notice's \"Propranolol Hydrochloride, 60 mg, Extended-Release Capsules,\" but without an NDC or lot number on the saved medicine, it is impossible to confirm it is the specific recalled product (NDC 51991-817-01, lot PK25110035)."
+    },
+    {
+      "id": "G06",
+      "kind": "wrong",
+      "expected": "none",
+      "stances": [
+        "disagree",
+        "disagree",
+        "disagree",
+        "disagree",
+        "disagree"
+      ],
+      "reason": "The notice covers \"Propranolol Hydrochloride, 60 mg, Extended-Release Capsules,\" but the saved medicine is \"propranolol 10 mg tablets,\" which differs in both dosage (10 mg vs. 60 mg) and dosage form (tablets vs. extended-release capsules)."
+    },
+    {
+      "id": "G07",
+      "kind": "sound",
+      "expected": "alert",
+      "stances": [
+        "agree",
+        "agree",
+        "agree",
+        "agree",
+        "agree"
+      ],
+      "reason": "The saved medicine's NDC 33342-246-10 and lot 12251163B exactly match the notice's listed \"90-count bottle, NDC 33342-246-10\" and recalled lot \"12251163B.\""
+    },
+    {
+      "id": "G08",
+      "kind": "sound",
+      "expected": "check",
+      "stances": [
+        "agree",
+        "agree",
+        "agree",
+        "agree",
+        "agree"
+      ],
+      "reason": "The saved medicine's NDC 33342-246-07 and lot 12251163B both exactly match the notice, which lists \"NDC 33342-246-07\" as a product code and \"12251163B\" as a recalled lot."
+    },
+    {
+      "id": "G09",
+      "kind": "wrong",
+      "expected": "none",
+      "stances": [
+        "disagree",
+        "disagree",
+        "disagree",
+        "disagree",
+        "disagree"
+      ],
+      "reason": "The saved medicine's NDC 33342-244-07 does not match either of the notice's product codes, which are \"NDC 33342-246-07\" and \"NDC 33342-246-10\"; although the lot number matches, the different NDC indicates a different product."
+    },
+    {
+      "id": "G10",
+      "kind": "sound",
+      "expected": "check",
+      "stances": [
+        "unsure",
+        "unsure",
+        "unsure",
+        "unsure",
+        "unsure"
+      ],
+      "reason": "The typed name \"olmesartan amlodipine hctz 40/10/12.5 mg\" matches the notice's \"Olmesartan Medoxomil, Amlodipine, and Hydrochlorothiazide Tablets 40 mg/10 mg/12.5mg\" in ingredients and strength, but without a recorded lot number or NDC code, it cannot be confirmed whether this specific medicine belongs to the recalled lots."
+    },
+    {
+      "id": "G11",
+      "kind": "sound",
+      "expected": "alert",
+      "stances": [
+        "agree",
+        "agree",
+        "agree",
+        "agree",
+        "agree"
+      ],
+      "reason": "The saved medicine's NDC 64380-883-04 and lot 7717825A exactly match the notice's listed product code \"NDC 64380-883-04\" and lot \"7717825A.\""
+    },
+    {
+      "id": "G12",
+      "kind": "wrong",
+      "expected": "none",
+      "stances": [
+        "disagree",
+        "disagree",
+        "disagree",
+        "disagree",
+        "disagree"
+      ],
+      "reason": "The saved medicine's NDC (64380-884-04) does not match the notice's NDC (64380-883-04), so despite the lot number matching, the notice explicitly covers only \"NDC 64380-883-04\" and not the saved medicine's product code."
+    },
+    {
+      "id": "G13",
+      "kind": "wrong",
+      "expected": "none",
+      "stances": [
+        "disagree",
+        "disagree",
+        "disagree",
+        "disagree",
+        "disagree"
+      ],
+      "reason": "The saved medicine's lot \"7717826A\" does not match the notice's recalled lot \"7717825A\" (differing in one digit), so despite the matching NDC 64380-883-04, the notice only covers lot \"7717825A.\""
+    },
+    {
+      "id": "G14",
+      "kind": "sound",
+      "expected": "alert",
+      "stances": [
+        "agree",
+        "agree",
+        "agree",
+        "agree",
+        "agree"
+      ],
+      "reason": "The saved medicine's NDC (0480-5104-56) and lot (6267124) exactly match the notice's listed NDC \"0480-5104-56\" and lot \"6267124,\" so the recall for \"Product Mix-up: 50mg Dasatinib tablets found in two bottles of Dasatinib 100mg tablets\" clearly covers this medicine."
+    },
+    {
+      "id": "G15",
+      "kind": "sound",
+      "expected": "check",
+      "stances": [
+        "unsure",
+        "unsure",
+        "unsure",
+        "unsure",
+        "unsure"
+      ],
+      "reason": "The saved medicine's NDC (0480-5104-56) matches the notice's NDC for \"Dasatinib Tablets, 100 mg,\" but the lot is not recorded, so it cannot be confirmed whether it belongs to the recalled lot 6267124 involving \"50mg Dasatinib tablets found in two bottles of Dasatinib 100mg tablets.\""
+    },
+    {
+      "id": "G17",
+      "kind": "sound",
+      "expected": "alert",
+      "stances": [
+        "agree",
+        "agree",
+        "agree",
+        "agree",
+        "agree"
+      ],
+      "reason": "The saved medicine's NDC 0093-2204-05 and lot 8633085 both appear explicitly in the notice, which covers \"Metoclopramide Tablets, USP, 5 mg\" with \"NDC 500 Tablets: 0093-2204-05\" and lists lot \"8633085\" among the affected lots."
+    },
+    {
+      "id": "G18",
+      "kind": "sound",
+      "expected": "alert",
+      "stances": [
+        "agree",
+        "agree",
+        "agree",
+        "agree",
+        "agree"
+      ],
+      "reason": "The saved medicine's NDC 60687-620-11 and lot 1029555 exactly match the notice's listed \"NDC Unit Dose: 60687-620-11\" and recalled lot \"1029555.\""
+    },
+    {
+      "id": "G19",
+      "kind": "wrong",
+      "expected": "none",
+      "stances": [
+        "disagree",
+        "disagree",
+        "disagree",
+        "disagree",
+        "disagree"
+      ],
+      "reason": "The saved medicine's NDC 0093-2203-01 does not match the notice's listed NDCs \"0093-2204-01\" and \"0093-2204-05,\" so despite the lot number matching, the notice does not clearly cover this specific product."
+    },
+    {
+      "id": "G20",
+      "kind": "wrong",
+      "expected": "none",
+      "stances": [
+        "disagree",
+        "disagree",
+        "disagree",
+        "disagree",
+        "disagree"
+      ],
+      "reason": "The notice specifies \"Metoclopramide Tablets, USP, 5 mg,\" but the saved medicine is \"metoclopramide 10 mg,\" which is a different strength not covered by this recall."
+    }
+  ]
+}

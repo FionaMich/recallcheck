@@ -292,6 +292,8 @@ Building the automatic marking found one more, and it was worse. In one run the 
 
 The first prompt was scored before the strength rule was added, and one of its two wrong marks came from a marking rule that was too strict and has since been corrected. The answers behind the other two rows are in [`evals/results/rag-live.json`](evals/results/rag-live.json).
 
+**A known gap.** The Guardrail also reads the public notices sent to the model, and sometimes takes a detail in one for personal data. It then blocks the written answer and the reader sees the matching notice alone. "candesartan recall in Canada" did this on 30 December 2026 on one try and not on another.
+
 **Read these as a check, not a benchmark.** The set is small, and the faults were fixed using the same questions that found them, so ten out of ten does not promise the same on questions nobody has tried.
 
 ## Privacy in layers
@@ -436,7 +438,7 @@ The golden set (`evals/golden-v1.json`) holds 20 pairs of a real FDA recall and 
 | --- | --- | --- | --- | --- |
 | Matcher alone, first run | 2 of 12 | 2 of 8 (25%) | 80% | 12 December 2026 |
 | Matcher alone, after the two fixes below | 0 of 12 | 0 of 8 | 95% (19 of 20) | 12 December 2026 |
-| Matcher with Checker | Not run yet | | | |
+| Matcher with Checker, five runs | 0 of 12 | 0 of 8 | 95% (19 of 20) | 30 December 2026 |
 
 The first run found two real faults. The olmesartan recall D-0077-2027 lists its lots per pack as "Lot #: a) 12251163A ...; b) 12251163B", and the parser read only the first, so a person holding the recalled 90-count bottle would have had no alert (fixed, EC-MATCH-007). Two medicines saved by name with a strength the notice does not list ("propranolol 10 mg" against a 60 mg recall) were flagged (fixed, EC-MATCH-008). The one remaining miss, G08, is a 30-count bottle saved with the 90-count bottle's lot: the Matcher alerts where a person should check, because it pools the lots of every pack in a notice. It errs on the safe side and is recorded as a known gap.
 
@@ -450,7 +452,25 @@ The comparison found three parsing faults that the golden set had missed, each o
 - Health Canada's Taro-Candesartan recall puts two lots in one table cell, "PTG5442A  PTG5443A". They were stored as one lot, so neither would ever match (fixed, EC-FEED-003).
 - The unclassified FDA recall had an empty name and a link that found nothing (fixed, EC-FEED-004).
 
-The Matcher is deterministic, so one run is enough. The five runs per design apply to the Checker, whose model can answer differently each time.
+The Matcher is deterministic, so one run is enough. The Checker's model can answer differently each time, so it gets five.
+
+### Is the Checker worth having?
+
+The Checker never changes a match; it can only object, which holds the message for a person. On a golden set the Matcher already gets right, it cannot raise the score, only do harm by holding a sound alert. So `npm run eval:checker` asks two questions, with five runs of Claude Opus 4.6 for each pair (30 December 2026):
+
+| What the Checker was given | Agreed | Unsure | Objected |
+| --- | --- | --- | --- |
+| 12 sound matches, 60 reviews | 40 | 20 | 0 |
+| 7 planted mistakes, 35 reviews | 0 | 0 | 35 |
+
+The planted mistakes are golden pairs that are not affected, handed over as if the rule engine had matched them: another strength, another package, a lot one digit away. It objected to all of them and to no sound match, and gave the same verdict on every run. The 20 "unsure" reviews are four pairs saved with no lot, where only the box can tell, so "unsure" is the right reply.
+
+- **What it does not catch.** It agreed with G08 all five times, the one label the Matcher still gets wrong. The notice text it is given pools the lots of both bottles too.
+- **What was left out.** G16 is a Canadian medicine against a US recall. The Checker is not told the market, so it cannot see that mistake; the Matcher's first rule stops it.
+- **Decision.** Keep it. It costs about $0.007 a review and catches mistakes the rules might make on records nobody has seen yet.
+- **Limit.** The account allows 5 requests a minute for this model. Above that a review is retried, then recorded as `not_run`, and the alert carries on.
+
+Every verdict and the first reason for each pair are in [`evals/results/matcher-with-checker.json`](evals/results/matcher-with-checker.json).
 
 ### Real packs, from published pictures
 
@@ -718,7 +738,6 @@ Real packs from published pictures, as written up under [Evaluation](#real-packs
 
 ## Not built yet
 
-- The Checker's evaluation, five runs with and without it. The first live alert, on 12 December 2026, recorded the Checker as `not_run`: Bedrock answered `ResourceNotFoundException` because the account's access to the Anthropic model was not yet granted, and the pipeline carried on as designed. Access is now granted, and a test call through the Guardrail on 14 December answered.
 - Confirmed email delivery to a real inbox. The Notifier sends through Resend; the sending domain is not verified yet.
 - Git-connected deploys on Amplify Hosting, so each push to `main` publishes the site.
 - A cloud-backed pharmacy stock ledger with a pharmacist role, and a mock IMVS as a Lambda.
