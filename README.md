@@ -378,11 +378,19 @@ Picture credits: tray label from [Gland Pharma's recall announcement, posted by 
 
 ## What it costs to run
 
-| Item | Measured |
-| --- | --- |
-| Amazon Bedrock | $0.00 so far, read from the AWS Budgets alarm on 12 December 2026. Budgets updates a few times a day, so the first model calls may not show yet. |
-| Budget alarm | $5 a month on Bedrock, emailing at 50% and 90% of actual spend and at a 100% forecast (`make budget`). |
-| Everything else | Lambda, EventBridge, DynamoDB, AppSync, S3, Cognito and Amplify Hosting at this demo's traffic; the full month's bill will be read from Cost Explorer and added here. |
+December 2026, read from Cost Explorer on the 30th. The usage came to $0.94, and the account's AWS credits paid all of it. Read it with credits left out (record type "Usage"); with them in, every line shows as about zero.
+
+| Item | Usage in December | Note |
+| --- | --- | --- |
+| AWS KMS, the signing key | $0.56 | About $1 a month, used or not |
+| Claude Opus 4.6, the Checker | $0.15 | 28 calls, 18,350 input and 2,184 output tokens |
+| Amazon S3 | $0.15 | Mostly requests |
+| Amplify Hosting | $0.04 | Data sent to visitors |
+| Bedrock Guardrail and Amazon Nova | $0.02 | The live evaluation of 30 December may post later |
+| Cost Explorer | $0.02 | Reading these figures |
+| Lambda, EventBridge, DynamoDB, AppSync | Under $0.01 | |
+
+A budget alarm of $5 a month on Bedrock emails at 50% and 90% of actual spend and at a 100% forecast (`make budget`).
 
 Each model call has a token cap: 300 for the Checker and 450 for the Writer. The Watchers and the Matcher call no model, so a recall that matches nobody costs no model tokens at all.
 
@@ -395,7 +403,7 @@ Each model call has a token cap: 300 for the Checker and 450 for the Writer. The
 | The Amplify skill installed in the AWS Agent Toolkit and used to build the app | The toolkit's own `aws agent-toolkit list-installed-skills` lists `aws-amplify` (v3) as installed for Claude Code, the coding agent used to build RecallCheck. `python3 scripts/amplify-skill-proof.py used` reads the build's own session logs: 18 uses, from scaffolding to hosting to the review of "Ask the recalls". Screenshots: [step 09](#how-this-was-built). "Ask the recalls" was drafted first, then reworked following the skill: [what it read and changed](.github/readme/12-ask-the-recalls/amplify-skill.md). |
 | A public GitHub repository with a README | This repository, MIT licence |
 | A demo video under three minutes | https://youtu.be/zzgUs2IqAMY (2 min 55 s) |
-| A Builder Center article of at least 500 words | To come |
+| A Builder Center article of at least 500 words | [RecallCheck: Is My Medicine Recalled?](https://builder.aws.com/project/3NSkaHmuBoilnIOI5W4fYGOYgU3/recallcheck-is-my-medicine-recalled-scan-the-barcode-check-the-batch) |
 | One category tag | `#social-good` |
 
 ## Repository layout
