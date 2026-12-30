@@ -17,7 +17,7 @@ No account is needed for any of these.
 | [The home page](https://main.d3nvjgcuue3k65.amplifyapp.com/) | Scroll | The story of one real recall, and how six agents turn it into one alert |
 | [A real recall](https://main.d3nvjgcuue3k65.amplifyapp.com/recall/sample) | Press "Try the recalled pack", scan the pack's barcode with your camera, or upload a photo of it | "Your pack is named in this recall", then "Speak to your pharmacist". Change the lot and it says the lot is not listed. |
 | [A signed receipt](https://main.d3nvjgcuue3k65.amplifyapp.com/verify/ac30c6746cc7b4ed35901cd98bfc3548b258572a845371473a485c98754fe860) | Wait a second | "Genuine": the signature was checked in your browser against the public key at [`/.well-known/jwks.json`](https://main.d3nvjgcuue3k65.amplifyapp.com/.well-known/jwks.json) |
-| [Ask the recalls](https://main.d3nvjgcuue3k65.amplifyapp.com/ask) | Ask "Which capsules had metal contamination?", then "Is lot 1028135 recalled?" | An answer whose every sentence links to its notice. The second is answered by code, with no model. Ask "Should I stop taking it?" and it sends you to your pharmacist. |
+| [Ask the recalls](https://main.d3nvjgcuue3k65.amplifyapp.com/ask) | Ask "Which capsules had metal contamination?", then "Is lot PK25110035 recalled?" | An answer whose every sentence links to its notice. The second is answered by code, with no model. Ask "Should I stop taking it?" and it sends you to your pharmacist. |
 | [Pharmacy mode](https://main.d3nvjgcuue3k65.amplifyapp.com/pharmacy) | Choose Dispense, then "Scan this" on pack SYNTH0001 | "Do not dispense": the lot is recalled. Then switch to Ireland, choose Receive and scan EUSYN9999: "Alert: possible falsified medicine". |
 | [Your medicines](https://main.d3nvjgcuue3k65.amplifyapp.com/app) | Create an account (email, then an authenticator app if you want MFA) | Add a medicine by its US NDC, its Canadian DIN, or its EU name. A household can be in any of the three markets. |
 
@@ -150,6 +150,15 @@ Everything runs in **eu-north-1 (Stockholm)**, and Bedrock calls use EU cross-Re
 ## Ask the recalls (hybrid RAG)
 
 A reader can ask about the archived notices in plain words at `/ask`. This answers questions; it does not decide matches. Matching stays in code.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/10-live-site/23-ask-how-dark.jpg">
+  <img src=".github/readme/10-live-site/23-ask-how.jpg" alt="The Ask page on the live site: a question box with three example questions, and beside it a drawing of how an answer is found. The question is searched by words and by meaning, and leads to FDA notice D-0194-2027 with the words austenitic stainless steel highlighted.">
+</picture>
+
+| On a computer | On a phone |
+| --- | --- |
+| ![The live answer to "Which capsules had metal contamination?": propranolol capsules had metal contamination, and ibuprofen tablets had aluminum particulate contamination, each sentence linked to its FDA notice, with the notices found listed beside it](.github/readme/10-live-site/07-ask-answer-desktop.jpg) | ![The same live answer on a phone, with the line that sends the reader to their pharmacist](.github/readme/10-live-site/07-ask-answer-phone.jpg) |
 
 ```mermaid
 flowchart LR
@@ -620,7 +629,6 @@ Real packs from published pictures, as written up under [Evaluation](#real-packs
 - The MCP server on Amazon Bedrock AgentCore Gateway (`check_recalls`, `get_recall_notice`, `verify_alert`, `my_alerts`).
 - LangSmith tracing with identifiers masked.
 - Australia and Ireland, until their regulators offer data for reuse.
-- The Builder Center article.
 
 ## Branches and releases
 
