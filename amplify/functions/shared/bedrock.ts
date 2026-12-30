@@ -33,4 +33,5 @@ export const MODELS = {
   matcher: { modelId: 'eu.amazon.nova-pro-v1:0', maxTokens: 300 },
   checker: { modelId: 'eu.anthropic.claude-opus-4-6-v1', maxTokens: 300 },
   writer: { modelId: 'eu.amazon.nova-lite-v1:0', maxTokens: 450, temperature: 0.2 },
+  answerer: { modelId: 'eu.amazon.nova-lite-v1:0', maxTokens: 350, temperature: 0.1 },
 } satisfies Record<string, ModelSpec>

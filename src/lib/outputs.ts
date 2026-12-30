@@ -5,7 +5,7 @@ import { Amplify } from 'aws-amplify'
  * A glob keeps the app building without it (CI, a fresh clone): the public pages still work against
  * VITE_PUBLIC_API_URL, and the signed-in app says the backend is not configured.
  */
-type Outputs = { auth?: unknown; custom?: { publicApiUrl?: string } }
+type Outputs = { auth?: unknown; data?: unknown; custom?: { publicApiUrl?: string } }
 
 const found = Object.values(import.meta.glob<Outputs>('/amplify_outputs.json', { eager: true, import: 'default' }))[0]
 

@@ -26,7 +26,7 @@ No account is needed for any of these.
 | --- | --- |
 | Problem | Recalls are published as regulator records written for the trade: NDC or DIN codes, lot numbers, recall classes. A family looking after an older parent has no practical way to know that the bottle in the cupboard is one of them. Small pharmacies check by hand. |
 | What RecallCheck does | Watches three regulators' open data, matches each new recall against the codes and lots people have saved, has a second model check the match, signs a public receipt with a key held in AWS KMS, writes a short alert that code has checked word by word against the notice, and emails it. |
-| Shape | An AWS Amplify Gen 2 backend in TypeScript; ten Lambda functions (three Watchers, six more agents and a public API), the agents passing typed events on an Amazon EventBridge bus; notices archived in S3 by their SHA-256 hash; a Vue 3 web app on Amplify Hosting. |
+| Shape | An AWS Amplify Gen 2 backend in TypeScript; twelve Lambda functions (three Watchers, six more agents, a public API, and the Indexer and Ask functions behind [Ask the recalls](#ask-the-recalls-hybrid-rag)), the agents passing typed events on an Amazon EventBridge bus; notices archived in S3 by their SHA-256 hash; a Vue 3 web app on Amplify Hosting. |
 | AI | Amazon Bedrock, behind a Bedrock Guardrail, with a token cap on every call. The Checker uses Claude Opus 4.6 and the Writer uses Amazon Nova Lite. Matching is done in code, not by a model. |
 | Trust | Each alert has a public receipt signed with ECDSA P-256 in KMS. The receipt names the notice and the product, never the household. `/verify/{hash}` checks it in the browser with WebCrypto. |
 | Proof | 85 tests and 40 edge cases checked by ID, all passing; 7 browser journeys; a 20-pair golden set of real recalls; real packs from published pictures, one of them recalled, read on the live site. Every terminal picture below is a screenshot of a real terminal on the laptop RecallCheck was built on, with the command at the prompt; `make screenshots` takes them all again. |
@@ -145,6 +145,37 @@ Notices and receipts are public and are not stored in AppSync. Nobody can read a
 ### Where it runs
 
 Everything runs in **eu-north-1 (Stockholm)**, and Bedrock calls use EU cross-Region inference profiles, which stay inside EU Regions. The AWS account belongs to an AWS Organization whose service control policy allows that Region only. For a real launch, US and Canadian households' data would live in a US or Canadian Region. This demo stores only synthetic users, so all three markets' demo data sits in the EU, and the decision is recorded rather than hidden.
+
+## Ask the recalls (hybrid RAG)
+
+A reader can ask about the archived notices in plain words at `/ask`. This answers questions; it does not decide matches. Matching stays in code.
+
+```mermaid
+flowchart LR
+  N[RecallNotice.v1] --> I[Indexer: Titan Text Embeddings V2] --> S[(S3 index/)]
+  Q[Question] --> G{Advice or emergency?}
+  G -- yes --> F[Fixed wording, no model]
+  G -- no --> P[Bedrock Guardrail] --> R[BM25 and cosine, fused by rank]
+  S --> R
+  R --> M[Nova Lite, numbered notices only] --> C[Answer check] --> A[Cited answer]
+```
+
+- **Amplify Data.** The page calls the `askRecalls` query and the `rateAnswer` mutation. Visitors use an API key that reaches only those two; guest sign-in stays off.
+- **Hybrid search.** Keywords (BM25) catch codes and lot numbers; embeddings catch different wording. The two rankings are combined by reciprocal rank fusion. A notice found by meaning alone must pass a similarity floor.
+- **Answer check.** Code reads the draft one sentence at a time and removes any sentence with no valid citation, a figure or lot number its source does not hold, advice, or reassurance.
+- **Spending ceiling.** 30 questions a day for each caller and 500 in all, then keyword search only. If the counter cannot be read, no model is called.
+- **Privacy.** The question is not stored or logged. The caller is counted as a hash of address and date, deleted after two days. The Guardrail runs before the question is embedded or answered.
+
+## LLMOps
+
+| Practice | Where |
+| --- | --- |
+| Prompt version: a hash of the prompt, on every response and log line | `shared/rag/ask.ts` |
+| Offline evaluation in CI: keyword retrieval, safety routing, off-topic refusal, answer check | `evals/rag/run.ts` |
+| Live evaluation: keyword against meaning against hybrid, and every written answer | `npm run eval:rag:live` (not run yet) |
+| Metrics for each question: latency, tokens, sentences removed, reader feedback | `ask/request.ts`, CloudWatch Embedded Metric Format |
+| Dashboard and alarms for errors and slow answers | `amplify/backend.ts` |
+| Guardrail, rate limits, dead-letter queue for failed indexing | `amplify/backend.ts`, `ask/limit.ts` |
 
 ## Privacy in layers
 
@@ -315,7 +346,7 @@ Each model call has a token cap: 300 for the Checker and 450 for the Writer. The
 | --- | --- |
 | A web app with an AWS Amplify front end, on the free tier | The Vue app on Amplify Hosting and the Amplify Gen 2 backend in `amplify/`. Screenshot: [step 09](#how-this-was-built). |
 | Live at a public URL during judging | https://main.d3nvjgcuue3k65.amplifyapp.com |
-| The Amplify skill installed in the AWS Agent Toolkit and used to build the app | The toolkit's own `aws agent-toolkit list-installed-skills` lists `aws-amplify` (v3) as installed for Claude Code, the coding agent used to build RecallCheck. `python3 scripts/amplify-skill-proof.py used` reads the build's own session logs: 13 uses, from scaffolding to hosting. Screenshots: [step 09](#how-this-was-built). |
+| The Amplify skill installed in the AWS Agent Toolkit and used to build the app | The toolkit's own `aws agent-toolkit list-installed-skills` lists `aws-amplify` (v3) as installed for Claude Code, the coding agent used to build RecallCheck. `python3 scripts/amplify-skill-proof.py used` reads the build's own session logs: 13 uses, from scaffolding to hosting. Screenshots: [step 09](#how-this-was-built). "Ask the recalls" was drafted first, then reworked following the skill: [what it read and changed](.github/readme/12-ask-the-recalls/amplify-skill.md). |
 | A public GitHub repository with a README | This repository, MIT licence |
 | A demo video under three minutes | https://youtu.be/zzgUs2IqAMY (2 min 55 s) |
 | A Builder Center article of at least 500 words | To come |
