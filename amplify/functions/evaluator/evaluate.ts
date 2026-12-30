@@ -9,7 +9,7 @@ export type Decision =
   | 'nothing passes'
 
 /**
- * Two failures in a row, because a model's wording varies from run to run. `drill` treats the release in
+ * Two failures first, because a model's wording varies from run to run, and a third after the previous release passes. `drill` treats the release in
  * use as failing, to rehearse the rollback on the live system.
  */
 export async function evaluate(
@@ -28,6 +28,11 @@ export async function evaluate(
     const previous = await score(PREVIOUS)
     scores.push(previous)
     if (previous.passed) {
+      // An outage looks like bad answers. If it ended just before the previous release was scored, the current one now passes too.
+      if (!drill) {
+        scores.push(await score(CURRENT))
+        if (scores.at(-1)!.passed) return { decision: 'kept', inUse: CURRENT.id, scores }
+      }
       await withdraw(CURRENT.id)
       return { decision: 'rolled back', inUse: PREVIOUS.id, scores }
     }

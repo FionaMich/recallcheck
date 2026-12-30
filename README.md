@@ -30,7 +30,7 @@ No account is needed for any of these.
 | Shape | An AWS Amplify Gen 2 backend in TypeScript; twelve Lambda functions (three Watchers, six more agents, a public API, and the Indexer and Ask functions behind [Ask the recalls](#ask-the-recalls-hybrid-rag)), the agents passing typed events on an Amazon EventBridge bus; notices archived in S3 by their SHA-256 hash; a Vue 3 web app on Amplify Hosting. |
 | AI | Amazon Bedrock, behind a Bedrock Guardrail, with a token cap on every call. The Checker uses Claude Opus 4.6 and the Writer uses Amazon Nova Lite. Matching is done in code, not by a model. |
 | Trust | Each alert has a public receipt signed with ECDSA P-256 in KMS. The receipt names the notice and the product, never the household. `/verify/{hash}` checks it in the browser with WebCrypto. |
-| Proof | 124 tests and 65 edge cases checked by ID, all passing; 8 browser journeys; a 20-pair golden set of real recalls; real packs from published pictures, one of them recalled, read on the live site. Every terminal picture below is a screenshot of a real terminal on the laptop RecallCheck was built on, with the command at the prompt; `make screenshots` takes them all again. |
+| Proof | 126 tests and 66 edge cases checked by ID, all passing; 8 browser journeys; a 20-pair golden set of real recalls; real packs from published pictures, one of them recalled, read on the live site. Every terminal picture below is a screenshot of a real terminal on the laptop RecallCheck was built on, with the command at the prompt; `make screenshots` takes them all again. |
 
 ## The story: one real recall
 
@@ -222,12 +222,15 @@ flowchart LR
   E -- no --> A{Passes a second time?}
   A -- yes --> K
   A -- no --> P{Previous release passes?}
-  P -- yes --> R[Ask uses the previous release] --> M[Email]
+  P -- yes --> B{Current passes now?}
+  B -- yes --> K
+  B -- no --> R[Ask uses the previous release] --> M[Email]
   P -- no --> N[Change nothing] --> M
 ```
 
 - **Two failures, not one.** A model's wording varies, so one bad run never moves the live site (EC-OPS-001).
 - **It only goes back to something that passes.** If Bedrock is down, both releases fail, nothing is changed and a person gets the email (EC-OPS-003).
+- **An outage is not a bad prompt.** When the previous release passes, the current one is scored once more. If Bedrock has only just come back, the current one passes too and stays (EC-OPS-008).
 - **No deployment is needed.** The rollback is one record in DynamoDB. The Ask function reads it at most once a minute, and uses the current release if it has never been able to read it (EC-OPS-006).
 - **A new release clears it.** The record names the release that failed, so the next one deployed is used straight away (EC-OPS-005).
 
@@ -340,7 +343,7 @@ Anyone can then fetch the receipt and the public key and check the signature wit
 | Command | What it proves |
 | --- | --- |
 | `make test-all` | Lint, type checks, every test, the edge-case table and the evaluation, exactly as CI runs them on every pull request, after a guards job: forbidden files, no AI attribution in commit messages, gitleaks. `make help` lists every command. |
-| `npm run test:backend` | 124 tests in 12 files: NDC parsing, all three feeds, every matcher rule, every claim check, the Writer graph, receipt signatures verified with WebCrypto, the alert email and when it may be sent, GS1 barcodes, where the scan frame locks onto a code, the FMD rules, the pharmacy counter, and the search, answer check and limits behind "Ask the recalls". |
+| `npm run test:backend` | 126 tests in 12 files: NDC parsing, all three feeds, every matcher rule, every claim check, the Writer graph, receipt signatures verified with WebCrypto, the alert email and when it may be sent, GS1 barcodes, where the scan frame locks onto a code, the FMD rules, the pharmacy counter, and the search, answer check and limits behind "Ask the recalls". |
 | `make test-edge` | Every edge-case test by ID, as a table. Fails if any is red. |
 | `npm run test:e2e` | 8 browser journeys in Chromium: the home page, with and without reduced motion, the recall page by button and by barcode photo, the verify page's refusal, pharmacy mode in the US and the EU, and a cited answer on the Ask page. |
 | `npm run eval` | The golden set: 20 real recall and medicine pairs, answers written before any run, scored against `evals/thresholds.json`. Exits non-zero below a threshold. |

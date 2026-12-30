@@ -24,12 +24,26 @@ describe('the nightly evaluation', () => {
     expect(withdraw).not.toHaveBeenCalled()
   })
 
-  it('EC-OPS-002 two bad runs go back to the previous release, once it has passed', async () => {
+  it('EC-OPS-002 a release that keeps failing goes back to the previous one, once that has passed', async () => {
     const withdraw = vi.fn<(id: string) => Promise<void>>()
-    const r = await evaluate(CURRENT, scoring({ [CURRENT.id]: [false, false], [PREVIOUS.id]: [true] }), withdraw)
+    const r = await evaluate(CURRENT, scoring({ [CURRENT.id]: [false, false, false], [PREVIOUS.id]: [true] }), withdraw)
     expect(r).toMatchObject({ decision: 'rolled back', inUse: PREVIOUS.id })
     expect(withdraw).toHaveBeenCalledWith(CURRENT.id)
     expect(JSON.parse(evaluationLine(r, false, 0))).toMatchObject({ ReleaseRolledBack: 1, NoReleasePasses: 0 })
+  })
+
+  it('EC-OPS-008 an outage that ends during the evaluation does not roll back a healthy release', async () => {
+    const withdraw = vi.fn<(id: string) => Promise<void>>()
+    const r = await evaluate(CURRENT, scoring({ [CURRENT.id]: [false, false, true], [PREVIOUS.id]: [true] }), withdraw)
+    expect(r).toMatchObject({ decision: 'kept', inUse: CURRENT.id })
+    expect(withdraw).not.toHaveBeenCalled()
+  })
+
+  it('a drill rolls back a healthy release', async () => {
+    const withdraw = vi.fn<(id: string) => Promise<void>>()
+    const r = await evaluate(CURRENT, scoring({ [CURRENT.id]: [true], [PREVIOUS.id]: [true] }), withdraw, true)
+    expect(r.decision).toBe('rolled back')
+    expect(withdraw).toHaveBeenCalledWith(CURRENT.id)
   })
 
   it('EC-OPS-003 with Bedrock down nothing passes, so nothing is changed and a person is told', async () => {
