@@ -1,6 +1,6 @@
 # "Ask the recalls" and the AWS Amplify skill
 
-This is a written record, not a session log: the logs that `scripts/amplify-skill-proof.py` reads are on the build laptop, and this work was done in a Claude cloud session on 30 December 2026.
+This is a written record of work done in a Claude cloud session on 30 December 2026, which the build laptop has no log of. A second review with the skill followed on the laptop the same day; that one is in the session logs that `scripts/amplify-skill-proof.py used` reads (see the end of this page).
 
 - **Skill:** `aws-amplify`, version 3, from [aws/agent-toolkit-for-aws](https://github.com/aws/agent-toolkit-for-aws), `skills/core-skills/aws-amplify`, commit `64a93cc`.
 - **Installed:** copied from that repository to `~/.claude/skills/aws-amplify` (the AWS CLI was not available there, so not through `aws agent-toolkit`).
@@ -28,3 +28,7 @@ Both functions are in `defineBackend`, use a numeric `runtime`, join the `data` 
 - **No `a.generation()` or `a.conversation()`.** Generation takes only Claude models and returns one answer without our retrieval or sentence check; conversation needs a signed-in owner. This page is for visitors with no account.
 - **Environment variables** are read through `process.env`, which the skill allows, so the shared modules also run in tests.
 - **No AWS WAF** in front of the API, to stay on the free tier. The daily question limits cap what the model can cost.
+
+## Second review, on the build laptop
+
+The skill was loaded again on 30 December 2026 and four references were read against the code: `gen2-functions.md`, `gen2-functions-apis.md`, `gen2-data-schema.md` and `gen2-data-client.md`. The functions, custom operations, authorisation rules and client matched them. One thing changed: the `ask` function could read the whole notice bucket, and now reads only `index/*`, the part it uses (`amplify/backend.ts`).

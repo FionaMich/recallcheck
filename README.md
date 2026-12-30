@@ -29,7 +29,7 @@ No account is needed for any of these.
 | Shape | An AWS Amplify Gen 2 backend in TypeScript; twelve Lambda functions (three Watchers, six more agents, a public API, and the Indexer and Ask functions behind [Ask the recalls](#ask-the-recalls-hybrid-rag)), the agents passing typed events on an Amazon EventBridge bus; notices archived in S3 by their SHA-256 hash; a Vue 3 web app on Amplify Hosting. |
 | AI | Amazon Bedrock, behind a Bedrock Guardrail, with a token cap on every call. The Checker uses Claude Opus 4.6 and the Writer uses Amazon Nova Lite. Matching is done in code, not by a model. |
 | Trust | Each alert has a public receipt signed with ECDSA P-256 in KMS. The receipt names the notice and the product, never the household. `/verify/{hash}` checks it in the browser with WebCrypto. |
-| Proof | 85 tests and 40 edge cases checked by ID, all passing; 7 browser journeys; a 20-pair golden set of real recalls; real packs from published pictures, one of them recalled, read on the live site. Every terminal picture below is a screenshot of a real terminal on the laptop RecallCheck was built on, with the command at the prompt; `make screenshots` takes them all again. |
+| Proof | 108 tests and 54 edge cases checked by ID, all passing; 8 browser journeys; a 20-pair golden set of real recalls; real packs from published pictures, one of them recalled, read on the live site. Every terminal picture below is a screenshot of a real terminal on the laptop RecallCheck was built on, with the command at the prompt; `make screenshots` takes them all again. |
 
 ## The story: one real recall
 
@@ -221,15 +221,15 @@ Anyone can then fetch the receipt and the public key and check the signature wit
 | Command | What it proves |
 | --- | --- |
 | `make test-all` | Lint, type checks, every test, the edge-case table and the evaluation, exactly as CI runs them on every pull request, after a guards job: forbidden files, no AI attribution in commit messages, gitleaks. `make help` lists every command. |
-| `npm run test:backend` | 85 tests in 10 files: NDC parsing, all three feeds, every matcher rule, every claim check, the Writer graph, receipt signatures verified with WebCrypto, the alert email and when it may be sent, GS1 barcodes, where the scan frame locks onto a code, the FMD rules and the pharmacy counter. |
+| `npm run test:backend` | 108 tests in 11 files: NDC parsing, all three feeds, every matcher rule, every claim check, the Writer graph, receipt signatures verified with WebCrypto, the alert email and when it may be sent, GS1 barcodes, where the scan frame locks onto a code, the FMD rules, the pharmacy counter, and the search, answer check and limits behind "Ask the recalls". |
 | `make test-edge` | Every edge-case test by ID, as a table. Fails if any is red. |
-| `npm run test:e2e` | 7 browser journeys in Chromium: the home page, with and without reduced motion, the recall page by button and by barcode photo, the verify page's refusal, and pharmacy mode in the US and the EU. |
+| `npm run test:e2e` | 8 browser journeys in Chromium: the home page, with and without reduced motion, the recall page by button and by barcode photo, the verify page's refusal, pharmacy mode in the US and the EU, and a cited answer on the Ask page. |
 | `npm run eval` | The golden set: 20 real recall and medicine pairs, answers written before any run, scored against `evals/thresholds.json`. Exits non-zero below a threshold. |
 | `npx tsx scripts/pipeline-demo.ts notice\|match\|write\|sign` | The real pipeline code run offline against recall D-0194-2027 and seven synthetic saved medicines, one stage at a time. No AWS account and no model needed. |
 
 ### Edge cases with a test
 
-All 37 pass (`make test-edge`).
+All 54 pass: 53 in `make test-edge`, and EC-ASK-015 in the browser journeys.
 
 | ID | Case | Handling |
 | --- | --- | --- |
@@ -272,6 +272,21 @@ All 37 pass (`make test-edge`).
 | EC-PHARM-005 | A recalled batch arrives | It can be received and destroyed, never dispensed |
 | EC-SCAN-001 | A non-US product barcode that starts with 3, the digit US drug barcodes start with | Never taken for a US NDC |
 | EC-SCAN-002 | A US unit-dose tray that carries a GS1 DataBar, not a UPC or a DataMatrix | Read, and matched to the tray NDC a recall names |
+| EC-ASK-001 | A notice that shares no word with the question but means the same | Found by meaning, when it is close enough |
+| EC-ASK-002 | An answer holds a lot number its source does not | The sentence is removed |
+| EC-ASK-003 | A sentence cites no source | Removed |
+| EC-ASK-004 | A sentence cites a source number that was never given | Removed |
+| EC-ASK-005 | A sentence reassures ("your medicine is safe") | Removed |
+| EC-ASK-006 | A sentence advises stopping a medicine | Removed |
+| EC-ASK-007 | A question asks for advice | Fixed wording, no model called |
+| EC-ASK-008 | The Guardrail blocks the question | Neither embedded nor answered |
+| EC-ASK-009 | The model is down | The matching notices are still shown |
+| EC-ASK-010 | A caller is over the daily allowance | Keyword search only |
+| EC-ASK-011 | A question is asked | The log line never holds it |
+| EC-ASK-012 | A caller is counted | As a hash, never an address |
+| EC-ASK-013 | The allowance cannot be checked | No model is called |
+| EC-ASK-014 | A caller writes a false address into the header | Not the address that is counted |
+| EC-ASK-015 | An answer reaches the page | Every citation links to its notice, tested in a browser |
 
 ## Error handling
 
@@ -346,7 +361,7 @@ Each model call has a token cap: 300 for the Checker and 450 for the Writer. The
 | --- | --- |
 | A web app with an AWS Amplify front end, on the free tier | The Vue app on Amplify Hosting and the Amplify Gen 2 backend in `amplify/`. Screenshot: [step 09](#how-this-was-built). |
 | Live at a public URL during judging | https://main.d3nvjgcuue3k65.amplifyapp.com |
-| The Amplify skill installed in the AWS Agent Toolkit and used to build the app | The toolkit's own `aws agent-toolkit list-installed-skills` lists `aws-amplify` (v3) as installed for Claude Code, the coding agent used to build RecallCheck. `python3 scripts/amplify-skill-proof.py used` reads the build's own session logs: 13 uses, from scaffolding to hosting. Screenshots: [step 09](#how-this-was-built). "Ask the recalls" was drafted first, then reworked following the skill: [what it read and changed](.github/readme/12-ask-the-recalls/amplify-skill.md). |
+| The Amplify skill installed in the AWS Agent Toolkit and used to build the app | The toolkit's own `aws agent-toolkit list-installed-skills` lists `aws-amplify` (v3) as installed for Claude Code, the coding agent used to build RecallCheck. `python3 scripts/amplify-skill-proof.py used` reads the build's own session logs: 18 uses, from scaffolding to hosting to the review of "Ask the recalls". Screenshots: [step 09](#how-this-was-built). "Ask the recalls" was drafted first, then reworked following the skill: [what it read and changed](.github/readme/12-ask-the-recalls/amplify-skill.md). |
 | A public GitHub repository with a README | This repository, MIT licence |
 | A demo video under three minutes | https://youtu.be/zzgUs2IqAMY (2 min 55 s) |
 | A Builder Center article of at least 500 words | To come |
@@ -501,7 +516,7 @@ RecallCheck was built with Claude Code as the coding agent, which the AWS Agent 
 
 ![On the build laptop, the Agent Toolkit's own commands: list-installed-skills shows aws-amplify installed for Claude Code, get-skill-metadata shows version v3 in the aws-core category, and the installed copy's metadata file also says v3](.github/readme/09-amplify-skill/01-installed.jpg)
 
-![Thirteen uses of the skill from the session logs: loaded at 05:48 UTC on 12 December 2026, then the Gen 2 references for scaffolding, auth, custom CDK, the data schema, functions and relationships, and the hosting reference on 12 and 14 December](.github/readme/09-amplify-skill/02-used.jpg)
+![Eighteen uses of the skill from the session logs: loaded at 05:48 UTC on 12 December 2026, then the Gen 2 references for scaffolding, auth, custom CDK, the data schema, functions and relationships, the hosting reference on 12 and 14 December, and on 30 December the skill again with the data client, data schema, custom query and function references](.github/readme/09-amplify-skill/02-used.jpg)
 
 The site is published to Amplify Hosting by `make site`, which builds the app, zips it and starts a deployment. The hosting reference recommends connecting the GitHub repository so each push deploys; that needs the repository owner to authorise Amplify on GitHub, and is listed under [Not built yet](#not-built-yet).
 
