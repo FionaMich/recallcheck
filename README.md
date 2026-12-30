@@ -17,6 +17,7 @@ No account is needed for any of these.
 | [The home page](https://main.d3nvjgcuue3k65.amplifyapp.com/) | Scroll | The story of one real recall, and how six agents turn it into one alert |
 | [A real recall](https://main.d3nvjgcuue3k65.amplifyapp.com/recall/sample) | Press "Try the recalled pack", scan the pack's barcode with your camera, or upload a photo of it | "Your pack is named in this recall", then "Speak to your pharmacist". Change the lot and it says the lot is not listed. |
 | [A signed receipt](https://main.d3nvjgcuue3k65.amplifyapp.com/verify/ac30c6746cc7b4ed35901cd98bfc3548b258572a845371473a485c98754fe860) | Wait a second | "Genuine": the signature was checked in your browser against the public key at [`/.well-known/jwks.json`](https://main.d3nvjgcuue3k65.amplifyapp.com/.well-known/jwks.json) |
+| [Ask the recalls](https://main.d3nvjgcuue3k65.amplifyapp.com/ask) | Ask "Which capsules had metal contamination?", then "Is lot 1028135 recalled?" | An answer whose every sentence links to its notice. The second is answered by code, with no model. Ask "Should I stop taking it?" and it sends you to your pharmacist. |
 | [Pharmacy mode](https://main.d3nvjgcuue3k65.amplifyapp.com/pharmacy) | Choose Dispense, then "Scan this" on pack SYNTH0001 | "Do not dispense": the lot is recalled. Then switch to Ireland, choose Receive and scan EUSYN9999: "Alert: possible falsified medicine". |
 | [Your medicines](https://main.d3nvjgcuue3k65.amplifyapp.com/app) | Create an account (email, then an authenticator app if you want MFA) | Add a medicine by its US NDC, its Canadian DIN, or its EU name. A household can be in any of the three markets. |
 
@@ -29,7 +30,7 @@ No account is needed for any of these.
 | Shape | An AWS Amplify Gen 2 backend in TypeScript; twelve Lambda functions (three Watchers, six more agents, a public API, and the Indexer and Ask functions behind [Ask the recalls](#ask-the-recalls-hybrid-rag)), the agents passing typed events on an Amazon EventBridge bus; notices archived in S3 by their SHA-256 hash; a Vue 3 web app on Amplify Hosting. |
 | AI | Amazon Bedrock, behind a Bedrock Guardrail, with a token cap on every call. The Checker uses Claude Opus 4.6 and the Writer uses Amazon Nova Lite. Matching is done in code, not by a model. |
 | Trust | Each alert has a public receipt signed with ECDSA P-256 in KMS. The receipt names the notice and the product, never the household. `/verify/{hash}` checks it in the browser with WebCrypto. |
-| Proof | 108 tests and 54 edge cases checked by ID, all passing; 8 browser journeys; a 20-pair golden set of real recalls; real packs from published pictures, one of them recalled, read on the live site. Every terminal picture below is a screenshot of a real terminal on the laptop RecallCheck was built on, with the command at the prompt; `make screenshots` takes them all again. |
+| Proof | 113 tests and 58 edge cases checked by ID, all passing; 8 browser journeys; a 20-pair golden set of real recalls; real packs from published pictures, one of them recalled, read on the live site. Every terminal picture below is a screenshot of a real terminal on the laptop RecallCheck was built on, with the command at the prompt; `make screenshots` takes them all again. |
 
 ## The story: one real recall
 
@@ -155,14 +156,17 @@ flowchart LR
   N[RecallNotice.v1] --> I[Indexer: Titan Text Embeddings V2] --> S[(S3 index/)]
   Q[Question] --> G{Advice or emergency?}
   G -- yes --> F[Fixed wording, no model]
-  G -- no --> P[Bedrock Guardrail] --> R[BM25 and cosine, fused by rank]
+  G -- no --> L{A lot or code in a notice?}
+  L -- yes --> K[Answered by code, no model]
+  L -- no --> P[Bedrock Guardrail] --> R[BM25 and cosine, fused by rank]
   S --> R
   R --> M[Nova Lite, numbered notices only] --> C[Answer check] --> A[Cited answer]
 ```
 
 - **Amplify Data.** The page calls the `askRecalls` query and the `rateAnswer` mutation. Visitors use an API key that reaches only those two; guest sign-in stays off.
 - **Hybrid search.** Keywords (BM25) catch codes and lot numbers; embeddings catch different wording. The two rankings are combined by reciprocal rank fusion. A notice found by meaning alone must pass a similarity floor.
-- **Answer check.** Code reads the draft one sentence at a time and removes any sentence with no valid citation, a figure or lot number its source does not hold, advice, or reassurance.
+- **Lots and codes are answered by code.** If the question holds a lot number or product code that an archived notice lists, code writes the answer from that notice and no model is called.
+- **Answer check.** Code reads the draft one sentence at a time and removes any sentence with no valid citation, a figure or lot number its source does not hold, the same strength given twice, an EU safety letter called a recall, advice, or reassurance.
 - **Spending ceiling.** 30 questions a day for each caller and 500 in all, then keyword search only. If the counter cannot be read, no model is called.
 - **Privacy.** The question is not stored or logged. The caller is counted as a hash of address and date, deleted after two days. The Guardrail runs before the question is embedded or answered.
 
@@ -172,10 +176,24 @@ flowchart LR
 | --- | --- |
 | Prompt version: a hash of the prompt, on every response and log line | `shared/rag/ask.ts` |
 | Offline evaluation in CI: keyword retrieval, safety routing, off-topic refusal, answer check | `evals/rag/run.ts` |
-| Live evaluation: keyword against meaning against hybrid, and every written answer | `npm run eval:rag:live` (not run yet) |
+| Live evaluation: keyword against meaning against hybrid, and every written answer | `npm run eval:rag:live`, [results below](#what-the-live-evaluation-found) |
 | Metrics for each question: latency, tokens, sentences removed, reader feedback | `ask/request.ts`, CloudWatch Embedded Metric Format |
 | Dashboard and alarms for errors and slow answers | `amplify/backend.ts` |
 | Guardrail, rate limits, dead-letter queue for failed indexing | `amplify/backend.ts`, `ask/limit.ts` |
+
+### What the live evaluation found
+
+Run on 30 December 2026 against Amazon Bedrock: ten questions with a known right notice, over the eleven regulator records kept in this repository. The test set is small, so read these as a check, not a benchmark.
+
+| Search | Right notice in the first three | Mean reciprocal rank |
+| --- | --- | --- |
+| By words | 10 of 10 | 0.90 |
+| By meaning | 9 of 10 | 0.87 |
+| Both, as used | 10 of 10 | 0.93 |
+
+The first run passed every threshold, and reading its ten answers still found faults: one gave the wrong strength ("100 mg tablets in bottles labelled 100 mg", where the notice says 50 mg), one named the wrong medicine, one called an EU safety letter a recall, one lot question lost its answer to the check, and the Guardrail refused another. Each fix went into code with a test, or into the prompt: lots and product codes are now answered by code, and the answer check has two more rules.
+
+On the second run nine of ten were answered, and all nine agree with their notices. The tenth is the strength mix-up: the model still gets it wrong, so the check removes the sentence and the reader sees the official notice instead. The median answer took 3.4 seconds. Every answer is in [`evals/results/rag-live.json`](evals/results/rag-live.json).
 
 ## Privacy in layers
 
@@ -221,7 +239,7 @@ Anyone can then fetch the receipt and the public key and check the signature wit
 | Command | What it proves |
 | --- | --- |
 | `make test-all` | Lint, type checks, every test, the edge-case table and the evaluation, exactly as CI runs them on every pull request, after a guards job: forbidden files, no AI attribution in commit messages, gitleaks. `make help` lists every command. |
-| `npm run test:backend` | 108 tests in 11 files: NDC parsing, all three feeds, every matcher rule, every claim check, the Writer graph, receipt signatures verified with WebCrypto, the alert email and when it may be sent, GS1 barcodes, where the scan frame locks onto a code, the FMD rules, the pharmacy counter, and the search, answer check and limits behind "Ask the recalls". |
+| `npm run test:backend` | 113 tests in 11 files: NDC parsing, all three feeds, every matcher rule, every claim check, the Writer graph, receipt signatures verified with WebCrypto, the alert email and when it may be sent, GS1 barcodes, where the scan frame locks onto a code, the FMD rules, the pharmacy counter, and the search, answer check and limits behind "Ask the recalls". |
 | `make test-edge` | Every edge-case test by ID, as a table. Fails if any is red. |
 | `npm run test:e2e` | 8 browser journeys in Chromium: the home page, with and without reduced motion, the recall page by button and by barcode photo, the verify page's refusal, pharmacy mode in the US and the EU, and a cited answer on the Ask page. |
 | `npm run eval` | The golden set: 20 real recall and medicine pairs, answers written before any run, scored against `evals/thresholds.json`. Exits non-zero below a threshold. |
@@ -229,7 +247,7 @@ Anyone can then fetch the receipt and the public key and check the signature wit
 
 ### Edge cases with a test
 
-All 54 pass: 53 in `make test-edge`, and EC-ASK-015 in the browser journeys.
+All 58 pass: 57 in `make test-edge`, and EC-ASK-015 in the browser journeys.
 
 | ID | Case | Handling |
 | --- | --- | --- |
@@ -287,6 +305,10 @@ All 54 pass: 53 in `make test-edge`, and EC-ASK-015 in the browser journeys.
 | EC-ASK-013 | The allowance cannot be checked | No model is called |
 | EC-ASK-014 | A caller writes a false address into the header | Not the address that is counted |
 | EC-ASK-015 | An answer reaches the page | Every citation links to its notice, tested in a browser |
+| EC-ASK-016 | A question holds a lot a notice lists | Answered by code from the notice; no model called |
+| EC-ASK-017 | A question holds a product code but no lot | Answered by code, which says to check the lot |
+| EC-ASK-018 | A mix-up of two strengths is told with one strength twice | The sentence is removed |
+| EC-ASK-019 | An EU safety letter is called a recall | The sentence is removed |
 
 ## Error handling
 

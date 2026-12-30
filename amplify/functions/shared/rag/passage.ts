@@ -1,7 +1,7 @@
 import { modelSafeDescription, type Market, type RecallNotice } from '../notice'
 
 /** Change this when the passage's wording changes: the Indexer then embeds every notice again. */
-export const PASSAGE_VERSION = 1
+export const PASSAGE_VERSION = 2
 
 const CLASS_MEANING: Record<string, string> = {
   'Class I': 'The most serious kind: using the product could cause serious harm.',
@@ -40,7 +40,8 @@ export function toPassage(n: RecallNotice): Passage {
     n.firm ? `Recalling firm: ${n.firm}` : '',
     n.products.length ? `Product codes: ${n.products.map((p) => `${p.system} ${p.code}`).join(', ')}` : '',
     n.lots.length ? `Lot numbers: ${n.lots.join(', ')}` : 'Lot numbers: none listed in the notice',
-    `Recall started: ${longDate(n.recallDate)}. Published: ${longDate(n.reportDate)}.`,
+    // The EMA's letters are quality-defect letters, not recalls: calling the date a recall taught the model to say so.
+    `${n.source === 'EMA' ? 'Letter sent' : 'Recall started'}: ${longDate(n.recallDate)}. Published: ${longDate(n.reportDate)}.`,
   ]
   return {
     noticeHash: n.sourceHash,

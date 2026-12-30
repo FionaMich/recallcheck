@@ -23,7 +23,7 @@ export const handler = async (event: ResolverEvent): Promise<string | boolean> =
   const allowed = await withinAllowance(address)
   const result = await ask(question, await loadIndex(), allowed ? bedrockModels : null, {
     market,
-    similarityFloor: Number(process.env.SIMILARITY_FLOOR ?? '0.3'),
+    similarityFloor: Number(process.env.SIMILARITY_FLOOR ?? '0.17'),
   })
   console.log(metricsLine(result))
   return JSON.stringify(result)

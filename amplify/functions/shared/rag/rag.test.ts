@@ -70,6 +70,18 @@ describe('the answer check', () => {
   ])('%s', (_name, draft) => {
     expect(checkAnswer(draft, sources)).toEqual({ sentences: [], dropped: 1 })
   })
+
+  it('EC-ASK-018 a mix-up told with one strength twice is removed, and with both is kept', () => {
+    const dasatinib = [byId('D-0193-2027').text]
+    expect(checkAnswer('Tablets of 100 mg were found in bottles labelled 100 mg. [1]', dasatinib).sentences).toEqual([])
+    expect(checkAnswer('Tablets of 50 mg were found in bottles of 100 mg tablets. [1]', dasatinib).sentences).toHaveLength(1)
+  })
+
+  it('EC-ASK-019 an EU safety letter is never called a recall', () => {
+    const letter = [passages.find((p) => p.source === 'EMA')!.text]
+    expect(checkAnswer('Caelyx is recalled due to a quality defect. [1]', letter).sentences).toEqual([])
+    expect(checkAnswer('A letter reports a quality defect in Caelyx. [1]', letter).sentences).toHaveLength(1)
+  })
 })
 
 describe('one question, start to finish', () => {
@@ -88,6 +100,29 @@ describe('one question, start to finish', () => {
     expect(r.outcome).toBe('advice')
     expect(models.screen).not.toHaveBeenCalled()
     expect(models.answer).not.toHaveBeenCalled()
+  })
+
+  it('EC-ASK-016 a published lot is answered by code, and no model sees the question', async () => {
+    const models = fake()
+    const r = await ask('Is lot 1028135 named in a notice?', indexed, models)
+    expect(r.outcome).toBe('answered')
+    expect(r.sources.map((s) => s.sourceId)).toEqual(['D-0042-2027'])
+    expect(r.sentences[0]!.text).toMatch(/^Lot 1028135 is named in the notice for /)
+    expect(r.sentences[1]!.text).toBe('Reason given: Presence of Foreign Tablets/Capsules.')
+    expect(models.screen).not.toHaveBeenCalled()
+    expect(models.answer).not.toHaveBeenCalled()
+  })
+
+  it('EC-ASK-017 a product code alone sends the reader to check the lot', async () => {
+    const r = await ask('Is 51991-817-01 recalled?', indexed, fake())
+    expect(r.sources[0]!.sourceId).toBe('D-0194-2027')
+    expect(r.sentences.at(-1)!.text).toContain('Check the lot number')
+  })
+
+  it('a lot that no notice lists still goes to the search', async () => {
+    const models = fake()
+    await ask('Is lot 9999999 of propranolol named?', indexed, models)
+    expect(models.screen).toHaveBeenCalled()
   })
 
   it('EC-ASK-008 a question the Guardrail blocks is neither embedded nor answered', async () => {

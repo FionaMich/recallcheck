@@ -20,6 +20,12 @@ export interface CheckedAnswer {
 const figures = (s: string) => s.replace(/(\d),(?=\d{3}\b)/g, '$1').match(/\d+/g) ?? []
 const codes = (s: string) => (s.match(/\b(?=[A-Z0-9-]*\d)(?=[A-Z0-9-]*[A-Z])[A-Z0-9-]{5,}\b/g) ?? []).map((c) => c.toUpperCase())
 
+/** "100 mg found in bottles of 100 mg": a mix-up whose two strengths were copied as one. */
+const repeatsStrength = (s: string) => {
+  const strengths = (s.match(/\d[\d.,]*\s?(?:mg|mcg|g|ml|%)(?![a-z])/gi) ?? []).map((x) => x.replace(/\s/g, '').toLowerCase())
+  return new Set(strengths).size < strengths.length
+}
+
 /**
  * The model drafts, code decides, one sentence at a time. A sentence stays only if it cites a source it
  * was given, its figures and lot numbers appear in that source, and it gives no advice or reassurance.
@@ -45,6 +51,8 @@ export function checkAnswer(draft: string, sources: string[]): CheckedAnswer {
     if ([...STOP_PATTERNS, ...UNSAFE].some((p) => p.test(text))) continue
     if (/\{[A-Z_]+\}/.test(text)) continue // the Guardrail masked a word: the sentence would not read
     if (figures(text).some((f) => !known.has(f))) continue
+    if (repeatsStrength(text)) continue
+    if (/\brecall/i.test(text) && !lower.includes('recall')) continue // an EMA letter is not a recall
     if (codes(text).some((c) => !upper.includes(c))) continue
     if ([...text.matchAll(CERTAIN)].some((m) => !lower.includes(m[0].toLowerCase()))) continue
     sentences.push({ text, cites })

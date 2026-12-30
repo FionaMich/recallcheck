@@ -84,7 +84,7 @@ export interface SearchOptions {
  * ranking. A null query vector (embedder down, or over the daily allowance) leaves keywords only.
  */
 export function search(passages: IndexedPassage[], query: string, queryVector: number[] | null, options: SearchOptions = {}): Hit[] {
-  const { limit = 4, similarityFloor = 0.3, mode = 'hybrid' } = options
+  const { limit = 4, similarityFloor = 0.17, mode = 'hybrid' } = options
   const keywords = mode === 'vector' ? [] : keywordRanking(passages, query).slice(0, CANDIDATES)
   const similarities = passages.map((p) => (queryVector && p.vector ? cosine(queryVector, p.vector) : null))
   const meanings =

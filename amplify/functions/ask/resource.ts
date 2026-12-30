@@ -10,5 +10,5 @@ export const ask = defineFunction({
   memoryMB: 1024,
   runtime: 22,
   logging: { retention: '1 month' },
-  environment: { DAILY_LIMIT: '500', CALLER_DAILY_LIMIT: '30', SIMILARITY_FLOOR: '0.3' },
+  environment: { DAILY_LIMIT: '500', CALLER_DAILY_LIMIT: '30', SIMILARITY_FLOOR: '0.17' },
 })

@@ -70,8 +70,8 @@ if (!process.argv.includes('--live')) {
     const vector = (await embed(f.question)).vector
     for (const mode of ['keyword', 'vector', 'hybrid'] as const) ranks[mode].push(position(passages, f.question, f.expect, vector, mode))
     similarity.onTopic.push(round(search(passages, f.question, vector, { mode: 'vector', limit: 1, similarityFloor: 0 })[0]!.similarity!))
-    const r = await ask(f.question, passages, bedrockModels, { similarityFloor: Number(process.env.SIMILARITY_FLOOR ?? '0.3') })
-    answers.push({ question: f.question, outcome: r.outcome, answer: r.sentences.map((s) => s.text).join(' '), dropped: r.meta.sentencesDropped, ms: r.meta.ms, inputTokens: r.meta.inputTokens, outputTokens: r.meta.outputTokens })
+    const r = await ask(f.question, passages, bedrockModels, { similarityFloor: Number(process.env.SIMILARITY_FLOOR ?? '0.17') })
+    answers.push({ question: f.question, outcome: r.outcome, answer: r.sentences.map((s) => s.text).join(' '), notices: [...new Set(r.sentences.flatMap((s) => s.cites))].map((n) => r.sources[n - 1]!.sourceId), expected: f.expect, dropped: r.meta.sentencesDropped, ms: r.meta.ms, inputTokens: r.meta.inputTokens, outputTokens: r.meta.outputTokens })
   }
   for (const q of golden.offTopic) {
     similarity.offTopic.push(round(search(passages, q, (await embed(q)).vector, { mode: 'vector', limit: 1, similarityFloor: 0 })[0]!.similarity!))

@@ -79,7 +79,7 @@ test('EC-ASK-015 the Ask page shows a cited answer, its notices and the pharmaci
   await page.route('**/graphql', (route) => route.fulfill({ json: { data: { askRecalls: JSON.stringify(answer) } } }))
   await page.goto('/ask')
   await page.getByLabel('Your question').fill('Which capsules had metal contamination?')
-  await page.getByRole('button', { name: 'Ask', exact: true }).click()
+  await page.getByRole('button', { name: '→ Ask', exact: true }).click()
   await expect(page.getByText('Lot PK25110035 is named.')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Source 1' })).toHaveAttribute('href', `/recall/${noticeHash}`)
   await expect(page.getByText('Speak to your pharmacist.', { exact: true })).toBeVisible()
