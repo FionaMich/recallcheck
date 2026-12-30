@@ -5,7 +5,7 @@ PROFILE ?= recallcheck
 # The public site on Amplify Hosting; the Notifier's email links point here.
 export RECALLCHECK_SITE_URL ?= https://main.d3nvjgcuue3k65.amplifyapp.com
 
-.PHONY: help install lint typecheck test test-edge eval test-e2e screenshots deploy site budget email-key destroy test-all \
+.PHONY: help install lint typecheck test test-edge eval test-e2e screenshots deploy site budget alarm-email email-key destroy test-all \
         up seed test-contract chaos load interview test-mcp cluster-up chain chain-bench
 
 help: ## List the commands
@@ -46,6 +46,9 @@ site: ## Build the web app and publish it to Amplify Hosting (the backend must b
 
 budget: ## Create or update the $$5 a month Bedrock budget alarm (Budgets is global, not in CloudFormation here)
 	PROFILE=$(PROFILE) scripts/budget.sh
+
+alarm-email: ## Email the Ask and Indexer alarms to BUDGET_ALERT_EMAIL or your git address (after deploy; confirm from the email)
+	PROFILE=$(PROFILE) scripts/alarm-email.sh
 
 email-key: ## Store the Resend API key in SSM for the Notifier (you paste it; it is never echoed or written to disk)
 	@read -rsp 'Resend API key: ' KEY && echo && \

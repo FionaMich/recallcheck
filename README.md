@@ -187,7 +187,7 @@ flowchart LR
 | Offline evaluation in CI: keyword retrieval, safety routing, off-topic refusal, answer check | `evals/rag/run.ts` |
 | Live evaluation: keyword against meaning against hybrid, and every written answer | `npm run eval:rag:live`, [results below](#what-the-live-evaluation-found) |
 | Metrics for each question: latency, tokens, sentences removed, reader feedback | `ask/request.ts`, CloudWatch Embedded Metric Format |
-| Dashboard and alarms for errors and slow answers | `amplify/backend.ts` |
+| Dashboard, and alarms for errors and slow answers that send an email when they start and when they clear | `amplify/backend.ts`, `make alarm-email` |
 | Guardrail, rate limits, dead-letter queue for failed indexing | `amplify/backend.ts`, `ask/limit.ts` |
 
 ### What the live evaluation found

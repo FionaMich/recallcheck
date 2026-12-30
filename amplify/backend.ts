@@ -2,6 +2,7 @@ import { defineBackend } from '@aws-amplify/backend'
 import { Duration, RemovalPolicy, Stack, Tags } from 'aws-cdk-lib'
 import * as bedrock from 'aws-cdk-lib/aws-bedrock'
 import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch'
+import { SnsAction } from 'aws-cdk-lib/aws-cloudwatch-actions'
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb'
 import * as events from 'aws-cdk-lib/aws-events'
 import * as targets from 'aws-cdk-lib/aws-events-targets'
@@ -9,6 +10,7 @@ import * as iam from 'aws-cdk-lib/aws-iam'
 import * as kms from 'aws-cdk-lib/aws-kms'
 import * as lambda from 'aws-cdk-lib/aws-lambda'
 import * as s3 from 'aws-cdk-lib/aws-s3'
+import * as sns from 'aws-cdk-lib/aws-sns'
 import * as sqs from 'aws-cdk-lib/aws-sqs'
 import { auth } from './auth/resource'
 import { data } from './data/resource'
@@ -281,19 +283,22 @@ new cloudwatch.Dashboard(pipeline, 'AskDashboard', {
     ],
   ],
 })
-// The alarms show their state in the console; add an SNS action when there is someone to page.
+// `make alarm-email` subscribes an address, so none is written in the repository.
+const alarmTopic = new sns.Topic(pipeline, 'AlarmTopic', { topicName: 'recallcheck-alarms' })
 for (const [id, metric, threshold] of [
   ['AskErrors', fn.ask.metricErrors({ period: Duration.minutes(5) }), 1],
   ['IndexerErrors', fn.indexer.metricErrors({ period: Duration.minutes(5) }), 1],
   ['AskSlow', askMetric('AskLatency', 'p95'), 10_000],
 ] as const) {
-  new cloudwatch.Alarm(pipeline, id, {
+  const alarm = new cloudwatch.Alarm(pipeline, id, {
     metric,
     threshold,
     evaluationPeriods: 1,
     comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
     treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
   })
+  alarm.addAlarmAction(new SnsAction(alarmTopic))
+  alarm.addOkAction(new SnsAction(alarmTopic))
 }
 
 const publicUrl = fn.publicApi.addFunctionUrl({
