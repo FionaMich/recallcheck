@@ -14,10 +14,10 @@ export const PHARMACIST_LINE = 'speak to your pharmacist'
 export const MAX_ALERT_CHARS = 900
 
 /** Telling someone to stop a medicine is clinical advice; the alert only ever sends them to a person. */
-const STOP_PATTERNS = [/\bstop\s+(taking|using)\b/i, /\bdiscontinue\b/i, /\bdo\s+not\s+take\b/i, /\bdon'?t\s+take\b/i, /\bthrow\s+(it\s+)?away\b/i]
+export const STOP_PATTERNS = [/\bstop\s+(taking|using)\b/i, /\bdiscontinue\b/i, /\bdo\s+not\s+take\b/i, /\bdon'?t\s+take\b/i, /\bthrow\s+(it\s+)?away\b/i]
 
 /** Words that state a harm as certain. Allowed only when the notice itself is that certain. */
-const CERTAIN = /\b(must|definitely|certainly|will\s+(?:cause|harm|hurt|damage|make\s+you)|is\s+contaminated|are\s+contaminated|is\s+dangerous|are\s+dangerous)\b/gi
+export const CERTAIN = /\b(must|definitely|certainly|will\s+(?:cause|harm|hurt|damage|make\s+you)|is\s+contaminated|are\s+contaminated|is\s+dangerous|are\s+dangerous)\b/gi
 
 const PLACEHOLDER = /\{\{|\}\}|\[[A-Z][A-Z _]{2,}\]|<[a-z_]+>|\bTODO\b|\bXXX\b|lorem ipsum/i
 

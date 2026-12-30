@@ -1,4 +1,5 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend'
+import { ask } from '../functions/ask/resource'
 import { signer } from '../functions/signer/resource'
 import { notifier } from '../functions/notifier/resource'
 import { writer } from '../functions/writer/resource'
@@ -83,6 +84,21 @@ const schema = a
       })
       // The caregiver can read the consent and withdraw it by deleting it; the owner can revoke it.
       .authorization((allow) => [allow.owner(), allow.ownerDefinedIn('caregiver').to(['read', 'delete'])]),
+
+    // "Ask the recalls". Public regulator notices only, so visitors need no account; the API key reaches
+    // these two operations and no model or data table above.
+    askRecalls: a
+      .query()
+      .arguments({ question: a.string().required(), market: a.string() })
+      .returns(a.json())
+      .handler(a.handler.function(ask))
+      .authorization((allow) => [allow.publicApiKey()]),
+    rateAnswer: a
+      .mutation()
+      .arguments({ id: a.string().required(), helpful: a.boolean().required() })
+      .returns(a.boolean())
+      .handler(a.handler.function(ask))
+      .authorization((allow) => [allow.publicApiKey()]),
   })
   .authorization((allow) => [allow.resource(signer), allow.resource(writer), allow.resource(notifier).to(['query'])])
 
@@ -90,5 +106,6 @@ export type Schema = ClientSchema<typeof schema>
 
 export const data = defineData({
   schema,
-  authorizationModes: { defaultAuthorizationMode: 'userPool' },
+  // The key covers judging and is renewed by any deploy.
+  authorizationModes: { defaultAuthorizationMode: 'userPool', apiKeyAuthorizationMode: { expiresInDays: 365 } },
 })

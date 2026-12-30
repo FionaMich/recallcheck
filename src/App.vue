@@ -46,6 +46,7 @@ watch(
       <nav aria-label="Main">
         <RouterLink :to="{ path: '/', hash: '#how' }" class="nav">How it works</RouterLink>
         <RouterLink to="/recall/sample" class="nav">A recall</RouterLink>
+        <RouterLink to="/ask" class="nav">Ask</RouterLink>
         <RouterLink to="/pharmacy" class="nav">Pharmacy</RouterLink>
         <RouterLink to="/verify" class="nav">Verify</RouterLink>
         <a href="https://github.com/FionaMich/recallcheck" class="nav">Source</a>
@@ -70,6 +71,7 @@ watch(
       </p>
       <ul class="links mono">
         <li><RouterLink to="/recall/sample">A recall, explained</RouterLink></li>
+        <li><RouterLink to="/ask">Ask the recalls</RouterLink></li>
         <li><RouterLink to="/pharmacy">Pharmacy mode</RouterLink></li>
         <li><RouterLink to="/verify">Verify a receipt</RouterLink></li>
         <li><a href="https://github.com/FionaMich/recallcheck">Source, MIT licence</a></li>

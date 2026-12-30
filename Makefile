@@ -63,3 +63,8 @@ up seed test-contract chaos load interview test-mcp: ## Not built yet (see the R
 
 cluster-up chain chain-bench: ## Not part of RecallCheck (no cluster, no ledger)
 	@echo "make $@: not part of RecallCheck, which runs on serverless AWS and stores no ledger."
+
+index: ## Index every archived notice for "Ask the recalls" (after deploy)
+	aws lambda invoke --profile recallcheck --region eu-north-1 --cli-binary-format raw-in-base64-out --cli-read-timeout 310 \
+	  --function-name "$$(aws lambda list-functions --profile recallcheck --region eu-north-1 --query "Functions[?contains(FunctionName,'indexer')].FunctionName | [0]" --output text)" \
+	  --payload '{"backfill":true}' /dev/stdout

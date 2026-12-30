@@ -10,6 +10,12 @@ mkdirSync(dir, { recursive: true })
 const scan = (page, serial) => page.locator('li', { hasText: serial }).getByRole('button', { name: 'Scan this' }).click()
 const status = (page, text) => page.getByRole('status').filter({ hasText: text }).waitFor()
 
+const askMetal = async (page) => {
+  await page.getByLabel('Your question').fill('Which capsules had metal contamination?')
+  await page.getByRole('button', { name: '→ Ask', exact: true }).click()
+  await page.getByRole('link', { name: 'Source 1' }).first().waitFor({ timeout: 45_000 })
+}
+
 const shots = [
   ['01-home', '/', async () => {}],
   ['02-recall-notice', '/recall/sample', async () => {}],
@@ -34,6 +40,7 @@ const shots = [
     await status(page, 'possible falsified medicine')
   }],
   ['06-sign-in', '/app', async (page) => { await page.waitForTimeout(1500) }],
+  ['07-ask-answer', '/ask', askMetal],
 ]
 
 const devices = [
@@ -54,6 +61,7 @@ for (const [device, options] of devices) {
     // The header is sticky, so scrollIntoView would hide the top of the target under it.
     const toTop = (loc) => loc.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 96))
     if (name.includes('pharmacy') && device === 'desktop') await toTop(page.locator('.counter .tag').first())
+    else if (name === '07-ask-answer') { if (device === 'phone') await toTop(page.locator('.answer')) }
     else if (!['01-home', '02-recall-notice', '06-sign-in'].includes(name) && await verdict.count()) {
       await (device === 'phone' ? toTop(verdict) : verdict.scrollIntoViewIfNeeded())
     }
@@ -69,6 +77,7 @@ const figures = [
   ['20-alert-phone', '/recall/sample', '#timeline'],
   ['21-pack-label', '/pharmacy', '.hero'],
   ['22-receipt-seal', '/verify', '.verify .top'],
+  ['23-ask-how', '/ask', '.hero'],
 ]
 for (const scheme of ['light', 'dark']) {
   const context = await browser.newContext({ ...devices[0][1], colorScheme: scheme, reducedMotion: 'reduce' })

@@ -22,6 +22,9 @@ SHAPED = {
     "gen2-functions": "amplify/functions/*/resource.ts (the agent Lambdas)",
     "gen2-cdk-geo-pubsub": "amplify/backend.ts (EventBridge bus, KMS key, Guardrail)",
     "gen2-hosting": "scripts/publish-site.sh, the Amplify Hosting app",
+    "gen2-functions-apis": "amplify/data/resource.ts (askRecalls, rateAnswer)",
+    "gen2-data-client": "src/lib/ask-client.ts",
+    "gen2-ai": "why 'Ask the recalls' is a custom query, not an AI route",
 }
 
 

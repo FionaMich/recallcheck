@@ -1,6 +1,7 @@
 import { defineBackend } from '@aws-amplify/backend'
 import { Duration, RemovalPolicy, Stack, Tags } from 'aws-cdk-lib'
 import * as bedrock from 'aws-cdk-lib/aws-bedrock'
+import * as cloudwatch from 'aws-cdk-lib/aws-cloudwatch'
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb'
 import * as events from 'aws-cdk-lib/aws-events'
 import * as targets from 'aws-cdk-lib/aws-events-targets'
@@ -11,7 +12,9 @@ import * as s3 from 'aws-cdk-lib/aws-s3'
 import * as sqs from 'aws-cdk-lib/aws-sqs'
 import { auth } from './auth/resource'
 import { data } from './data/resource'
+import { ask } from './functions/ask/resource'
 import { checker } from './functions/checker/resource'
+import { indexer } from './functions/indexer/resource'
 import { matcher } from './functions/matcher/resource'
 import { notifier } from './functions/notifier/resource'
 import { publicApi } from './functions/public-api/resource'
@@ -20,7 +23,7 @@ import { signer } from './functions/signer/resource'
 import { watcherCa, watcherEu, watcherUs } from './functions/watcher/resource'
 import { writer } from './functions/writer/resource'
 
-const backend = defineBackend({ auth, data, watcherUs, watcherCa, watcherEu, matcher, checker, signer, writer, notifier, recall, publicApi })
+const backend = defineBackend({ auth, data, watcherUs, watcherCa, watcherEu, matcher, checker, signer, writer, notifier, recall, publicApi, indexer, ask })
 
 Tags.of(backend.stack).add('project', 'recallcheck')
 
@@ -51,6 +54,8 @@ const fn = {
   notifier: backend.notifier.resources.lambda,
   recall: backend.recall.resources.lambda,
   publicApi: backend.publicApi.resources.lambda,
+  indexer: backend.indexer.resources.lambda,
+  ask: backend.ask.resources.lambda,
 }
 const pipeline = Stack.of(fn.matcher)
 
@@ -93,6 +98,12 @@ const route = (detailType: string, target: lambda.IFunction) =>
     targets: [new targets.LambdaFunction(target, { retryAttempts: 4, maxEventAge: Duration.hours(6), deadLetterQueue: deadLetters })],
   })
 route('RecallNotice.v1', fn.matcher)
+// The same notice is indexed for search; a second rule, so one consumer's failure never holds up the other.
+new events.Rule(pipeline, 'RouteRecallNoticeToIndexer', {
+  eventBus: bus,
+  eventPattern: { source: ['recallcheck.pipeline'], detailType: ['RecallNotice.v1'] },
+  targets: [new targets.LambdaFunction(fn.indexer, { retryAttempts: 4, maxEventAge: Duration.hours(6), deadLetterQueue: deadLetters })],
+})
 route('MatchHypothesis.v1', fn.checker)
 route('CheckedMatch.v1', fn.signer)
 route('AlertSigned.v1', fn.writer)
@@ -195,7 +206,7 @@ fn.notifier.addToRolePolicy(
 
 const region = Stack.of(pipeline).region
 const account = Stack.of(pipeline).account
-setEnv(['watcherUs', 'matcher', 'checker', 'writer'], {
+setEnv(['watcherUs', 'matcher', 'checker', 'writer', 'indexer', 'ask'], {
   GUARDRAIL_ID: guardrail.attrGuardrailId,
   GUARDRAIL_VERSION: guardrailVersion.attrVersion,
   BEDROCK_REGION: region,
@@ -217,6 +228,74 @@ for (const f of [fn.watcherUs, fn.matcher, fn.checker, fn.writer]) {
   f.addToRolePolicy(new iam.PolicyStatement({ actions: ['bedrock:ApplyGuardrail'], resources: [guardrail.attrGuardrailArn] }))
 }
 
+// ---------------------------------------------------------------- Ask the recalls (hybrid RAG)
+noticeBucket.grantPut(fn.indexer, 'index/*')
+noticeBucket.grantRead(fn.indexer)
+noticeBucket.grantRead(fn.ask, 'index/*')
+for (const f of [fn.indexer, fn.ask]) {
+  f.addToRolePolicy(
+    new iam.PolicyStatement({
+      actions: ['bedrock:InvokeModel'],
+      resources: [`arn:aws:bedrock:${region}::foundation-model/amazon.titan-embed-text-v2:0`],
+    }),
+  )
+}
+// Only the Ask function answers questions: Nova Lite through the EU profile, and the Guardrail.
+fn.ask.addToRolePolicy(
+  new iam.PolicyStatement({
+    actions: ['bedrock:InvokeModel'],
+    resources: [
+      `arn:aws:bedrock:${region}:${account}:inference-profile/eu.amazon.nova-lite-v1:0`,
+      ...['eu-north-1', 'eu-west-1', 'eu-west-3', 'eu-central-1', 'eu-south-1', 'eu-south-2'].map(
+        (r) => `arn:aws:bedrock:${r}::foundation-model/amazon.nova-lite-v1:0`,
+      ),
+    ],
+  }),
+)
+fn.ask.addToRolePolicy(new iam.PolicyStatement({ actions: ['bedrock:ApplyGuardrail'], resources: [guardrail.attrGuardrailArn] }))
+
+/** Daily question counters, the ceiling on what public questions can spend. */
+const askLimits = new dynamodb.Table(pipeline, 'AskLimits', {
+  partitionKey: { name: 'pk', type: dynamodb.AttributeType.STRING },
+  billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
+  timeToLiveAttribute: 'ttl',
+  removalPolicy: RemovalPolicy.DESTROY,
+})
+askLimits.grant(fn.ask, 'dynamodb:UpdateItem')
+setEnv(['ask'], { LIMITS_TABLE: askLimits.tableName })
+
+/** What the Ask function writes to its log as Embedded Metric Format, drawn and watched. */
+const askMetric = (metricName: string, statistic = 'Sum') =>
+  new cloudwatch.Metric({ namespace: 'RecallCheck', metricName, statistic, period: Duration.minutes(5), label: `${metricName} ${statistic}` })
+new cloudwatch.Dashboard(pipeline, 'AskDashboard', {
+  widgets: [
+    [
+      new cloudwatch.GraphWidget({ title: 'Questions', left: [askMetric('AskLatency', 'SampleCount')], width: 8 }),
+      new cloudwatch.GraphWidget({ title: 'Latency (ms)', left: [askMetric('AskLatency', 'p50'), askMetric('AskLatency', 'p95')], width: 8 }),
+      new cloudwatch.GraphWidget({ title: 'Tokens', left: [askMetric('InputTokens'), askMetric('OutputTokens')], width: 8 }),
+    ],
+    [
+      new cloudwatch.GraphWidget({ title: 'Sentences removed by the answer check', left: [askMetric('SentencesDropped')], width: 8 }),
+      new cloudwatch.GraphWidget({ title: 'Reader feedback', left: [askMetric('FeedbackUp'), askMetric('FeedbackDown')], width: 8 }),
+      new cloudwatch.GraphWidget({ title: 'Function errors', left: [fn.ask.metricErrors(), fn.indexer.metricErrors()], width: 8 }),
+    ],
+  ],
+})
+// The alarms show their state in the console; add an SNS action when there is someone to page.
+for (const [id, metric, threshold] of [
+  ['AskErrors', fn.ask.metricErrors({ period: Duration.minutes(5) }), 1],
+  ['IndexerErrors', fn.indexer.metricErrors({ period: Duration.minutes(5) }), 1],
+  ['AskSlow', askMetric('AskLatency', 'p95'), 10_000],
+] as const) {
+  new cloudwatch.Alarm(pipeline, id, {
+    metric,
+    threshold,
+    evaluationPeriods: 1,
+    comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+    treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+  })
+}
+
 const publicUrl = fn.publicApi.addFunctionUrl({
   authType: lambda.FunctionUrlAuthType.NONE,
   cors: { allowedOrigins: ['*'], allowedMethods: [lambda.HttpMethod.GET], maxAge: Duration.hours(1) },
@@ -225,6 +304,8 @@ const publicUrl = fn.publicApi.addFunctionUrl({
 backend.addOutput({
   custom: {
     publicApiUrl: publicUrl.url,
+    guardrailId: guardrail.attrGuardrailId,
+    guardrailVersion: guardrailVersion.attrVersion,
     signingKeyId: signingKey.keyId,
     markets: ['US', 'CA', 'EU'],
   },

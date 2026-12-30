@@ -17,6 +17,7 @@ No account is needed for any of these.
 | [The home page](https://main.d3nvjgcuue3k65.amplifyapp.com/) | Scroll | The story of one real recall, and how six agents turn it into one alert |
 | [A real recall](https://main.d3nvjgcuue3k65.amplifyapp.com/recall/sample) | Press "Try the recalled pack", scan the pack's barcode with your camera, or upload a photo of it | "Your pack is named in this recall", then "Speak to your pharmacist". Change the lot and it says the lot is not listed. |
 | [A signed receipt](https://main.d3nvjgcuue3k65.amplifyapp.com/verify/ac30c6746cc7b4ed35901cd98bfc3548b258572a845371473a485c98754fe860) | Wait a second | "Genuine": the signature was checked in your browser against the public key at [`/.well-known/jwks.json`](https://main.d3nvjgcuue3k65.amplifyapp.com/.well-known/jwks.json) |
+| [Ask the recalls](https://main.d3nvjgcuue3k65.amplifyapp.com/ask) | Ask "Which capsules had metal contamination?", then "Is lot PK25110035 recalled?" | An answer whose every sentence links to its notice. The second is answered by code, with no model. Ask "Should I stop taking it?" and it sends you to your pharmacist. |
 | [Pharmacy mode](https://main.d3nvjgcuue3k65.amplifyapp.com/pharmacy) | Choose Dispense, then "Scan this" on pack SYNTH0001 | "Do not dispense": the lot is recalled. Then switch to Ireland, choose Receive and scan EUSYN9999: "Alert: possible falsified medicine". |
 | [Your medicines](https://main.d3nvjgcuue3k65.amplifyapp.com/app) | Create an account (email, then an authenticator app if you want MFA) | Add a medicine by its US NDC, its Canadian DIN, or its EU name. A household can be in any of the three markets. |
 
@@ -26,10 +27,10 @@ No account is needed for any of these.
 | --- | --- |
 | Problem | Recalls are published as regulator records written for the trade: NDC or DIN codes, lot numbers, recall classes. A family looking after an older parent has no practical way to know that the bottle in the cupboard is one of them. Small pharmacies check by hand. |
 | What RecallCheck does | Watches three regulators' open data, matches each new recall against the codes and lots people have saved, has a second model check the match, signs a public receipt with a key held in AWS KMS, writes a short alert that code has checked word by word against the notice, and emails it. |
-| Shape | An AWS Amplify Gen 2 backend in TypeScript; ten Lambda functions (three Watchers, six more agents and a public API), the agents passing typed events on an Amazon EventBridge bus; notices archived in S3 by their SHA-256 hash; a Vue 3 web app on Amplify Hosting. |
+| Shape | An AWS Amplify Gen 2 backend in TypeScript; twelve Lambda functions (three Watchers, six more agents, a public API, and the Indexer and Ask functions behind [Ask the recalls](#ask-the-recalls-hybrid-rag)), the agents passing typed events on an Amazon EventBridge bus; notices archived in S3 by their SHA-256 hash; a Vue 3 web app on Amplify Hosting. |
 | AI | Amazon Bedrock, behind a Bedrock Guardrail, with a token cap on every call. The Checker uses Claude Opus 4.6 and the Writer uses Amazon Nova Lite. Matching is done in code, not by a model. |
 | Trust | Each alert has a public receipt signed with ECDSA P-256 in KMS. The receipt names the notice and the product, never the household. `/verify/{hash}` checks it in the browser with WebCrypto. |
-| Proof | 85 tests and 40 edge cases checked by ID, all passing; 7 browser journeys; a 20-pair golden set of real recalls; real packs from published pictures, one of them recalled, read on the live site. Every terminal picture below is a screenshot of a real terminal on the laptop RecallCheck was built on, with the command at the prompt; `make screenshots` takes them all again. |
+| Proof | 113 tests and 58 edge cases checked by ID, all passing; 8 browser journeys; a 20-pair golden set of real recalls; real packs from published pictures, one of them recalled, read on the live site. Every terminal picture below is a screenshot of a real terminal on the laptop RecallCheck was built on, with the command at the prompt; `make screenshots` takes them all again. |
 
 ## The story: one real recall
 
@@ -146,6 +147,63 @@ Notices and receipts are public and are not stored in AppSync. Nobody can read a
 
 Everything runs in **eu-north-1 (Stockholm)**, and Bedrock calls use EU cross-Region inference profiles, which stay inside EU Regions. The AWS account belongs to an AWS Organization whose service control policy allows that Region only. For a real launch, US and Canadian households' data would live in a US or Canadian Region. This demo stores only synthetic users, so all three markets' demo data sits in the EU, and the decision is recorded rather than hidden.
 
+## Ask the recalls (hybrid RAG)
+
+A reader can ask about the archived notices in plain words at `/ask`. This answers questions; it does not decide matches. Matching stays in code.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/10-live-site/23-ask-how-dark.jpg">
+  <img src=".github/readme/10-live-site/23-ask-how.jpg" alt="The Ask page on the live site: a question box with three example questions, and beside it a drawing of how an answer is found. The question is searched by words and by meaning, and leads to FDA notice D-0194-2027 with the words austenitic stainless steel highlighted.">
+</picture>
+
+| On a computer | On a phone |
+| --- | --- |
+| ![The live answer to "Which capsules had metal contamination?": propranolol capsules had metal contamination, and ibuprofen tablets had aluminum particulate contamination, each sentence linked to its FDA notice, with the notices found listed beside it](.github/readme/10-live-site/07-ask-answer-desktop.jpg) | ![The same live answer on a phone, with the line that sends the reader to their pharmacist](.github/readme/10-live-site/07-ask-answer-phone.jpg) |
+
+```mermaid
+flowchart LR
+  N[RecallNotice.v1] --> I[Indexer: Titan Text Embeddings V2] --> S[(S3 index/)]
+  Q[Question] --> G{Advice or emergency?}
+  G -- yes --> F[Fixed wording, no model]
+  G -- no --> L{A lot or code in a notice?}
+  L -- yes --> K[Answered by code, no model]
+  L -- no --> P[Bedrock Guardrail] --> R[BM25 and cosine, fused by rank]
+  S --> R
+  R --> M[Nova Lite, numbered notices only] --> C[Answer check] --> A[Cited answer]
+```
+
+- **Amplify Data.** The page calls the `askRecalls` query and the `rateAnswer` mutation. Visitors use an API key that reaches only those two; guest sign-in stays off.
+- **Hybrid search.** Keywords (BM25) catch codes and lot numbers; embeddings catch different wording. The two rankings are combined by reciprocal rank fusion. A notice found by meaning alone must pass a similarity floor.
+- **Lots and codes are answered by code.** If the question holds a lot number or product code that an archived notice lists, code writes the answer from that notice and no model is called.
+- **Answer check.** Code reads the draft one sentence at a time and removes any sentence with no valid citation, a figure or lot number its source does not hold, the same strength given twice, an EU safety letter called a recall, advice, or reassurance.
+- **Spending ceiling.** 30 questions a day for each caller and 500 in all, then keyword search only. If the counter cannot be read, no model is called.
+- **Privacy.** The question is not stored or logged. The caller is counted as a hash of address and date, deleted after two days. The Guardrail runs before the question is embedded or answered.
+
+## LLMOps
+
+| Practice | Where |
+| --- | --- |
+| Prompt version: a hash of the prompt, on every response and log line | `shared/rag/ask.ts` |
+| Offline evaluation in CI: keyword retrieval, safety routing, off-topic refusal, answer check | `evals/rag/run.ts` |
+| Live evaluation: keyword against meaning against hybrid, and every written answer | `npm run eval:rag:live`, [results below](#what-the-live-evaluation-found) |
+| Metrics for each question: latency, tokens, sentences removed, reader feedback | `ask/request.ts`, CloudWatch Embedded Metric Format |
+| Dashboard and alarms for errors and slow answers | `amplify/backend.ts` |
+| Guardrail, rate limits, dead-letter queue for failed indexing | `amplify/backend.ts`, `ask/limit.ts` |
+
+### What the live evaluation found
+
+Run on 30 December 2026 against Amazon Bedrock: ten questions with a known right notice, over the eleven regulator records kept in this repository. The test set is small, so read these as a check, not a benchmark.
+
+| Search | Right notice in the first three | Mean reciprocal rank |
+| --- | --- | --- |
+| By words | 10 of 10 | 0.90 |
+| By meaning | 9 of 10 | 0.87 |
+| Both, as used | 10 of 10 | 0.93 |
+
+The first run passed every threshold, and reading its ten answers still found faults: one gave the wrong strength ("100 mg tablets in bottles labelled 100 mg", where the notice says 50 mg), one named the wrong medicine, one called an EU safety letter a recall, one lot question lost its answer to the check, and the Guardrail refused another. Each fix went into code with a test, or into the prompt: lots and product codes are now answered by code, and the answer check has two more rules.
+
+On the second run nine of ten were answered, and all nine agree with their notices. The tenth is the strength mix-up: the model still gets it wrong, so the check removes the sentence and the reader sees the official notice instead. The median answer took 3.4 seconds. Every answer is in [`evals/results/rag-live.json`](evals/results/rag-live.json).
+
 ## Privacy in layers
 
 ```mermaid
@@ -190,15 +248,15 @@ Anyone can then fetch the receipt and the public key and check the signature wit
 | Command | What it proves |
 | --- | --- |
 | `make test-all` | Lint, type checks, every test, the edge-case table and the evaluation, exactly as CI runs them on every pull request, after a guards job: forbidden files, no AI attribution in commit messages, gitleaks. `make help` lists every command. |
-| `npm run test:backend` | 85 tests in 10 files: NDC parsing, all three feeds, every matcher rule, every claim check, the Writer graph, receipt signatures verified with WebCrypto, the alert email and when it may be sent, GS1 barcodes, where the scan frame locks onto a code, the FMD rules and the pharmacy counter. |
+| `npm run test:backend` | 113 tests in 11 files: NDC parsing, all three feeds, every matcher rule, every claim check, the Writer graph, receipt signatures verified with WebCrypto, the alert email and when it may be sent, GS1 barcodes, where the scan frame locks onto a code, the FMD rules, the pharmacy counter, and the search, answer check and limits behind "Ask the recalls". |
 | `make test-edge` | Every edge-case test by ID, as a table. Fails if any is red. |
-| `npm run test:e2e` | 7 browser journeys in Chromium: the home page, with and without reduced motion, the recall page by button and by barcode photo, the verify page's refusal, and pharmacy mode in the US and the EU. |
+| `npm run test:e2e` | 8 browser journeys in Chromium: the home page, with and without reduced motion, the recall page by button and by barcode photo, the verify page's refusal, pharmacy mode in the US and the EU, and a cited answer on the Ask page. |
 | `npm run eval` | The golden set: 20 real recall and medicine pairs, answers written before any run, scored against `evals/thresholds.json`. Exits non-zero below a threshold. |
 | `npx tsx scripts/pipeline-demo.ts notice\|match\|write\|sign` | The real pipeline code run offline against recall D-0194-2027 and seven synthetic saved medicines, one stage at a time. No AWS account and no model needed. |
 
 ### Edge cases with a test
 
-All 37 pass (`make test-edge`).
+All 58 pass: 57 in `make test-edge`, and EC-ASK-015 in the browser journeys.
 
 | ID | Case | Handling |
 | --- | --- | --- |
@@ -241,6 +299,25 @@ All 37 pass (`make test-edge`).
 | EC-PHARM-005 | A recalled batch arrives | It can be received and destroyed, never dispensed |
 | EC-SCAN-001 | A non-US product barcode that starts with 3, the digit US drug barcodes start with | Never taken for a US NDC |
 | EC-SCAN-002 | A US unit-dose tray that carries a GS1 DataBar, not a UPC or a DataMatrix | Read, and matched to the tray NDC a recall names |
+| EC-ASK-001 | A notice that shares no word with the question but means the same | Found by meaning, when it is close enough |
+| EC-ASK-002 | An answer holds a lot number its source does not | The sentence is removed |
+| EC-ASK-003 | A sentence cites no source | Removed |
+| EC-ASK-004 | A sentence cites a source number that was never given | Removed |
+| EC-ASK-005 | A sentence reassures ("your medicine is safe") | Removed |
+| EC-ASK-006 | A sentence advises stopping a medicine | Removed |
+| EC-ASK-007 | A question asks for advice | Fixed wording, no model called |
+| EC-ASK-008 | The Guardrail blocks the question | Neither embedded nor answered |
+| EC-ASK-009 | The model is down | The matching notices are still shown |
+| EC-ASK-010 | A caller is over the daily allowance | Keyword search only |
+| EC-ASK-011 | A question is asked | The log line never holds it |
+| EC-ASK-012 | A caller is counted | As a hash, never an address |
+| EC-ASK-013 | The allowance cannot be checked | No model is called |
+| EC-ASK-014 | A caller writes a false address into the header | Not the address that is counted |
+| EC-ASK-015 | An answer reaches the page | Every citation links to its notice, tested in a browser |
+| EC-ASK-016 | A question holds a lot a notice lists | Answered by code from the notice; no model called |
+| EC-ASK-017 | A question holds a product code but no lot | Answered by code, which says to check the lot |
+| EC-ASK-018 | A mix-up of two strengths is told with one strength twice | The sentence is removed |
+| EC-ASK-019 | An EU safety letter is called a recall | The sentence is removed |
 
 ## Error handling
 
@@ -301,11 +378,19 @@ Picture credits: tray label from [Gland Pharma's recall announcement, posted by 
 
 ## What it costs to run
 
-| Item | Measured |
-| --- | --- |
-| Amazon Bedrock | $0.00 so far, read from the AWS Budgets alarm on 12 December 2026. Budgets updates a few times a day, so the first model calls may not show yet. |
-| Budget alarm | $5 a month on Bedrock, emailing at 50% and 90% of actual spend and at a 100% forecast (`make budget`). |
-| Everything else | Lambda, EventBridge, DynamoDB, AppSync, S3, Cognito and Amplify Hosting at this demo's traffic; the full month's bill will be read from Cost Explorer and added here. |
+December 2026, read from Cost Explorer on the 30th. The usage came to $0.94, and the account's AWS credits paid all of it. Read it with credits left out (record type "Usage"); with them in, every line shows as about zero.
+
+| Item | Usage in December | Note |
+| --- | --- | --- |
+| AWS KMS, the signing key | $0.56 | About $1 a month, used or not |
+| Claude Opus 4.6, the Checker | $0.15 | 28 calls, 18,350 input and 2,184 output tokens |
+| Amazon S3 | $0.15 | Mostly requests |
+| Amplify Hosting | $0.04 | Data sent to visitors |
+| Bedrock Guardrail and Amazon Nova | $0.02 | The live evaluation of 30 December may post later |
+| Cost Explorer | $0.02 | Reading these figures |
+| Lambda, EventBridge, DynamoDB, AppSync | Under $0.01 | |
+
+A budget alarm of $5 a month on Bedrock emails at 50% and 90% of actual spend and at a 100% forecast (`make budget`).
 
 Each model call has a token cap: 300 for the Checker and 450 for the Writer. The Watchers and the Matcher call no model, so a recall that matches nobody costs no model tokens at all.
 
@@ -315,10 +400,10 @@ Each model call has a token cap: 300 for the Checker and 450 for the Writer. The
 | --- | --- |
 | A web app with an AWS Amplify front end, on the free tier | The Vue app on Amplify Hosting and the Amplify Gen 2 backend in `amplify/`. Screenshot: [step 09](#how-this-was-built). |
 | Live at a public URL during judging | https://main.d3nvjgcuue3k65.amplifyapp.com |
-| The Amplify skill installed in the AWS Agent Toolkit and used to build the app | The toolkit's own `aws agent-toolkit list-installed-skills` lists `aws-amplify` (v3) as installed for Claude Code, the coding agent used to build RecallCheck. `python3 scripts/amplify-skill-proof.py used` reads the build's own session logs: 13 uses, from scaffolding to hosting. Screenshots: [step 09](#how-this-was-built). |
+| The Amplify skill installed in the AWS Agent Toolkit and used to build the app | The toolkit's own `aws agent-toolkit list-installed-skills` lists `aws-amplify` (v3) as installed for Claude Code, the coding agent used to build RecallCheck. `python3 scripts/amplify-skill-proof.py used` reads the build's own session logs: 18 uses, from scaffolding to hosting to the review of "Ask the recalls". Screenshots: [step 09](#how-this-was-built). "Ask the recalls" was drafted first, then reworked following the skill: [what it read and changed](.github/readme/12-ask-the-recalls/amplify-skill.md). |
 | A public GitHub repository with a README | This repository, MIT licence |
 | A demo video under three minutes | https://youtu.be/zzgUs2IqAMY (2 min 55 s) |
-| A Builder Center article of at least 500 words | To come |
+| A Builder Center article of at least 500 words | [RecallCheck: Is My Medicine Recalled?](https://builder.aws.com/project/3NSkaHmuBoilnIOI5W4fYGOYgU3/recallcheck-is-my-medicine-recalled-scan-the-barcode-check-the-batch) |
 | One category tag | `#social-good` |
 
 ## Repository layout
@@ -470,7 +555,7 @@ RecallCheck was built with Claude Code as the coding agent, which the AWS Agent 
 
 ![On the build laptop, the Agent Toolkit's own commands: list-installed-skills shows aws-amplify installed for Claude Code, get-skill-metadata shows version v3 in the aws-core category, and the installed copy's metadata file also says v3](.github/readme/09-amplify-skill/01-installed.jpg)
 
-![Thirteen uses of the skill from the session logs: loaded at 05:48 UTC on 12 December 2026, then the Gen 2 references for scaffolding, auth, custom CDK, the data schema, functions and relationships, and the hosting reference on 12 and 14 December](.github/readme/09-amplify-skill/02-used.jpg)
+![Eighteen uses of the skill from the session logs: loaded at 05:48 UTC on 12 December 2026, then the Gen 2 references for scaffolding, auth, custom CDK, the data schema, functions and relationships, the hosting reference on 12 and 14 December, and on 30 December the skill again with the data client, data schema, custom query and function references](.github/readme/09-amplify-skill/02-used.jpg)
 
 The site is published to Amplify Hosting by `make site`, which builds the app, zips it and starts a deployment. The hosting reference recommends connecting the GitHub repository so each push deploys; that needs the repository owner to authorise Amplify on GitHub, and is listed under [Not built yet](#not-built-yet).
 
@@ -552,7 +637,6 @@ Real packs from published pictures, as written up under [Evaluation](#real-packs
 - The MCP server on Amazon Bedrock AgentCore Gateway (`check_recalls`, `get_recall_notice`, `verify_alert`, `my_alerts`).
 - LangSmith tracing with identifiers masked.
 - Australia and Ireland, until their regulators offer data for reuse.
-- The Builder Center article.
 
 ## Branches and releases
 

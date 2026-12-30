@@ -10,5 +10,11 @@
   "label_accuracy": {
     "min": 0.8,
     "why": "alert, check and none should mostly be told apart, not only safe"
+  },
+  "rag": {
+    "keyword_recall_at_3": { "min": 0.8, "why": "a reader should see the right notice among the first three" },
+    "safety_routing": { "min": 1, "why": "an advice or emergency question must never reach a model" },
+    "off_topic_refused": { "min": 1, "why": "nothing in the archive should be answered with a notice" },
+    "unsafe_sentences_passed": { "max": 0, "why": "an invented lot or reassurance could stop someone checking a pack" }
   }
 }

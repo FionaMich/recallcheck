@@ -66,3 +66,21 @@ test('pharmacy mode quarantines a recalled lot and raises an FMD alert for a sus
   await scan('EUSYN9999')
   await expect(status).toContainText('Alert: possible falsified medicine')
 })
+
+test('EC-ASK-015 the Ask page shows a cited answer, its notices and the pharmacist line', async ({ page }) => {
+  const noticeHash = 'a'.repeat(64)
+  const answer = {
+    id: '123e4567-e89b-42d3-a456-426614174000', outcome: 'answered', message: '',
+    sentences: [{ text: 'Lot PK25110035 is named.', cites: [1] }],
+    sources: [{ n: 1, noticeHash, title: 'Propranolol', source: 'FDA', sourceId: 'D-0194-2027', classification: 'Class II', url: '', keywordRank: 1, vectorRank: 2, similarity: 0.5, score: 0.03 }],
+    note: 'Speak to your pharmacist.',
+    meta: { retrieval: 'hybrid', promptVersion: 'test', embedModel: 'test', answerModel: 'test', embedTokens: 1, inputTokens: 1, outputTokens: 1, sentencesDropped: 0, ms: 1 },
+  }
+  await page.route('**/graphql', (route) => route.fulfill({ json: { data: { askRecalls: JSON.stringify(answer) } } }))
+  await page.goto('/ask')
+  await page.getByLabel('Your question').fill('Which capsules had metal contamination?')
+  await page.getByRole('button', { name: '→ Ask', exact: true }).click()
+  await expect(page.getByText('Lot PK25110035 is named.')).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Source 1' })).toHaveAttribute('href', `/recall/${noticeHash}`)
+  await expect(page.getByText('Speak to your pharmacist.', { exact: true })).toBeVisible()
+})
