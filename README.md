@@ -42,7 +42,7 @@ RecallCheck uses this recall, saved exactly as the FDA published it in `amplify/
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/readme/10-live-site/18-bottle-dark.gif">
-  <img width="480" alt="The live recall page's 3D bottle: it drops in, the cap screws on, the label wraps round and a scan line reads it; the callouts point to the product code at the top of the label and the lot number beside the expiry date. When the reader moves to the lot field the camera pushes in on that line, and when the lot is the recalled PK25110035 the bottle shakes and both fields turn red." src=".github/readme/10-live-site/18-bottle.gif">
+  <img width="480" alt="The live recall page's 3D bottle: it drops in, the cap screws on, the label wraps round and a scan line reads it; the callouts point to the product code at the top of the label and the lot number beside the expiry date. When the reader moves to the lot field the camera pushes in on that line, and when the lot is the recalled PK25110035 the bottle shakes and both fields are outlined in burnt orange." src=".github/readme/10-live-site/18-bottle.gif">
 </picture>
 
 The recall page shows where each code is printed on a real pack. The bottle turns to the field being typed, then nods when the lot is clear or shakes when it is recalled. With "reduce motion" on, it shows the finished label and does not move.
@@ -712,7 +712,7 @@ The three Watchers' live run is shown under [Three markets](#three-markets-from-
 
 `node scripts/site-shots.mjs` opens the public URL in a fresh, signed-out browser, with "reduce motion" on, and takes each picture after the page has given its answer: the recall page has said whether the pack is named, the receipt has been checked in the browser, the pharmacy counter has returned its verdict. Anyone can rerun it against the live site.
 
-![The home page on the live site, with the synthetic data banner](.github/readme/10-live-site/01-home-desktop.jpg)
+![The home page on the live site: an amber propranolol bottle labelled NDC 51991-817-01 and lot PK25110035 floats among capsules on deep blue, with the recall's facts beside it, a switch between the United States, Canada and the European Union below, and the synthetic data banner above](.github/readme/10-live-site/01-home-desktop.jpg)
 
 ![The real FDA recall D-0194-2027: the sample pack's lot is named, so the page says so and sends the reader to their pharmacist](.github/readme/10-live-site/02-recall-affected-desktop.jpg)
 
@@ -740,9 +740,9 @@ What a pharmacy scans: the square code on each pack holds the product code, the 
 
 The receipt check, before a hash is pasted: the signing key stays in AWS KMS, the signature is checked in the reader's own browser, and the public key is published for anyone to use.
 
-![The sign-in page: a photo of an older couple, three pictures for what signing in gives (save a pack by its code and lot, hear within the hour, check every alert's receipt), and the sign-in form](.github/readme/10-live-site/06-sign-in-desktop.jpg)
+![The sign-in page over a sea of blue and amber points: a photo of an older couple, three pictures for what signing in gives (save a pack by its code and lot, hear within the hour, check every alert's receipt), and the sign-in form](.github/readme/10-live-site/06-sign-in-desktop.jpg)
 
-<img src=".github/readme/10-live-site/19-bottle-phone.jpg" width="520" alt="The recall page on a 390-pixel phone. In the light theme the 3D bottle, with a charcoal cap, sits above the form, its callouts pointing to the product code and the lot. In the dark theme, with the recalled lot PK25110035 typed in, the bottle has a white cap and both fields on its label are outlined in red.">
+<img src=".github/readme/10-live-site/19-bottle-phone.jpg" width="520" alt="The recall page on a 390-pixel phone. In the light theme the 3D bottle, with a charcoal cap, sits above the form, its callouts pointing to the product code and the lot. In the dark theme, with the recalled lot PK25110035 typed in, the bottle has a white cap and both fields on its label are outlined in burnt orange.">
 
 The 3D bottle on a phone: the light theme before a check, and the dark theme after the recalled lot. It fits the screen from 360 to 430 pixels wide without scrolling sideways.
 
@@ -770,6 +770,32 @@ The access rules were tested before any page used them. The script signs in as a
 The last check ran on the public site with a synthetic account: sign in, save a pack, start the nightly job by hand. The alert appeared on the open page 41 seconds later without a reload, and its receipt verified in the browser.
 
 People who had an account on the old site sign up again: passwords cannot be moved, and nothing was copied for them.
+
+</details>
+
+<details>
+<summary><strong>14. The new look</strong>: three real recalls in 3D, three colours, and a menu for phones</summary>
+
+Every page now opens on a full-width scene. On the home page a medicine bottle turns to follow the pointer. Choosing a country spins it, and it comes back as a real recall from that country's regulator: the FDA's propranolol, Health Canada's Teva-5 ASA, or the EMA's letter about Caelyx.
+
+| The United States | Canada | The European Union |
+| --- | --- | --- |
+| ![The home page showing the FDA recall: an amber bottle of propranolol 60 mg capsules, NDC 51991-817-01, lot PK25110035, on blue](.github/readme/14-new-look/01-us.jpg) | ![The home page showing the Health Canada recall: an amber bottle of Teva-5 ASA 400 mg tablets, DIN 02171929, lot 100063034, on navy](.github/readme/14-new-look/02-canada.jpg) | ![The home page showing the EMA letter: a clear vial of Caelyx pegylated liposomal, 30 October 2026, on amber](.github/readme/14-new-look/03-eu.jpg) |
+
+The site keeps to blue, amber and white, with dark ink for text. A verdict is never shown by colour alone: "Your pack is named in this recall" is always written out, with an icon.
+
+<p>
+<img src=".github/readme/14-new-look/04-home-phone.jpg" width="250" alt="The home page on a phone: the headline, two buttons, then the bottle">
+<img src=".github/readme/14-new-look/05-menu-phone.jpg" width="250" alt="The menu open on a phone, with every page and Your medicines">
+<img src=".github/readme/14-new-look/06-recall-phone.jpg" width="250" alt="The recall page on a phone, with the reason, the class, the status and the lot named">
+</p>
+
+- **Phones.** The old header hid its links on small screens. There is now a menu, checked at 390 and 320 pixels wide.
+- **Speed.** The home scene runs at about 60 frames a second on the build laptop's built-in graphics (Intel UHD 620). It stops drawing when it is off the screen.
+- **Reduced motion.** With "reduce motion" on, each scene is one still picture.
+- **No 3D support.** The text, the colours and every control still work; only the picture is missing.
+
+The bottle is drawn in code with three.js ([`MedicineStage.vue`](src/components/MedicineStage.vue)), and so is the moving surface behind the other pages ([`WaveField.vue`](src/components/WaveField.vue)). The label on each bottle says it is an illustration.
 
 </details>
 
