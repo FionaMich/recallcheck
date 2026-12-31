@@ -1,17 +1,58 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import BlisterHero from '../components/BlisterHero.vue'
+import MedicineStage from '../components/MedicineStage.vue'
+import PicIcon, { type PictogramName } from '../components/PicIcon.vue'
 import ProductDemo from '../components/ProductDemo.vue'
+import WaveField from '../components/WaveField.vue'
 import patientsSrc from '../assets/photos/patients.jpg'
 import caregiversSrc from '../assets/photos/caregivers.jpg'
 import pharmaciesSrc from '../assets/photos/pharmacies.jpg'
 import bottleSrc from '../assets/photos/bottle.jpg'
 import evalResult from '../../evals/results/matcher-alone.json'
-import { gsap, reducedMotion, scroll, ScrollTrigger, wireMotion } from '../lib/motion'
+import { gsap, reducedMotion, scroll, wireMotion } from '../lib/motion'
 
 const sample = import.meta.env.VITE_SAMPLE_RECEIPT as string | undefined
 const verifyLink = sample ? `/verify/${sample}` : '/verify'
+
+/** One real recall from each regulator RecallCheck reads. Choosing one changes the bottle, its medicine and the colour. */
+const RECALLS = [
+  {
+    world: '',
+    piece: 'capsule',
+    place: 'United States',
+    title: 'Propranolol HCl ER, 60 mg',
+    why: 'Stainless steel particles found in the product.',
+    facts: [['Product code', '51991-817-01'], ['Lot', 'PK25110035'], ['FDA', 'D-0194-2027, Class II']],
+    label: { piece: 'capsule', name: 'Propranolol', strength: '60 mg capsules', code: 'NDC 51991-817-01', lot: 'LOT PK25110035' },
+    to: '/recall/sample',
+    link: 'Check your pack',
+  },
+  {
+    world: 'navy',
+    piece: 'tablet',
+    place: 'Canada',
+    title: 'Teva-5 ASA, 400 mg',
+    why: 'The tablets failed a dissolution test.',
+    facts: [['Product code', 'DIN 02171929'], ['Lot', '100063034'], ['Health Canada', 'RA-83036, Type II']],
+    label: { piece: 'tablet', name: 'Teva-5 ASA', strength: '400 mg tablets', code: 'DIN 02171929', lot: 'LOT 100063034' },
+    href: 'https://recalls-rappels.canada.ca/en/alert-recall/teva-5-asa-400mg-tablets-out-specification-dissolution',
+    link: 'Read the official notice',
+  },
+  {
+    world: 'amber',
+    piece: 'drop',
+    place: 'European Union',
+    title: 'Caelyx pegylated liposomal',
+    why: 'A quality defect, in a letter to healthcare professionals.',
+    facts: [['Batches', 'Listed in the letter'], ['Sent', '30 Oct 2026'], ['EMA', 'DHPC, quality defect']],
+    label: { piece: 'drop', name: 'Caelyx', strength: 'pegylated liposomal', code: 'EMA safety letter', lot: '30 OCT 2026' },
+    href: 'https://www.ema.europa.eu/en/medicines/dhpc/caelyx-pegylated-liposomal',
+    link: 'Read the EMA page',
+  },
+] as const
+const chosen = ref(0)
+const recall = computed(() => RECALLS[chosen.value]!)
 
 /** The ticker: real FDA enforcement records, the same ones the tests and the golden set use. */
 type Fixture = { recall_number: string; classification: string; product_description: string; code_info: string; report_date: string }
@@ -34,14 +75,20 @@ const family = [
   { ndc: '51991-820-01', strength: '160 mg', named: false },
 ]
 
-const agents = [
-  ['Watcher', 'Pulls the FDA enforcement feed every hour. Hashes each notice with SHA-256, archives it, drops duplicates.', 'Code · Nova Micro', 'RecallNotice.v1'],
-  ['Matcher', 'Compares product codes and lot numbers in code. A model helps only when all you saved is a name.', 'Code · Nova Pro', 'MatchHypothesis.v1'],
-  ['Checker', 'A second model, another family, reads the match: agree, disagree or unsure. It flags; it never changes.', 'Claude Haiku 4.5', 'CheckedMatch.v1'],
-  ['Signer', 'Builds the public receipt, hashes it and signs it with a P-256 key that never leaves AWS KMS.', 'No model', 'AlertSigned.v1'],
-  ['Writer', 'Drafts a plain message. Code then checks every date, lot and number against the notice.', 'Nova Lite · code', 'Alert'],
-  ['Recall', 'Each night, re-runs the last 30 days of notices against medicines added since.', 'No model', 'RecallNotice.v1'],
-] as const
+const agents: { name: string; icon: PictogramName; text: string; by: string }[] = [
+  { name: 'Watcher', icon: 'search', text: 'Reads the FDA every hour, and Health Canada and the EMA twice a day.', by: 'Code' },
+  { name: 'Matcher', icon: 'barcode', text: 'Compares product codes and lots with your saved packs.', by: 'Code' },
+  { name: 'Checker', icon: 'answer', text: 'Gives a second opinion. It can flag a match, never change it.', by: 'Claude Opus 4.6' },
+  { name: 'Signer', icon: 'key', text: 'Signs a public receipt with a key that never leaves AWS KMS.', by: 'Code' },
+  { name: 'Writer', icon: 'file', text: 'Drafts the alert. Code checks each date, lot and number in it.', by: 'Nova Lite, then code' },
+  { name: 'Recall', icon: 'bell', text: 'Each night, checks the last 30 days against newly saved packs.', by: 'Code' },
+]
+
+const NEVER: { icon: PictogramName; title: string; text: string }[] = [
+  { icon: 'pharmacist', title: 'Who you are', text: 'Households are opaque IDs. No name or address enters the pipeline.' },
+  { icon: 'quarantine', title: 'Personal details', text: 'A Bedrock Guardrail blocks or masks names, emails and phone numbers.' },
+  { icon: 'pack', title: 'Treatment advice', text: 'Alerts never say stop or change a medicine. They say speak to your pharmacist.' },
+]
 
 const audiences = [
   { src: patientsSrc, label: 'Patients', alt: 'A hand reaching for a pill organiser beside medicine bottles', text: 'Save the packs in your cupboard once. Hear about a recall the hour it is published, not at your next refill.' },
@@ -89,19 +136,6 @@ onMounted(() => {
       tl.add(() => row.classList.add('resolved'), i * 0.18 + 1.0)
     })
 
-    // The event bus: a cobalt line drawn by scrolling down the pipeline; each agent lights as it arrives.
-    gsap.fromTo(
-      '.bus',
-      { scaleY: 0 },
-      { scaleY: 1, ease: 'none', scrollTrigger: { trigger: '.pipeline', start: 'top 70%', end: 'bottom 60%', scrub: 0.6 } },
-    )
-    gsap.utils.toArray<HTMLElement>('.pipeline tr[data-row]').forEach((row) => {
-      ScrollTrigger.create({ trigger: row, start: 'top 62%', toggleClass: 'on' })
-    })
-
-    // Hero exit: as you scroll away, the 3D cell recedes and the headline drifts up a touch slower.
-    gsap.to('.hero-art', { yPercent: 12, scale: 0.94, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } })
-    gsap.to('.hero-copy', { yPercent: -8, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } })
   }, root)
 
   const prev = unwire
@@ -117,25 +151,35 @@ onBeforeUnmount(() => unwire())
 <template>
   <div ref="page">
     <!-- 1. Hero -->
-    <section class="hero wrap">
-      <div class="hero-copy" data-split-group="load">
-        <p class="tag live" data-scramble>Watching openFDA · every hour</p>
-        <h1 data-split="load">Recalls, matched to the lot in your hand.</h1>
-        <p class="lede">
-          RecallCheck reads every drug recall the FDA publishes and checks it against the product code and lot you saved. Not a guess at the name.
-          Each alert carries a receipt signed in AWS KMS that anyone can verify.
-        </p>
-        <div class="ctas">
-          <RouterLink to="/app" class="btn" data-magnetic>Watch your medicines</RouterLink>
-          <RouterLink :to="verifyLink" class="btn ghost" data-magnetic>Verify a receipt</RouterLink>
+    <section class="scene hero" :class="recall.world">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <h1 data-split="load">Recalls, matched to the lot in your hand.</h1>
+          <p class="lede">Save a pack once. RecallCheck checks its code and lot against every new recall, and signs each alert.</p>
+          <div class="ctas">
+            <RouterLink to="/app" class="btn" data-magnetic>Watch your medicines</RouterLink>
+            <RouterLink :to="verifyLink" class="btn ghost" data-magnetic>Verify a receipt</RouterLink>
+          </div>
+        </div>
+        <MedicineStage class="hero-3d" :label="recall.label" />
+        <Transition name="swap" mode="out-in">
+          <div :key="chosen" class="notice" aria-live="polite">
+            <p class="n-title">{{ recall.title }}</p>
+            <p class="n-why">{{ recall.why }}</p>
+            <dl>
+              <div v-for="[k, v] in recall.facts" :key="k"><dt>{{ k }}</dt><dd class="mono">{{ v }}</dd></div>
+            </dl>
+            <RouterLink v-if="'to' in recall" :to="recall.to" class="n-link">{{ recall.link }} →</RouterLink>
+            <a v-else :href="recall.href" target="_blank" rel="noopener" class="n-link">{{ recall.link }} ↗</a>
+          </div>
+        </Transition>
+        <div class="picker" role="group" aria-label="Choose a real recall">
+          <button v-for="(c, i) in RECALLS" :key="c.place" type="button" :aria-pressed="i === chosen" @click="chosen = i">
+            <span class="pill" :class="c.piece" aria-hidden="true" />
+            <span class="p-place">{{ c.place }}</span>
+          </button>
         </div>
       </div>
-      <figure class="hero-art" data-wipe="load">
-        <BlisterHero />
-        <figcaption class="corner tl mono" data-split-group="load"><span data-scramble>Fig. 1 · Lot PK25110035</span></figcaption>
-        <figcaption class="corner br mono" data-split-group="load"><span data-scramble>D-0194-2027 · Class II</span></figcaption>
-        <span class="cross c1" aria-hidden="true" /><span class="cross c2" aria-hidden="true" />
-      </figure>
     </section>
 
     <!-- 2. Ticker of real notices -->
@@ -152,7 +196,6 @@ onBeforeUnmount(() => unwire())
     <!-- 2b. The product, playing -->
     <section class="demo-sec wrap">
       <header class="head">
-        <p class="tag" data-scramble>See it work · three chapters</p>
         <h2 data-split>From the box in your hand to a signed alert.</h2>
       </header>
       <ProductDemo />
@@ -161,14 +204,13 @@ onBeforeUnmount(() => unwire())
     <!-- 3. The case -->
     <section class="case wrap">
       <header class="head">
-        <p class="tag" data-scramble>Case file · reported 2 Dec 2026</p>
         <h2 data-split>One lot. Four strengths. One alert.</h2>
       </header>
       <div class="case-grid">
         <figure class="photo" data-wipe>
-          <img :src="bottleSrc" alt="An amber prescription bottle on its side, green capsules spilling onto a dark table" width="1200" height="1500" data-parallax="8" />
+          <img :src="bottleSrc" alt="An amber prescription bottle on its side, amber capsules spilling onto a dark table" width="1200" height="1500" data-parallax="8" />
         </figure>
-        <div class="sheet">
+        <div class="sheet card-box">
           <table class="spec">
             <caption class="sr-only">FDA recall D-0194-2027</caption>
             <tbody>
@@ -181,10 +223,7 @@ onBeforeUnmount(() => unwire())
               <tr><th>Class</th><td>II · initiated 16 Nov 2026 · published 2 Dec 2026</td></tr>
             </tbody>
           </table>
-          <p class="note">
-            The FDA record lists the whole propranolol family under this firm. A name search alarms everyone on any strength. RecallCheck reads
-            which code the notice names:
-          </p>
+          <p class="note">A search by name would alarm people on all four strengths. The notice names one code:</p>
           <table class="family">
             <caption class="sr-only">How each code in the product family resolves</caption>
             <thead>
@@ -206,7 +245,6 @@ onBeforeUnmount(() => unwire())
     <!-- 3b. Who it is for -->
     <section class="who wrap">
       <header class="head">
-        <p class="tag" data-scramble>Who it is for</p>
         <h2 data-split>For whoever keeps the medicine cupboard.</h2>
       </header>
       <ul class="tiles">
@@ -223,34 +261,23 @@ onBeforeUnmount(() => unwire())
     <!-- 4. Pipeline -->
     <section id="how" class="how wrap">
       <header class="head">
-        <p class="tag" data-scramble>How it works · Amazon EventBridge</p>
         <h2 data-split>Six agents. One bus. A receipt at the end.</h2>
       </header>
-      <div class="pipeline">
-        <span class="bus" aria-hidden="true" />
-        <table>
-          <caption class="sr-only">The six agents, in the order an event passes through them</caption>
-          <thead>
-            <tr><th>№</th><th>Agent</th><th>What it does</th><th>Model</th><th>Emits</th></tr>
-          </thead>
-          <tbody>
-            <tr v-for="([name, text, model, emits], i) in agents" :key="name" data-row>
-              <td class="mono n">{{ String(i + 1).padStart(2, '0') }}</td>
-              <td class="name">{{ name }}</td>
-              <td class="what">{{ text }}</td>
-              <td class="mono model">{{ model }}</td>
-              <td class="mono emits">{{ emits }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <ol class="agents" data-stagger>
+        <li v-for="(a, i) in agents" :key="a.name">
+          <span class="a-art"><PicIcon :name="a.icon" :size="84" /></span>
+          <h3><span class="mono">{{ i + 1 }}</span> {{ a.name }}</h3>
+          <p>{{ a.text }}</p>
+          <p class="a-by">{{ a.by }}</p>
+        </li>
+      </ol>
     </section>
 
     <!-- 5. Measured -->
     <section class="measured wrap">
       <header class="head">
-        <p class="tag" data-scramble>Golden set {{ evalResult.golden }} · written before any model ran</p>
         <h2 data-split>Measured, not promised.</h2>
+        <p class="sub">A small set: {{ evalResult.items }} pairs of a pack and a recall, with the answers written before any model ran.</p>
       </header>
       <dl class="stats">
         <div>
@@ -273,18 +300,24 @@ onBeforeUnmount(() => unwire())
     </section>
 
     <!-- 6. Privacy and verification -->
-    <section class="trust wrap">
-      <div class="never">
-        <p class="tag" data-scramble>Never sent to a model</p>
-        <ol data-stagger>
-          <li><span class="mono">A</span><p><b>Who you are.</b> Households and medicines are opaque IDs. The pipeline never sees a name or an address.</p></li>
-          <li><span class="mono">B</span><p><b>Personal details in text.</b> A Bedrock Guardrail blocks or masks names, emails, phone numbers and addresses first.</p></li>
-          <li><span class="mono">C</span><p><b>Treatment advice.</b> Messages never say stop, start or change a medicine. They say speak to your pharmacist.</p></li>
-        </ol>
-      </div>
-      <div class="cta">
+    <section class="never wrap">
+      <header class="head">
+        <h2 data-split>What a model never sees.</h2>
+      </header>
+      <ul data-stagger>
+        <li v-for="n in NEVER" :key="n.title" class="card-box">
+          <PicIcon :name="n.icon" :size="52" />
+          <h3>{{ n.title }}</h3>
+          <p>{{ n.text }}</p>
+        </li>
+      </ul>
+    </section>
+
+    <section class="wrap close">
+      <div class="scene navy cta">
+        <WaveField low="#6f7dff" high="#ffc48f" />
         <h2 data-split>Don't trust us. Check the signature.</h2>
-        <p>Paste any receipt hash. Your browser rebuilds it, hashes it and verifies the ES256 signature against our published key.</p>
+        <p>Your browser rebuilds the receipt and checks its signature against our public key.</p>
         <RouterLink :to="verifyLink" class="btn" data-magnetic>Open the verifier</RouterLink>
       </div>
     </section>
@@ -292,119 +325,207 @@ onBeforeUnmount(() => unwire())
 </template>
 
 <style scoped>
-.tag {
-  color: var(--ink-soft);
-}
 .head {
   display: grid;
-  gap: 1.1rem;
-  margin-bottom: clamp(28px, 4vw, 48px);
+  gap: 1rem;
+  margin-bottom: clamp(24px, 3.4vw, 44px);
 }
 h2 {
-  font-size: clamp(2.2rem, 5.4vw, 4.8rem);
-  max-width: 16ch;
+  font-size: clamp(2.1rem, 4.8vw, 4.2rem);
+  max-width: 18ch;
+}
+h3 {
+  font-size: 1.3rem;
+}
+.sub {
+  color: var(--ink-soft);
+  max-width: var(--measure);
+}
+.demo-sec,
+.who,
+.case,
+.how,
+.measured,
+.never,
+.close {
+  padding-top: var(--section);
 }
 
 /* 1. Hero: complete inside the first viewport */
 .hero {
+  padding-bottom: clamp(20px, 3vh, 36px);
+}
+.hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-  min-height: calc(100svh - 96px);
-  border-bottom: 1px solid var(--rule);
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.95fr) minmax(0, 0.75fr);
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  gap: 1.5rem;
+  min-height: min(calc(100svh - 210px), 760px);
 }
 .hero-copy {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 1.6rem;
-  padding: clamp(28px, 4vw, 56px) clamp(16px, 3vw, 48px) clamp(28px, 4vw, 56px) 0;
-  border-right: 1px solid var(--rule);
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 1.4rem;
 }
 h1 {
-  font-size: clamp(2.3rem, 4.3vw, 4.4rem);
-  max-width: 15ch;
+  font-size: clamp(2.5rem, 4.5vw, 4.6rem);
+  max-width: 11ch;
 }
 .lede {
-  max-width: 48ch;
+  max-width: 38ch;
   color: var(--ink-soft);
-  font-size: clamp(1rem, 1.2vw, 1.1rem);
+  font-size: clamp(1.02rem, 1.2vw, 1.15rem);
 }
 .ctas {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
 }
-.hero-art {
+/* The scene fills the whole stage, behind the text; the empty middle column belongs to the bottle. */
+.hero-3d {
+  position: absolute;
+  inset: calc(-1 * clamp(28px, 5vw, 72px)) 0 0;
+  z-index: 0;
+}
+.notice {
+  grid-column: 3;
   position: relative;
-  margin: 0;
-  min-height: 520px;
-  background:
-    linear-gradient(var(--rule-soft) 1px, transparent 1px) 0 0 / 40px 40px,
-    linear-gradient(90deg, var(--rule-soft) 1px, transparent 1px) 0 0 / 40px 40px;
+  z-index: 1;
 }
-.corner {
-  position: absolute;
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+.n-title {
+  font: 660 1.35rem/1.2 var(--sans);
+  letter-spacing: -0.02em;
+}
+.n-why {
+  margin-top: 0.4rem;
   color: var(--ink-soft);
-  padding: 0.9rem 1rem;
 }
-.tl {
-  top: 0;
-  left: 0;
+.notice dl {
+  margin: 1rem 0;
 }
-.br {
-  bottom: 0;
-  right: 0;
+.notice dl div {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--rule-soft);
 }
-.cross {
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  border: 0 solid var(--ink);
+.notice dt {
+  font-size: 0.86rem;
+  color: var(--ink-soft);
 }
-.c1 {
-  top: 10px;
-  right: 10px;
-  border-top-width: 1px;
-  border-right-width: 1px;
+.notice dd {
+  margin: 0.1rem 0 0;
 }
-.c2 {
-  bottom: 10px;
-  left: 10px;
-  border-bottom-width: 1px;
-  border-left-width: 1px;
+.n-link {
+  font-weight: 600;
+}
+.swap-enter-active,
+.swap-leave-active {
+  transition:
+    opacity 0.35s var(--ease),
+    transform 0.35s var(--ease);
+}
+.swap-enter-from,
+.swap-leave-to {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.picker {
+  grid-column: 1 / -1;
+  justify-self: center;
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 0.6rem;
+}
+.picker button {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  min-height: 60px;
+  padding: 0.6rem 1.3rem 0.6rem 1rem;
+  border: 1px solid var(--rule-soft);
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.08);
+  backdrop-filter: blur(14px);
+  color: var(--ink);
+  font: 600 0.95rem/1.1 var(--sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.3s var(--ease), color 0.3s var(--ease);
+}
+.picker button:not([aria-pressed='true']):hover {
+  background: rgb(255 255 255 / 0.16);
+}
+.picker [aria-pressed='true'] {
+  background: #fff;
+  color: #0b0d12;
+}
+.pill {
+  flex: none;
+  width: 34px;
+  height: 16px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #ff8a3d 50%, #f6e9da 50%);
+  transform: rotate(-24deg);
+}
+.pill.tablet {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, #ffe1c2 47%, #d9a878 47% 53%, #ffe1c2 53%);
+}
+.pill.drop {
+  width: 22px;
+  height: 22px;
+  border-radius: 50% 50% 50% 4px;
+  background: #ffb98a;
+  transform: rotate(135deg);
 }
 @media (max-width: 900px) {
-  .hero {
-    grid-template-columns: 1fr;
+  .hero-grid {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1.2rem;
     min-height: 0;
   }
-  .hero-copy {
-    border-right: 0;
-    padding-right: 0;
+  h1 {
+    max-width: 12ch;
   }
-  .hero-art {
-    min-height: 340px;
-    order: -1;
-    border-bottom: 1px solid var(--rule);
+  .hero-3d {
+    position: static;
+    height: min(92vw, 420px);
+    margin-inline: calc(-1 * var(--gutter));
+  }
+  .picker {
+    order: 1;
+    justify-self: stretch;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .picker button {
+    flex-direction: column;
+    justify-content: center;
+    padding: 0.9rem 0.4rem;
+    text-align: center;
+    font-size: 0.86rem;
+  }
+  .notice {
+    order: 2;
   }
 }
 
 /* 2. Ticker */
 .ticker {
-  border-bottom: 1px solid var(--rule);
   overflow: hidden;
-  padding-block: 0.85rem;
+  padding-block: 1.3rem;
   white-space: nowrap;
 }
 .track {
   display: inline-flex;
   gap: 3rem;
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.86rem;
   will-change: transform;
 }
 .item b {
@@ -419,108 +540,25 @@ h1 {
   margin-left: 0.6em;
 }
 
-/* 2b. Demo */
-.demo-sec {
-  padding-top: var(--section);
-}
-
-/* 3b. Who */
-.who {
-  padding-top: var(--section);
-}
-.tiles {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 1px solid var(--rule);
-}
-.tile {
-  padding: 1rem 1rem 0 0;
-  border-right: 1px solid var(--rule-soft);
-}
-.tile + .tile {
-  padding-left: 1rem;
-}
-.tile:last-child {
-  border-right: 0;
-}
-.tile figure {
-  position: relative;
-  margin: 0;
-  overflow: hidden;
-  aspect-ratio: 3 / 4;
-}
-.tile img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: filter 0.6s var(--ease);
-  filter: grayscale(0.25) contrast(1.02);
-}
-.tile:hover img {
-  filter: none;
-}
-.tile-label {
-  position: absolute;
-  left: 0.9rem;
-  bottom: 0.8rem;
-  font: 800 clamp(1.4rem, 2.6vw, 2.4rem) / 0.9 var(--display);
-  font-stretch: 125%;
-  text-transform: uppercase;
-  color: #fff;
-  text-shadow: 0 2px 18px rgb(0 0 0 / 0.35);
-}
-.tile p {
-  margin-top: 0.9rem;
-  color: var(--ink-soft);
-  max-width: 40ch;
-}
-@media (max-width: 860px) {
-  .tiles {
-    grid-template-columns: 1fr;
-  }
-  .tile,
-  .tile + .tile {
-    padding: 1rem 0 1.4rem;
-    border-right: 0;
-    border-bottom: 1px solid var(--rule-soft);
-  }
-}
-
 /* 3. Case */
-.case,
-.how,
-.measured,
-.trust {
-  padding-top: var(--section);
-}
 .case-grid {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  border-top: 1px solid var(--rule);
-}
-@media (max-width: 860px) {
-  .case-grid {
-    grid-template-columns: 1fr;
-  }
+  gap: 1rem;
 }
 .photo {
   margin: 0;
   overflow: hidden;
-  aspect-ratio: 4 / 5;
-  border-right: 1px solid var(--rule);
+  border-radius: var(--radius);
+  min-height: 320px;
+  position: relative;
 }
 .photo img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  display: block;
-}
-.sheet {
-  padding: clamp(20px, 3vw, 40px) 0 0 clamp(16px, 3vw, 40px);
 }
 table {
   width: 100%;
@@ -528,17 +566,15 @@ table {
 }
 .spec th {
   text-align: left;
-  font: 500 0.72rem/1 var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-weight: 450;
   color: var(--ink-soft);
-  width: 7.5rem;
+  width: 6.5rem;
   vertical-align: top;
-  padding-top: 0.95rem;
+  padding: 0.65rem 0;
 }
 .spec td {
-  padding: 0.7rem 0;
-  font-weight: 500;
+  padding: 0.65rem 0;
+  font-weight: 550;
 }
 .spec tr {
   border-bottom: 1px solid var(--rule-soft);
@@ -548,22 +584,19 @@ table {
 }
 .note {
   color: var(--ink-soft);
-  margin: 1.8rem 0 1rem;
+  margin: 1.6rem 0 0.8rem;
   max-width: var(--measure);
 }
-.family th,
-.how th {
+.family th {
   text-align: left;
-  font: 500 0.68rem/1 var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-weight: 450;
+  font-size: 0.86rem;
   color: var(--ink-soft);
-  padding: 0 0 0.7rem;
-  border-bottom: 1px solid var(--rule);
+  padding: 0 0.6rem 0.6rem;
 }
 .family td {
-  padding: 0.8rem 0.6rem 0.8rem 0;
-  border-bottom: 1px solid var(--rule-soft);
+  padding: 0.75rem 0.6rem;
+  border-top: 1px solid var(--rule-soft);
   transition:
     background 0.5s var(--ease),
     color 0.5s var(--ease);
@@ -574,91 +607,148 @@ table {
 }
 .family tr.resolved:not(.named) td:not(.status) {
   color: var(--ink-soft);
-  text-decoration: line-through;
-  text-decoration-color: var(--rule-soft);
 }
 .family tr.named.resolved td {
   background: var(--seal);
   color: var(--on-seal);
 }
-.family tr.named.resolved td:first-child {
-  padding-left: 0.6rem;
+.family tr.named td:first-child {
+  border-radius: 12px 0 0 12px;
 }
-
-/* 4. Pipeline */
-.pipeline {
-  position: relative;
-  padding-left: 22px;
-}
-.bus {
-  position: absolute;
-  left: 0;
-  top: 2.2rem;
-  bottom: 0;
-  width: 2px;
-  background: var(--seal);
-  transform-origin: top;
-}
-.how td {
-  padding: 1.3rem 1rem 1.3rem 0;
-  border-bottom: 1px solid var(--rule-soft);
-  vertical-align: top;
-}
-.how tr[data-row] {
-  opacity: 0.38;
-  transition: opacity 0.5s var(--ease);
-}
-.how tr.on {
-  opacity: 1;
-}
-.how tr.on .n {
-  color: var(--seal);
-}
-.n {
-  width: 3rem;
-}
-.name {
-  font: 760 clamp(1.3rem, 2.2vw, 1.9rem) / 1 var(--display);
-  font-stretch: 118%;
-  text-transform: uppercase;
-  width: 22%;
-}
-.what {
-  color: var(--ink-soft);
-  max-width: 44ch;
-}
-.model,
-.emits {
-  font-size: 0.78rem;
-  white-space: nowrap;
-}
-.emits {
-  color: var(--seal);
-}
-@media (prefers-reduced-motion: reduce) {
-  .how tr[data-row] {
-    opacity: 1;
-  }
+.family tr.named td:last-child {
+  border-radius: 0 12px 12px 0;
 }
 @media (max-width: 860px) {
-  .how thead {
+  .case-grid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 520px) {
+  .family th:nth-child(3),
+  .family td:nth-child(3) {
     display: none;
   }
-  .how tr[data-row] {
-    display: grid;
-    grid-template-columns: 2.6rem 1fr;
-    padding: 1rem 0;
-    border-bottom: 1px solid var(--rule-soft);
+}
+
+/* 3b. Who */
+.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.tile figure {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--radius);
+}
+.tile figure::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 0;
+  background: linear-gradient(transparent, rgb(6 10 30 / 0.72));
+}
+.tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.tile-label {
+  position: absolute;
+  z-index: 1;
+  left: 1.3rem;
+  bottom: 1.2rem;
+  font: 680 clamp(1.4rem, 2.4vw, 2.1rem) / 1 var(--display);
+  letter-spacing: -0.03em;
+  color: #fff;
+}
+.tile p {
+  margin: 1rem 1.3rem 0;
+  color: var(--ink-soft);
+  max-width: 40ch;
+}
+@media (max-width: 760px) {
+  .tiles {
+    grid-template-columns: 1fr;
+    gap: 1.8rem;
   }
-  .how td {
-    border: 0;
-    padding: 0.2rem 0;
+  .tile figure {
+    aspect-ratio: 5 / 4;
   }
-  .what,
-  .model,
-  .emits {
+}
+
+/* 4. Agents */
+.agents {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+.agents li {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 0.6rem;
+  padding: 0.6rem 0.6rem 1.4rem;
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+  background: var(--card);
+}
+.agents li > :not(.a-art) {
+  margin-inline: 0.9rem;
+}
+.a-art {
+  display: grid;
+  place-items: center;
+  height: 170px;
+  margin-bottom: 0.6rem;
+  border-radius: calc(var(--radius) - 8px);
+  color: var(--amber);
+  background: color-mix(in srgb, var(--amber) 11%, transparent);
+}
+.agents h3 .mono {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+.agents p {
+  color: var(--ink-soft);
+}
+.agents .a-by {
+  color: var(--seal-deep);
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+@media (max-width: 900px) {
+  .agents {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 560px) {
+  .agents {
+    grid-template-columns: 1fr;
+  }
+  .agents li {
+    grid-template: auto 1fr auto / 96px minmax(0, 1fr);
+    column-gap: 1rem;
+    padding: 0.6rem 1rem 0.6rem 0.6rem;
+  }
+  .agents li > :not(.a-art) {
     grid-column: 2;
-    white-space: normal;
+    margin-inline: 0;
+  }
+  .a-art {
+    grid-row: 1 / 4;
+    height: 100%;
+    margin: 0;
+  }
+  .a-art svg {
+    width: 52px;
   }
 }
 
@@ -666,105 +756,73 @@ table {
 .stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
   margin: 0;
-  border-top: 1px solid var(--rule);
 }
 .stats > div {
-  padding: 1.2rem 1rem 1.6rem 0;
-  border-right: 1px solid var(--rule-soft);
-}
-.stats > div + div {
-  padding-left: 1rem;
-}
-.stats > div:last-child {
-  border-right: 0;
+  padding: 1.3rem 1.4rem 1.6rem;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1px solid var(--rule-soft);
 }
 .stats dt {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font: 500 0.95rem/1.2 var(--sans);
   color: var(--ink-soft);
 }
 .stats dd {
-  margin: 1.4rem 0 0;
-  font: 800 clamp(3.4rem, 9vw, 8.5rem) / 0.85 var(--display);
-  font-stretch: 112%;
+  margin: 2.4rem 0 0;
+  font: 680 clamp(2.9rem, 6.6vw, 6.4rem) / 0.9 var(--display);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.05em;
 }
 @media (max-width: 760px) {
   .stats {
     grid-template-columns: 1fr 1fr;
   }
-  .stats > div:nth-child(2) {
-    border-right: 0;
-  }
-  .stats > div:nth-child(n + 3) {
-    border-top: 1px solid var(--rule-soft);
-  }
-  .stats > div:nth-child(3) {
-    padding-left: 0;
-  }
 }
 
-/* 6. Trust */
-.trust {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-.never {
-  border-top: 1px solid var(--rule);
-  border-right: 1px solid var(--rule);
-  padding: 1.4rem clamp(16px, 3vw, 40px) 2rem 0;
-}
-.never ol {
+/* 6. Never, and the close */
+.never ul {
   list-style: none;
-  margin: 1.6rem 0 0;
+  margin: 0;
   padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
 }
 .never li {
   display: grid;
-  grid-template-columns: 2.2rem 1fr;
-  padding: 1rem 0;
-  border-bottom: 1px solid var(--rule-soft);
-  color: var(--ink-soft);
-}
-.never li .mono {
-  color: var(--seal);
-}
-.never b {
-  color: var(--ink);
-  font-weight: 600;
-}
-.cta {
-  border-top: 1px solid var(--rule);
-  padding: 1.4rem clamp(16px, 3vw, 40px) 2rem;
-  display: grid;
-  gap: 1.4rem;
+  gap: 0.6rem;
   align-content: start;
-  background: var(--card);
-}
-.cta h2 {
-  font-size: clamp(2rem, 4vw, 3.6rem);
-  padding-top: 1.4rem;
-}
-.cta p {
   color: var(--ink-soft);
-  max-width: 44ch;
 }
-.cta .btn {
-  justify-self: start;
+.never svg {
+  color: var(--amber);
+  margin-bottom: 0.8rem;
 }
-@media (max-width: 860px) {
-  .trust {
+.never h3 {
+  color: var(--ink);
+}
+@media (max-width: 760px) {
+  .never ul {
     grid-template-columns: 1fr;
   }
-  .never {
-    border-right: 0;
-  }
-  .cta {
-    padding-inline: 0;
-    background: none;
-  }
+}
+.cta {
+  display: grid;
+  justify-items: center;
+  gap: 1.3rem;
+  margin: 0;
+  padding: clamp(64px, 10vw, 140px) 1.4rem;
+  border-radius: clamp(24px, 4vw, 48px);
+  text-align: center;
+}
+.cta > :not(.wave) {
+  position: relative;
+  z-index: 1;
+}
+.cta p {
+  max-width: 44ch;
+  color: var(--ink-soft);
 }
 </style>

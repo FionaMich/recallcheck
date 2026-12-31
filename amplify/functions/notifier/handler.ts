@@ -1,19 +1,11 @@
-import { CognitoIdentityProviderClient, AdminGetUserCommand } from '@aws-sdk/client-cognito-identity-provider'
+import { createServerAdmin } from '@aws-amplifygen3/auth-js/server'
 import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm'
-import { getAmplifyDataClientConfig } from '@aws-amplify/backend/function/runtime'
 import type { EventBridgeHandler } from 'aws-lambda'
-import { Amplify } from 'aws-amplify'
-import { generateClient } from 'aws-amplify/data'
-import { env } from '$amplify/env/notifier'
-import type { Schema } from '../../data/resource'
+import { database, rows } from '../shared/database'
 import { alertEmail, skipEmail } from '../shared/email'
 import type { EventMap } from '../shared/events'
 
-const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
-Amplify.configure(resourceConfig, libraryOptions)
-const client = generateClient<Schema>()
 const ssm = new SSMClient({})
-const cognito = new CognitoIdentityProviderClient({})
 
 /** The Resend key is set by a person in SSM; until then emails are skipped, never a failed deploy. */
 async function resendKey(): Promise<string | undefined> {
@@ -26,12 +18,12 @@ async function resendKey(): Promise<string | undefined> {
   }
 }
 
-/** Amplify stores the owner as "sub::username"; Cognito looks the person up by username. */
-async function ownerEmail(owner: string): Promise<string | undefined> {
-  const username = owner.includes('::') ? owner.split('::')[1]! : owner
-  const out = await cognito.send(new AdminGetUserCommand({ UserPoolId: process.env.USER_POOL_ID, Username: username }))
-  const attr = (name: string) => out.UserAttributes?.find((a) => a.Name === name)?.Value
-  return attr('email_verified') === 'true' ? attr('email') : undefined
+/** The owner's address, only once they have confirmed it from the email we sent. */
+async function ownerEmail(id: string): Promise<string | undefined> {
+  const admin = createServerAdmin({ baseUrl: `${process.env.AMPLIFY_BACKEND_URL}/auth` })
+  const { data, error } = await admin.getUser({ id })
+  if (error) throw new Error(`Could not look the owner up: ${error.code ?? error.status}`)
+  return data?.user?.emailVerified ? data.user.email : undefined
 }
 
 // Logs carry the first 8 characters of the alert ID and an outcome: never an address or a medicine.
@@ -39,22 +31,28 @@ const log = (alertId: string, outcome: string) => console.log(JSON.stringify({ a
 
 export const handler: EventBridgeHandler<'AlertPublished.v1', EventMap['AlertPublished.v1'], void> = async (event) => {
   const { alertId } = event.detail
-  const alert = (await client.models.Alert.get({ id: alertId })).data
-  const household = alert && (await client.models.Household.get({ id: alert.householdId })).data
-  const skip = skipEmail(alert, household?.emailAlerts)
-  if (skip || !alert?.owner || !alert.message) return log(alertId, skip ?? 'nothing_to_send')
+  const alert = await rows(
+    database()
+      .from('alerts')
+      .select('owner_id, household_id, message, message_status, notice_title, notice_hash, receipt_hash')
+      .eq('id', alertId)
+      .maybeSingle(),
+  )
+  const household = alert && (await rows(database().from('households').select('email_alerts').eq('id', alert.household_id).maybeSingle()))
+  const skip = skipEmail(alert && { message: alert.message, messageStatus: alert.message_status, owner: alert.owner_id }, household?.email_alerts)
+  if (skip || !alert) return log(alertId, skip ?? 'nothing_to_send')
 
   const key = await resendKey()
   if (!key) return log(alertId, 'not_configured')
-  const to = await ownerEmail(alert.owner)
+  const to = await ownerEmail(alert.owner_id)
   if (!to) return log(alertId, 'no_verified_email')
 
   const site = process.env.SITE_URL!.replace(/\/+$/, '')
   const mail = alertEmail({
-    title: alert.noticeTitle ?? 'A recall notice',
+    title: alert.notice_title ?? 'A recall notice',
     message: alert.message,
-    recallUrl: `${site}/recall/${alert.noticeHash}?receipt=${alert.receiptHash}`,
-    verifyUrl: `${site}/verify/${alert.receiptHash}`,
+    recallUrl: `${site}/recall/${alert.notice_hash}?receipt=${alert.receipt_hash}`,
+    verifyUrl: `${site}/verify/${alert.receipt_hash}`,
   })
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import type { SignedReceipt } from '../../amplify/functions/shared/receipt'
 import PicIcon from '../components/PicIcon.vue'
 import ReceiptCard from '../components/ReceiptCard.vue'
+import WaveField from '../components/WaveField.vue'
 import SealMark from '../components/SealMark.vue'
 import { publicApiUrl } from '../lib/outputs'
 import { checkReceipt, type Jwks } from '../lib/verify'
@@ -98,10 +99,11 @@ watch(
 </script>
 
 <template>
-  <section class="wrap verify">
-    <div class="top">
+  <section>
+    <div class="scene navy">
+    <WaveField low="#6f7dff" high="#ffc48f" />
+    <div class="wrap top">
     <div class="intro">
-      <p class="tag">Public receipt check</p>
       <h1>Check that an alert is genuine.</h1>
       <p class="lede">Paste an alert’s receipt hash. Your browser checks the signature itself.</p>
       <form @submit.prevent="submit" class="form">
@@ -120,8 +122,9 @@ watch(
       </ul>
     </figure>
     </div>
+    </div>
 
-    <div v-if="steps.length" class="result">
+    <div v-if="steps.length" class="wrap result">
       <ol class="steps" aria-live="polite">
         <li v-for="(s, i) in steps" :key="i" :class="s.status">
           <span class="dot" aria-hidden="true">
@@ -147,9 +150,6 @@ watch(
 </template>
 
 <style scoped>
-.verify {
-  padding-top: clamp(40px, 7vw, 96px);
-}
 .top {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
@@ -178,35 +178,32 @@ watch(
 .proves {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 1.1rem 0.8rem;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--stage-out) 62%, transparent);
+  backdrop-filter: blur(14px);
   width: 100%;
   max-width: 26rem;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 1px solid var(--rule);
 }
 .proves li {
   display: grid;
   justify-items: center;
   gap: 0.5rem;
-  padding: 0.9rem 0.4rem 0;
+  padding: 0 0.4rem;
   text-align: center;
   color: var(--amber);
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   line-height: 1.35;
-}
-.proves li + li {
-  border-left: 1px solid var(--rule-soft);
 }
 .proves span,
 .proves a {
   color: var(--ink-soft);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 h1 {
   font-size: clamp(2.4rem, 5.5vw, 4.2rem);
-  margin: 0.6rem 0 1.2rem;
+  margin: 0 0 1.2rem;
 }
 .lede {
   color: var(--ink-soft);
@@ -219,7 +216,7 @@ h1 {
   margin-top: 2rem;
 }
 .form input {
-  border-radius: 0;
+  border-radius: 999px;
   padding-inline: 1.2em;
 }
 .problem {
@@ -273,7 +270,7 @@ h1 {
   flex: none;
   width: 27px;
   height: 27px;
-  border-radius: 0;
+  border-radius: 50%;
   border: 1.5px solid var(--rule);
   display: grid;
   place-items: center;

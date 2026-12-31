@@ -1,19 +1,14 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { generateClient } from 'aws-amplify/data'
-import type { Schema } from '../../amplify/data/resource'
 import { parseNdc } from '../../amplify/functions/shared/ndc'
+import { backend, sentence, type Alert, type Household, type Medicine } from '../lib/backend'
 import SealMark from './SealMark.vue'
+import TwoStep from './TwoStep.vue'
 
-defineProps<{ userId: string }>()
+defineProps<{ twoStep: boolean }>()
 defineEmits<{ signOut: [] }>()
 
-type Household = Schema['Household']['type']
-type Medicine = Schema['Medicine']['type']
-type Alert = Schema['Alert']['type']
-
-const client = generateClient<Schema>()
 const households = ref<Household[]>([])
 const current = ref<string>()
 const medicines = ref<Medicine[]>([])
@@ -53,27 +48,30 @@ const codeHint = computed(() => {
   return code.value.hint
 })
 
-async function attempt<T>(fn: () => Promise<{ data: T; errors?: { message: string }[] }>): Promise<T | undefined> {
+async function attempt<T>(query: () => PromiseLike<{ data: T; error: { code?: string; status?: number } | null }>): Promise<T | undefined> {
   busy.value = true
   error.value = ''
   try {
-    const { data, errors } = await fn()
-    if (errors?.length) throw new Error(errors.map((e) => e.message).join('; '))
-    return data
-  } catch (e) {
-    error.value = (e as Error).message
+    const { data, error: e } = await query()
+    if (!e) return data
+    error.value = sentence(e)
+  } catch {
+    error.value = sentence({ status: 0 })
   } finally {
     busy.value = false
   }
 }
+const db = backend()
 
 async function loadHouseholds() {
-  households.value = (await attempt(() => client.models.Household.list())) ?? []
+  households.value = (await attempt<Household[] | null>(() => db.from('households').select('id, label, market, email_alerts').order('created_at'))) ?? households.value
   current.value ??= households.value[0]?.id
 }
 
 async function addHousehold() {
-  const h = await attempt(() => client.models.Household.create({ label: nickname.value.trim() || undefined, market: newMarket.value, emailAlerts: true }))
+  const h = await attempt<Household | null>(() =>
+    db.from('households').insert({ label: nickname.value.trim() || null, market: newMarket.value, email_alerts: true }).select('id, label, market, email_alerts').single(),
+  )
   if (h) {
     nickname.value = ''
     await loadHouseholds()
@@ -84,27 +82,32 @@ async function addHousehold() {
 async function setEmailAlerts(on: boolean) {
   const h = household.value
   if (!h) return
-  const saved = await attempt(() => client.models.Household.update({ id: h.id, emailAlerts: on }))
-  if (saved) h.emailAlerts = saved.emailAlerts
+  const saved = await attempt<Household | null>(() => db.from('households').update({ email_alerts: on }).eq('id', h.id).select('email_alerts').single())
+  if (saved) h.email_alerts = saved.email_alerts
 }
 
 async function loadMedicines() {
-  if (!current.value) return (medicines.value = [])
   const id = current.value
-  medicines.value = (await attempt(() => client.models.Medicine.medicinesByHousehold({ householdId: id }))) ?? []
+  if (!id) return (medicines.value = [])
+  const list = await attempt<Medicine[] | null>(() => db.from('medicines').select('id, name, product_code, lot').eq('household_id', id).order('created_at'))
+  if (list && id === current.value) medicines.value = list
 }
 
 async function addMedicine() {
-  if (!current.value || (!code.value && !form.value.name.trim())) return
+  if (!household.value || (!code.value && !form.value.name.trim())) return
   const c = code.value
   const created = await attempt(() =>
-    client.models.Medicine.create({
-      householdId: current.value!,
-      market: market.value,
-      name: form.value.name.trim() || undefined,
-      ...(c ? { codeSystem: c.codeSystem, productCode: c.productCode, productKey: c.productKey } : {}),
-      lot: form.value.lot.trim() || undefined,
-    }),
+    db
+      .from('medicines')
+      .insert({
+        household_id: household.value!.id,
+        market: household.value!.market,
+        name: form.value.name.trim() || null,
+        ...(c ? { code_system: c.codeSystem, product_code: c.productCode, product_key: c.productKey } : {}),
+        lot: form.value.lot.trim() || null,
+      })
+      .select('id')
+      .single(),
   )
   if (created) {
     form.value = { name: '', code: '', lot: '' }
@@ -113,42 +116,72 @@ async function addMedicine() {
 }
 
 async function removeMedicine(id: string) {
-  if (await attempt(() => client.models.Medicine.delete({ id }))) await loadMedicines()
+  if (await attempt(() => db.from('medicines').delete().eq('id', id).select('id').single())) await loadMedicines()
 }
 
 async function markSeen(a: Alert) {
-  await attempt(() => client.models.Alert.update({ id: a.id, seenAt: new Date().toISOString() }))
+  const seen_at = new Date().toISOString()
+  if (await attempt(() => db.from('alerts').update({ seen_at }).eq('id', a.id).select('id').single())) a.seen_at = seen_at
 }
 
-// Alerts arrive live: the Signer and Writer write through AppSync, so this subscription fires.
-let sub: { unsubscribe(): void } | undefined
+// Alerts arrive while the page is being used. The database sleeps when nobody asks it anything, and its
+// free hours are counted, so a hidden tab, or one left alone for ten minutes, stops asking.
+const EVERY = 15_000
+const LEFT_ALONE = 10 * 60_000
+let lastUse = Date.now()
+let timer: ReturnType<typeof setInterval> | undefined
+async function loadAlerts() {
+  const { data, error: e } = await db
+    .from('alerts')
+    .select('id, household_id, medicine_id, notice_hash, receipt_hash, notice_title, notice_url, verdict, message, message_status, seen_at')
+    .order('created_at', { ascending: false })
+  if (e) error.value = sentence(e)
+  else alerts.value = (data ?? []) as Alert[]
+}
+function used() {
+  const wasAway = Date.now() - lastUse > LEFT_ALONE
+  lastUse = Date.now()
+  if (wasAway) void loadAlerts()
+}
+function shownAgain() {
+  if (document.hidden) return
+  lastUse = Date.now()
+  void loadAlerts()
+}
 onMounted(async () => {
-  await loadHouseholds()
-  sub = client.models.Alert.observeQuery().subscribe({
-    next: ({ items }) => (alerts.value = [...items].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))),
-    error: (e: Error) => (error.value = e.message),
-  })
+  await Promise.all([loadHouseholds(), loadAlerts()])
+  timer = setInterval(() => {
+    if (!document.hidden && Date.now() - lastUse < LEFT_ALONE) void loadAlerts()
+  }, EVERY)
+  document.addEventListener('visibilitychange', shownAgain)
+  for (const e of ['pointerdown', 'keydown']) window.addEventListener(e, used)
 })
-onBeforeUnmount(() => sub?.unsubscribe())
-watch(current, loadMedicines, { immediate: true })
+onBeforeUnmount(() => {
+  clearInterval(timer)
+  document.removeEventListener('visibilitychange', shownAgain)
+  for (const e of ['pointerdown', 'keydown']) window.removeEventListener(e, used)
+})
+watch(current, loadMedicines)
 
-const shown = computed(() => alerts.value.filter((a) => a.householdId === current.value))
+const shown = computed(() => alerts.value.filter((a) => a.household_id === current.value))
 const nameOf = (id: string) => {
   const m = medicines.value.find((x) => x.id === id)
-  return m?.name || m?.productCode || 'A saved medicine'
+  return m?.name || m?.product_code || 'A saved medicine'
 }
 const VERDICT = { match: 'Your pack is named', check_lot: 'Check your lot', name_candidate: 'Possible match, under review' } as const
 </script>
 
 <template>
-  <div class="desk">
-    <header class="bar">
+  <div>
+    <header class="scene">
+    <div class="wrap bar">
       <div>
-        <p class="tag">Your medicines</p>
         <h1>Watching {{ medicines.length }} {{ medicines.length === 1 ? 'pack' : 'packs' }}</h1>
       </div>
       <button class="btn ghost" @click="$emit('signOut')">Sign out</button>
+    </div>
     </header>
+    <div class="wrap">
 
     <p v-if="error" class="error" role="alert">{{ error }}</p>
 
@@ -175,7 +208,7 @@ const VERDICT = { match: 'Your pack is named', check_lot: 'Check your lot', name
           </button>
         </div>
         <label class="email-pref">
-          <input type="checkbox" :checked="household?.emailAlerts === true" :disabled="busy" @change="setEmailAlerts(($event.target as HTMLInputElement).checked)" />
+          <input type="checkbox" :checked="household?.email_alerts === true" :disabled="busy" @change="setEmailAlerts(($event.target as HTMLInputElement).checked)" />
           Email me when a recall names a pack in {{ household?.label || 'this household' }}
         </label>
         <p v-if="!shown.length" class="empty">
@@ -183,25 +216,25 @@ const VERDICT = { match: 'Your pack is named', check_lot: 'Check your lot', name
           No recall names your packs. We check {{ market === 'US' ? 'every hour' : 'twice a day' }}.
         </p>
         <TransitionGroup name="drop" tag="ul" class="list">
-          <li v-for="a in shown" :key="a.id" class="alert card" :class="{ unseen: !a.seenAt }">
+          <li v-for="a in shown" :key="a.id" class="alert card" :class="{ unseen: !a.seen_at }">
             <div class="alert-top">
               <SealMark :size="34" />
               <div>
-                <p class="verdict">{{ VERDICT[a.verdict ?? 'match'] }}</p>
-                <h3>{{ a.noticeTitle || 'Recall notice' }}</h3>
-                <p class="for">For {{ nameOf(a.medicineId) }}</p>
+                <p class="verdict">{{ VERDICT[a.verdict] }}</p>
+                <h3>{{ a.notice_title || 'Recall notice' }}</h3>
+                <p class="for">For {{ nameOf(a.medicine_id) }}</p>
               </div>
             </div>
-            <p v-if="a.messageStatus === 'published'" class="message">{{ a.message }}</p>
-            <p v-else-if="a.messageStatus === 'held_for_review'" class="message muted">
+            <p v-if="a.message_status === 'published'" class="message">{{ a.message }}</p>
+            <p v-else-if="a.message_status === 'held_for_review'" class="message muted">
               A person is reviewing this match before we describe it. The notice is linked below.
             </p>
             <p v-else class="message muted">Writing a plain summary…</p>
             <div class="actions">
-              <RouterLink :to="{ path: `/recall/${a.noticeHash}`, query: { receipt: a.receiptHash } }">What to do</RouterLink>
-              <a v-if="a.noticeUrl" :href="a.noticeUrl" rel="noopener">Read the notice</a>
-              <RouterLink :to="`/verify/${a.receiptHash}`">Verify the receipt</RouterLink>
-              <button v-if="!a.seenAt" class="link" @click="markSeen(a)">Mark as read</button>
+              <RouterLink :to="{ path: `/recall/${a.notice_hash}`, query: { receipt: a.receipt_hash } }">What to do</RouterLink>
+              <a v-if="a.notice_url" :href="a.notice_url" rel="noopener">Read the notice</a>
+              <RouterLink :to="`/verify/${a.receipt_hash}`">Verify the receipt</RouterLink>
+              <button v-if="!a.seen_at" class="link" @click="markSeen(a)">Mark as read</button>
             </div>
           </li>
         </TransitionGroup>
@@ -242,12 +275,14 @@ const VERDICT = { match: 'Your pack is named', check_lot: 'Check your lot', name
           <li v-for="m in medicines" :key="m.id" class="med">
             <div>
               <p class="mname">{{ m.name || 'Unnamed pack' }}</p>
-              <p class="mono small">{{ m.productCode || 'No code' }}{{ m.lot ? ` · lot ${m.lot}` : '' }}</p>
+              <p class="mono small">{{ m.product_code || 'No code' }}{{ m.lot ? ` · lot ${m.lot}` : '' }}</p>
             </div>
-            <button class="link" @click="removeMedicine(m.id)" :aria-label="`Stop watching ${m.name || m.productCode}`">Remove</button>
+            <button class="link" @click="removeMedicine(m.id)" :aria-label="`Stop watching ${m.name || m.product_code}`">Remove</button>
           </li>
         </ul>
       </section>
+    </div>
+    <TwoStep :enabled="twoStep" />
     </div>
   </div>
 </template>
@@ -264,24 +299,14 @@ const VERDICT = { match: 'Your pack is named', check_lot: 'Check your lot', name
 .more .row {
   margin-top: 0.6rem;
 }
-select {
-  font: inherit;
-  padding: 0.55rem 0.6rem;
-  border: 1px solid var(--rule);
-  background: var(--card);
-  color: var(--ink);
-}
 .bar {
   display: flex;
   justify-content: space-between;
   align-items: end;
   gap: 1rem;
-  padding-bottom: 1.4rem;
-  border-bottom: 1px solid var(--ink);
 }
 h1 {
   font-size: clamp(2rem, 4vw, 3.2rem);
-  margin-top: 0.4rem;
 }
 h2 {
   font-size: 1.5rem;
@@ -289,9 +314,9 @@ h2 {
 }
 .card {
   background: var(--card);
-  border: 1px solid var(--rule);
-  border-radius: 0;
-  padding: 1.4rem;
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+  padding: clamp(1.2rem, 2.4vw, 1.8rem);
 }
 .error {
   margin-top: 1rem;
@@ -307,6 +332,7 @@ h2 {
 }
 .row {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.6rem;
 }
 .grid {
@@ -340,8 +366,8 @@ h2 {
 .tabs button {
   border: 1px solid var(--rule);
   background: none;
-  border-radius: 0;
-  padding: 0.35em 0.9em;
+  border-radius: 999px;
+  padding: 0.55em 1.1em;
   font: inherit;
   cursor: pointer;
 }

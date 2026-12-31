@@ -53,6 +53,7 @@ const rows = computed(() => [
 <style scoped>
 .receipt {
   --edge: 10px;
+  border-radius: var(--radius) var(--radius) 0 0;
   position: relative;
   background: var(--card);
   padding: 1.6rem 1.6rem calc(1.6rem + var(--edge));
@@ -91,7 +92,7 @@ dd {
 .hash {
   padding: 0.8rem 0;
   border-block: 1px dashed var(--rule);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   letter-spacing: 0.02em;
   overflow-wrap: anywhere;
   color: var(--ink-soft);

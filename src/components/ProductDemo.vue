@@ -110,7 +110,7 @@ function build(id: Chapter['id']): gsap.core.Timeline {
     blur('.f-lot')
     moveTo('.submit', 0.55, '<')
     click()
-    t.to(one('.submit'), { backgroundColor: 'var(--s-mint)', color: '#07130e', duration: 0.2 }, '<')
+    t.to(one('.submit'), { backgroundColor: 'var(--s-mint)', color: '#0b0d14', duration: 0.2 }, '<')
     zoom(null, 1, 1.0, '+=0.25')
       .to(one('.sheet'), { autoAlpha: 0, x: 60, duration: 0.45, ease: 'power2.in' }, '<')
       .to(one('.row.new'), { height: 'auto', autoAlpha: 1, duration: 0.6, ease: 'expo.out' }, '-=0.4')
@@ -140,7 +140,7 @@ function build(id: Chapter['id']): gsap.core.Timeline {
       .to(one('.scan'), { autoAlpha: 0, duration: 0.2 })
       .set(one('.status'), { textContent: '1 pack named' }, '<')
       .to(one('.ib-item.new'), { height: 'auto', autoAlpha: 1, duration: 0.6, ease: 'expo.out' }, '<')
-      .fromTo(one('.ib-item.new .unread'), { boxShadow: '0 0 0 0 rgba(255,90,82,.8)' }, { boxShadow: '0 0 0 10px rgba(255,90,82,0)', duration: 0.9, repeat: 1, ease: 'power2.out' }, '<0.2')
+      .fromTo(one('.ib-item.new .unread'), { boxShadow: '0 0 0 0 rgba(255,154,92,.8)' }, { boxShadow: '0 0 0 10px rgba(255,154,92,0)', duration: 0.9, repeat: 1, ease: 'power2.out' }, '<0.2')
       .to(one('.badge-n'), { scale: 1, duration: 0.45, ease: 'back.out(3)' }, '<')
     moveTo('.ib-item.new', 0.8, '+=0.1')
     click()
@@ -151,7 +151,7 @@ function build(id: Chapter['id']): gsap.core.Timeline {
     t.to(cursor, { autoAlpha: 0, duration: 0.3 }, '<')
       .to(q('.proof tbody tr'), { autoAlpha: 1, x: 0, stagger: 0.16, duration: 0.35, ease: 'power2.out' }, '-=0.4')
       .to(q('.eq'), { scale: 1, stagger: 0.16, duration: 0.35, ease: 'back.out(3)' }, '<0.15')
-      .fromTo(q('.proof mark'), { backgroundColor: 'rgba(255,90,82,0)' }, { backgroundColor: 'rgba(255,90,82,.28)', duration: 0.4 })
+      .fromTo(q('.proof mark'), { backgroundColor: 'rgba(255,154,92,0)' }, { backgroundColor: 'rgba(255,154,92,.28)', duration: 0.4 })
       .to(q('.a-msg > span'), { autoAlpha: 1, y: 0, stagger: 0.18, duration: 0.4, ease: 'power2.out' })
       .to(one('.mark'), { backgroundSize: '100% 100%', duration: 0.5, ease: 'power2.inOut' })
       .to(q('.trail li'), { autoAlpha: 1, x: 0, stagger: 0.1, duration: 0.3, ease: 'power2.out' })
@@ -159,7 +159,7 @@ function build(id: Chapter['id']): gsap.core.Timeline {
     zoom(null, 1, 0.9, '+=0.6')
     t.to(cursor, { autoAlpha: 1, duration: 0.2 }, '<0.3')
     moveTo('.acts .primary', 0.7, '<')
-    t.to(one('.acts .primary'), { boxShadow: '0 0 0 4px rgba(47,214,158,.25)', duration: 0.25 })
+    t.to(one('.acts .primary'), { boxShadow: '0 0 0 4px rgba(170,179,255,.25)', duration: 0.25 })
       .to({}, { duration: 1.0 })
   } else {
     const steps = q('.v-step')
@@ -436,15 +436,15 @@ onBeforeUnmount(() => {
   --s-ink: #eef0f7;
   --s-soft: #8a91aa;
   --s-cobalt: #6b78ff;
-  --s-violet: #b48cff;
-  --s-cyan: #4fd1ff;
-  --s-mint: #2fd69e;
-  --s-red: #ff5a52;
+  --s-violet: #e0782e;
+  --s-cyan: #8f9bff;
+  --s-mint: #aab3ff;
+  --s-red: #ff9a5c;
 }
 .tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 1px solid var(--rule);
+  gap: 1rem;
 }
 .tabs button {
   position: relative;
@@ -454,17 +454,11 @@ onBeforeUnmount(() => {
   padding: 1rem 1rem 1.2rem 0;
   background: none;
   border: 0;
-  border-right: 1px solid var(--rule-soft);
+  border-top: 2px solid var(--rule-soft);
   font: 600 0.98rem/1.2 var(--sans);
   color: var(--ink-soft);
   text-align: left;
   cursor: pointer;
-}
-.tabs button + button {
-  padding-left: 1rem;
-}
-.tabs button:last-child {
-  border-right: 0;
 }
 .tabs button[aria-selected='true'],
 .tabs button:hover {
@@ -478,14 +472,14 @@ onBeforeUnmount(() => {
   position: absolute;
   left: 0;
   right: 0;
-  top: -1px;
+  top: -2px;
   height: 2px;
   overflow: hidden;
 }
 .bar i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, var(--s-cobalt), var(--s-violet), var(--s-mint));
+  background: var(--seal);
   transform-origin: left;
   transform: scaleX(0);
 }
@@ -495,7 +489,8 @@ onBeforeUnmount(() => {
   position: relative;
   margin-top: 1.2rem;
   padding: clamp(18px, 4.5vw, 64px);
-  background: #07080d;
+  background: #060a3a;
+  border-radius: var(--radius);
   overflow: hidden;
   isolation: isolate;
   perspective: 1600px;
@@ -507,22 +502,12 @@ onBeforeUnmount(() => {
   z-index: -1;
   background:
     radial-gradient(38% 42% at 18% 22%, rgba(43, 59, 255, 0.85), transparent 70%),
-    radial-gradient(32% 38% at 82% 16%, rgba(180, 140, 255, 0.7), transparent 70%),
-    radial-gradient(36% 40% at 86% 84%, rgba(47, 214, 158, 0.55), transparent 70%),
-    radial-gradient(34% 38% at 14% 86%, rgba(79, 209, 255, 0.6), transparent 70%),
-    radial-gradient(24% 28% at 52% 56%, rgba(255, 90, 82, 0.28), transparent 70%);
+    radial-gradient(32% 38% at 82% 16%, rgba(224, 120, 46, 0.62), transparent 70%),
+    radial-gradient(36% 40% at 86% 84%, rgba(43, 59, 255, 0.7), transparent 70%),
+    radial-gradient(34% 38% at 14% 86%, rgba(107, 120, 255, 0.6), transparent 70%),
+    radial-gradient(24% 28% at 52% 56%, rgba(43, 59, 255, 0.5), transparent 70%);
   filter: blur(30px) saturate(1.2);
   animation: drift 22s ease-in-out infinite alternate;
-}
-.backdrop::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px) 0 0 / 48px 48px,
-    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px) 0 0 / 48px 48px;
-  mask-image: radial-gradient(70% 70% at 50% 50%, #000, transparent);
 }
 @keyframes drift {
   to {
@@ -562,7 +547,7 @@ onBeforeUnmount(() => {
   background: var(--s-red);
 }
 .dots i:nth-child(2) {
-  background: #ffc94d;
+  background: #e0782e;
 }
 .dots i:nth-child(3) {
   background: var(--s-mint);
@@ -793,10 +778,10 @@ onBeforeUnmount(() => {
   background: linear-gradient(135deg, var(--s-cobalt), #3542ff);
 }
 .s-violet {
-  background: linear-gradient(135deg, var(--s-violet), #8257ff);
+  background: linear-gradient(135deg, var(--s-violet), #b4560f);
 }
 .s-cyan {
-  background: linear-gradient(135deg, var(--s-cyan), #2b8cff);
+  background: linear-gradient(135deg, var(--s-cyan), #5a67ff);
 }
 .pill {
   margin-left: auto;
@@ -806,8 +791,8 @@ onBeforeUnmount(() => {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--s-mint);
-  background: rgba(47, 214, 158, 0.12);
-  border: 1px solid rgba(47, 214, 158, 0.35);
+  background: rgba(170,179,255, 0.12);
+  border: 1px solid rgba(170,179,255, 0.35);
 }
 
 .sheet {
@@ -894,8 +879,8 @@ onBeforeUnmount(() => {
   background: linear-gradient(var(--s-cyan), var(--s-cobalt));
 }
 .bars i.hot {
-  background: linear-gradient(var(--s-red), #ff8a5c);
-  box-shadow: 0 0 16px rgba(255, 90, 82, 0.7);
+  background: linear-gradient(var(--s-red), #e0782e);
+  box-shadow: 0 0 16px rgba(255,154,92, 0.7);
   opacity: 1;
 }
 
@@ -988,7 +973,7 @@ onBeforeUnmount(() => {
   height: 2px;
   z-index: 2;
   background: linear-gradient(90deg, transparent, var(--s-cyan), var(--s-violet), transparent);
-  box-shadow: 0 0 24px 4px rgba(79, 209, 255, 0.45);
+  box-shadow: 0 0 24px 4px rgba(143,155,255, 0.45);
 }
 .ib-detail {
   position: relative;
@@ -1058,7 +1043,7 @@ onBeforeUnmount(() => {
   width: 18px;
   height: 18px;
   border-radius: 4px;
-  background: rgba(47, 214, 158, 0.16);
+  background: rgba(170,179,255, 0.16);
   color: var(--s-mint);
   font-weight: 700;
 }
@@ -1122,7 +1107,7 @@ onBeforeUnmount(() => {
 }
 .acts .primary {
   background: var(--s-mint);
-  color: #07130e;
+  color: #0b0d14;
   font-weight: 500;
 }
 .acts .ghost {
@@ -1207,9 +1192,9 @@ onBeforeUnmount(() => {
   align-items: center;
   padding: 0.8rem;
   border-radius: 8px;
-  background: rgba(47, 214, 158, 0.1);
-  border: 1px solid rgba(47, 214, 158, 0.4);
-  box-shadow: 0 0 40px -10px rgba(47, 214, 158, 0.6);
+  background: rgba(170,179,255, 0.1);
+  border: 1px solid rgba(170,179,255, 0.4);
+  box-shadow: 0 0 40px -10px rgba(170,179,255, 0.6);
 }
 .verdict b {
   font-size: 1rem;

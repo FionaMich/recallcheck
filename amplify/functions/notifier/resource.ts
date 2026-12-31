@@ -1,7 +1,7 @@
 import { defineFunction } from '@aws-amplify/backend'
 
 export const notifier = defineFunction({
-  // Reads alerts through AppSync, like the Signer and Writer: same stack, no data <-> function cycle.
+  // One stack for every agent: the bus points at the functions and the functions point at the bus.
   resourceGroupName: 'data',
   name: 'notifier',
   entry: './handler.ts',

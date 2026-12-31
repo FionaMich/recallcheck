@@ -1,0 +1,26 @@
+{
+  "name": "recallcheck",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  // scripts/publish-site.sh builds the site and hosting/server.mjs into .amplify and uploads that (deploy --prebuilt).
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": ".amplify"
+  },
+  "backend": {
+    "auth": {
+      "appName": "RecallCheck",
+      "emailAndPassword": {
+        "enabled": true,
+        "requireEmailVerification": true,
+        "minPasswordLength": 12
+      },
+      "plugins": {
+        "twoFactor": { "enabled": true }
+      }
+    }
+  }
+}

@@ -63,6 +63,11 @@ shot 09-amplify-skill/01-installed \
 shot 09-amplify-skill/02-used 'python3 scripts/amplify-skill-proof.py used'
 shot 09-amplify-skill/03-hosting \
   "aws amplify get-app --profile recallcheck --region eu-north-1 --app-id d3nvjgcuue3k65 --query 'app.{name:name,platform:platform,defaultDomain:defaultDomain,tags:tags,rewrites:length(customRules)}' --output yaml" \
-  'curl -sI https://main.d3nvjgcuue3k65.amplifyapp.com/recall/sample | grep -iE "^(HTTP|content-type|strict|x-frame|x-cache)"'
+  'curl -sI https://recallcheck.amplify.app/recall/sample | grep -iE "^(HTTP|content-type|strict|x-frame|x-cache)"'
 shot 11-markets/01-watchers \
   "for m in us ca eu; do f=\$($lambda list-functions --query \"Functions[?contains(FunctionName, 'watcher\$m')].FunctionName | [0]\" --output text); $lambda invoke --function-name \"\$f\" --cli-read-timeout 320 --cli-binary-format raw-in-base64-out --payload '{}' /tmp/watcher-\$m.json > /dev/null && echo \"\${m^^}  \$(cat /tmp/watcher-\$m.json)\"; done"
+shot 13-gen-3/01-access-rules 'make -s test-access'
+shot 13-gen-3/02-live-database \
+  "aws amplifygen3 app get --profile recallcheck --region eu-north-1 --app recallcheck --query 'Backend.{status:Status,database:DatabaseUsage}' --output yaml" \
+  'key=$(aws amplifygen3 backend info --profile recallcheck --region eu-north-1 --app recallcheck --env production --query PublishableKey --output text)' \
+  'curl -s -H "apikey: $key" "https://recallcheck.backend.amplify.app/rest/households?select=id" | jq "{code, hint: .hint[:95]}"'
