@@ -525,7 +525,7 @@ Each model call has a token cap: 300 for the Checker and 450 for the Writer. The
 | Live at a public URL during judging | https://recallcheck.amplify.app |
 | The Amplify skill installed in the AWS Agent Toolkit and used to build the app | The toolkit's own `aws agent-toolkit list-installed-skills` lists `aws-amplify` (v3) as installed for Claude Code, the coding agent used to build RecallCheck. `python3 scripts/amplify-skill-proof.py used` reads the build's own session logs: 18 uses, from scaffolding to hosting to the review of "Ask the recalls". Screenshots: [step 09](#how-this-was-built). "Ask the recalls" was checked against the skill and reworked to follow it: [what it read and changed](.github/readme/12-ask-the-recalls/amplify-skill.md). |
 | A public GitHub repository with a README | This repository, MIT licence |
-| A demo video under three minutes | https://youtu.be/RonEn_hw-X0 (2 min 58 s) |
+| A demo video under three minutes | https://youtu.be/iwSsc_3W13I (2 min 57 s) |
 | A Builder Center article of at least 500 words | [RecallCheck: Is My Medicine Recalled?](https://builder.aws.com/project/3NSkaHmuBoilnIOI5W4fYGOYgU3/recallcheck-is-my-medicine-recalled-scan-the-barcode-check-the-batch) |
 | One category tag | `#social-good` |
 
