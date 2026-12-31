@@ -52,7 +52,7 @@ const CLASSES: Record<string, string> = {
   'DHPC: quality defect': 'A letter to doctors and pharmacists about a fault in how some batches were made.',
 }
 /** The same colour for each regulator as on the home page. */
-const WORLD: Partial<Record<RecallNotice['source'], string>> = { HealthCanada: 'teal', EMA: 'amber' }
+const WORLD: Partial<Record<RecallNotice['source'], string>> = { HealthCanada: 'navy', EMA: 'amber' }
 const SOURCE: Record<RecallNotice['source'], string> = { openFDA: 'FDA', HealthCanada: 'Health Canada', TGA: 'TGA', HPRA: 'HPRA', EMA: 'EMA' }
 /** NDC in the US, DIN in Canada; EU letters name the medicine, not a pack code. */
 const system = computed(() => notice.value?.products[0]?.system ?? (notice.value?.market === 'EU' ? null : 'NDC'))
@@ -220,7 +220,7 @@ onBeforeUnmount(() => {
 
   <article v-else ref="root" class="recall">
     <header class="scene" :class="WORLD[notice.source]">
-      <WaveField low="#6f7dff" high="#b9f3ff" />
+      <WaveField low="#6f7dff" high="#ffc48f" />
       <div class="wrap">
       <p class="tag live">Recall · {{ notice.classification }} · {{ SOURCE[notice.source] }} {{ notice.sourceId }}</p>
       <h1 data-split="load">{{ notice.title }}</h1>

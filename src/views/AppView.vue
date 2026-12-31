@@ -30,7 +30,7 @@ const GETS: { icon: PictogramName; title: string }[] = [
 <template>
   <MedicineDesk v-if="user" :two-step="user.twoFactorEnabled === true" @sign-out="signOut" />
   <section v-else class="scene">
-    <WaveField low="#6f7dff" high="#b9f3ff" />
+    <WaveField low="#6f7dff" high="#ffc48f" />
     <div class="wrap" :class="{ split: backendConfigured }">
     <template v-if="backendConfigured">
       <aside class="intro">
@@ -89,8 +89,11 @@ const GETS: { icon: PictogramName; title: string }[] = [
 }
 .gets {
   list-style: none;
-  margin: 0;
-  padding: 0;
+  margin: 1rem 0 0;
+  padding: 1.1rem 0.8rem;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--stage-out) 62%, transparent);
+  backdrop-filter: blur(14px);
   max-width: 34rem;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -99,14 +102,11 @@ const GETS: { icon: PictogramName; title: string }[] = [
   display: grid;
   justify-items: start;
   gap: 0.5rem;
-  padding: 0.9rem 0.8rem 0 0;
+  padding: 0 0.4rem;
   color: var(--amber);
   font-weight: 600;
   font-size: 0.9rem;
   line-height: 1.3;
-}
-.gets li + li {
-  padding-left: 0.8rem;
 }
 .gets li span {
   color: var(--ink);

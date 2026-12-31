@@ -29,7 +29,7 @@ const RECALLS = [
     link: 'Check your pack',
   },
   {
-    world: 'teal',
+    world: 'navy',
     piece: 'tablet',
     place: 'Canada',
     title: 'Teva-5 ASA, 400 mg',
@@ -208,7 +208,7 @@ onBeforeUnmount(() => unwire())
       </header>
       <div class="case-grid">
         <figure class="photo" data-wipe>
-          <img :src="bottleSrc" alt="An amber prescription bottle on its side, green capsules spilling onto a dark table" width="1200" height="1500" data-parallax="8" />
+          <img :src="bottleSrc" alt="An amber prescription bottle on its side, amber capsules spilling onto a dark table" width="1200" height="1500" data-parallax="8" />
         </figure>
         <div class="sheet card-box">
           <table class="spec">
@@ -314,8 +314,8 @@ onBeforeUnmount(() => unwire())
     </section>
 
     <section class="wrap close">
-      <div class="scene teal cta">
-        <WaveField low="#2fd69e" high="#9fe8ff" />
+      <div class="scene navy cta">
+        <WaveField low="#6f7dff" high="#ffc48f" />
         <h2 data-split>Don't trust us. Check the signature.</h2>
         <p>Your browser rebuilds the receipt and checks its signature against our public key.</p>
         <RouterLink :to="verifyLink" class="btn" data-magnetic>Open the verifier</RouterLink>

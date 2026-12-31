@@ -1,6 +1,6 @@
 /* RecallCheck: every page opens on a full-width coloured stage with a 3D scene, then continues in soft rounded
-   cards. Mono is kept for codes, lots and hashes. Cobalt is the signal colour, mint means verified, red means
-   refused, and the amber of a pharmacy bottle is for illustrations only, never for a verdict.
+   cards. Mono is kept for codes, lots and hashes. Three colours only: blue, amber and white, with ink for
+   text. Blue also means verified and burnt amber a warning, always beside words that say which.
    Light by default; dark follows the system unless the toggle chose one (data-theme on <html>). */
 
 /* The stage's three colours are registered, so a page can change them and the gradient fades between them. */
@@ -31,9 +31,9 @@
   --seal: #2b3bff;
   --seal-deep: #1f2bd1;
   --on-seal: #ffffff;
-  --ok: #00a876;
-  --ok-deep: #00764f;
-  --bad: #d92d26;
+  --ok: #2b3bff;
+  --ok-deep: #1f2bd1;
+  --bad: #b8430b;
   --amber: #c0611a;
   --amber-deep: #9a4a10;
   --shadow: rgb(11 13 18 / 0.14);
@@ -62,9 +62,9 @@
   --seal: #6b78ff;
   --seal-deep: #a3abff;
   --on-seal: #0a0b0e;
-  --ok: #2fd69e;
-  --ok-deep: #45e0ac;
-  --bad: #ff5a52;
+  --ok: #6b78ff;
+  --ok-deep: #a3abff;
+  --bad: #ff9a5c;
   --amber: #e0782e;
   --amber-deep: #f29a55;
   --shadow: rgb(0 0 0 / 0.5);
@@ -81,9 +81,9 @@
     --seal: #6b78ff;
     --seal-deep: #a3abff;
     --on-seal: #0a0b0e;
-    --ok: #2fd69e;
-    --ok-deep: #45e0ac;
-    --bad: #ff5a52;
+    --ok: #6b78ff;
+    --ok-deep: #a3abff;
+    --bad: #ff9a5c;
     --amber: #e0782e;
     --amber-deep: #f29a55;
     --shadow: rgb(0 0 0 / 0.5);
@@ -285,9 +285,9 @@ input:focus {
   --seal: #ffffff;
   --seal-deep: #ffffff;
   --on-seal: var(--stage-out);
-  --ok: #4be3b0;
-  --ok-deep: #7ff0cb;
-  --bad: #ffb4ae;
+  --ok: #ffffff;
+  --ok-deep: #ffffff;
+  --bad: #ffb072;
   --amber: #ffb072;
   color-scheme: dark;
   position: relative;
@@ -309,10 +309,10 @@ input:focus {
   position: relative;
   z-index: 1;
 }
-.scene.teal {
-  --stage-in: #08705f;
-  --stage-mid: #044e3b;
-  --stage-out: #011411;
+.scene.navy {
+  --stage-in: #1b2a8f;
+  --stage-mid: #0f1858;
+  --stage-out: #050822;
 }
 .scene.amber {
   --stage-in: #b4560f;

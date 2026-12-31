@@ -48,7 +48,7 @@ function drawLabel(g: CanvasRenderingContext2D, l: StageLabel) {
   text(l.name, 210, `700 150px ${font('--display')}`)
   text(l.strength, 310, `500 78px ${font('--sans')}`)
   text(l.code, 440, `600 78px ${font('--mono')}`)
-  text(l.lot, 560, `600 88px ${font('--mono')}`, '#b3261e')
+  text(l.lot, 560, `600 88px ${font('--mono')}`, '#b8430b')
   text('Synthetic illustration', 672, `500 56px ${font('--sans')}`, '#4a505c')
 }
 

@@ -100,8 +100,8 @@ watch(
 
 <template>
   <section>
-    <div class="scene teal">
-    <WaveField low="#2fd69e" high="#9fe8ff" />
+    <div class="scene navy">
+    <WaveField low="#6f7dff" high="#ffc48f" />
     <div class="wrap top">
     <div class="intro">
       <h1>Check that an alert is genuine.</h1>
@@ -178,7 +178,10 @@ watch(
 .proves {
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 1.1rem 0.8rem;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--stage-out) 62%, transparent);
+  backdrop-filter: blur(14px);
   width: 100%;
   max-width: 26rem;
   display: grid;
@@ -188,7 +191,7 @@ watch(
   display: grid;
   justify-items: center;
   gap: 0.5rem;
-  padding: 0.9rem 0.4rem 0;
+  padding: 0 0.4rem;
   text-align: center;
   color: var(--amber);
   font-size: 0.8rem;

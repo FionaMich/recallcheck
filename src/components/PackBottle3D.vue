@@ -69,7 +69,7 @@ class Spring {
 function tokens() {
   const css = getComputedStyle(document.documentElement)
   const v = (n: string, f: string) => css.getPropertyValue(n).trim() || f
-  return { seal: v('--seal', '#2b3bff'), ok: v('--ok', '#00a876'), bad: v('--bad', '#d92d26'), mono: v('--mono', 'monospace'), display: v('--display', 'sans-serif'), sans: v('--sans', 'sans-serif'), ink: v('--ink', '#0b0d12') }
+  return { seal: v('--seal', '#2b3bff'), ok: v('--ok', '#2b3bff'), bad: v('--bad', '#b8430b'), mono: v('--mono', 'monospace'), display: v('--display', 'sans-serif'), sans: v('--sans', 'sans-serif'), ink: v('--ink', '#0b0d12') }
 }
 
 /** The printed label, drawn as the flat diagram draws it. A real label is white paper in either theme. */
@@ -235,7 +235,7 @@ onMounted(() => {
   shadow.rotation.x = -Math.PI / 2
   shadow.position.set(-0.7, -1.42, 0)
   scene.add(shadow)
-  // A halo behind the bottle that flashes green or red with the answer.
+  // A halo behind the bottle that flashes blue or burnt amber with the answer.
   const haloMat = new THREE.MeshBasicMaterial({ map: radial('rgba(255,255,255,1)'), transparent: true, opacity: 0, depthWrite: false })
   const halo = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 5.2), haloMat)
   halo.position.set(-0.7, 0.1, -1.6)

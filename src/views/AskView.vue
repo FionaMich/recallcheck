@@ -42,7 +42,7 @@ async function rate(feedback: 'up' | 'down') {
 <template>
   <article class="ask">
     <header class="scene">
-      <WaveField low="#6f7dff" high="#b9f3ff" />
+      <WaveField low="#6f7dff" high="#ffc48f" />
       <div class="wrap hero">
       <div>
         <h1>Ask in your own words.</h1>
