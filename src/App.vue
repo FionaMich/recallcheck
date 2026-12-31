@@ -75,7 +75,7 @@ watch(
         <li><RouterLink to="/pharmacy">Pharmacy mode</RouterLink></li>
         <li><RouterLink to="/verify">Verify a receipt</RouterLink></li>
         <li><a href="https://github.com/FionaMich/recallcheck">Source, MIT licence</a></li>
-        <li>AWS Amplify Gen 2 · eu-north-1</li>
+        <li>AWS Amplify Gen 3 · eu-north-1</li>
       </ul>
     </div>
     <p ref="mark" class="mark" aria-hidden="true">RecallCheck</p>

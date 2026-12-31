@@ -3,7 +3,7 @@
 import { chromium } from 'playwright'
 import { mkdirSync } from 'node:fs'
 
-const site = process.argv[2] ?? process.env.RECALLCHECK_SITE_URL ?? 'https://main.d3nvjgcuue3k65.amplifyapp.com'
+const site = process.argv[2] ?? process.env.RECALLCHECK_SITE_URL ?? 'https://recallcheck.amplify.app'
 const dir = '.github/readme/10-live-site'
 mkdirSync(dir, { recursive: true })
 

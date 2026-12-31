@@ -38,10 +38,11 @@ cfnUserPool.policies = {
 }
 
 // ---------------------------------------------------------------- Data: recovery
+// Accounts, households, medicines and alerts now live in the Amplify Gen 3 database (migrations/). These tables
+// and the Cognito pool hold what was saved before the move, and nothing reads them; AppSync still serves Ask.
 for (const table of Object.values(backend.data.resources.cfnResources.amplifyDynamoDbTables)) {
   table.pointInTimeRecoveryEnabled = true
 }
-const medicineTable = backend.data.resources.tables['Medicine']!
 
 // ---------------------------------------------------------------- Pipeline resources
 // They live in the functions' own stack (the data stack, via resourceGroupName): the bus's rules point
@@ -175,11 +176,13 @@ for (const w of [fn.watcherUs, fn.watcherCa, fn.watcherEu]) {
 }
 for (const f of [fn.matcher, fn.checker, fn.signer, fn.writer, fn.recall, fn.publicApi]) noticeBucket.grantRead(f)
 
-setEnv(['matcher', 'checker'], { MEDICINE_TABLE: medicineTable.tableName })
-for (const f of [fn.matcher, fn.checker]) {
-  medicineTable.grantReadData(f)
-  // Amplify's table is imported without its indexes, so grantReadData leaves byProductKey and byMarket out.
-  f.addToRolePolicy(new iam.PolicyStatement({ actions: ['dynamodb:Query'], resources: [`${medicineTable.tableArn}/index/*`] }))
+// The Gen 3 database, reached with each agent's own role. `make deploy` reads both values from the live app.
+const gen3Url = process.env.RECALLCHECK_BACKEND_URL
+const gen3Arn = process.env.RECALLCHECK_BACKEND_ARN
+if (!gen3Url || !gen3Arn) throw new Error('Set RECALLCHECK_BACKEND_URL and RECALLCHECK_BACKEND_ARN: use make deploy, not ampx on its own.')
+setEnv(['matcher', 'checker', 'signer', 'writer', 'notifier'], { AMPLIFY_BACKEND_URL: gen3Url })
+for (const f of [fn.matcher, fn.checker, fn.signer, fn.writer, fn.notifier]) {
+  f.addToRolePolicy(new iam.PolicyStatement({ actions: ['amplifygen3:Connect'], resources: [gen3Arn] }))
 }
 
 setEnv(['signer', 'publicApi'], { RECEIPTS_TABLE: receipts.tableName, SIGNING_KEY_ID: signingKey.keyId })
@@ -191,16 +194,13 @@ signingKey.grant(fn.publicApi, 'kms:GetPublicKey')
 // ---------------------------------------------------------------- Alert email (Resend)
 // The key lives in SSM, set by a person (`make email-key`); missing, the Notifier skips and logs.
 const resendKeyParam = '/recallcheck/resend-api-key'
-const { userPool } = backend.auth.resources
 setEnv(['notifier'], {
-  USER_POOL_ID: userPool.userPoolId,
   RESEND_KEY_PARAM: resendKeyParam,
   // Resend's shared sender until a domain is verified; it then delivers only to the Resend account's own address.
   EMAIL_FROM: process.env.RECALLCHECK_EMAIL_FROM ?? 'RecallCheck <onboarding@resend.dev>',
-  // make deploy sets RECALLCHECK_SITE_URL to the Amplify Hosting site; a bare sandbox links to the local dev server.
+  // make deploy sets RECALLCHECK_SITE_URL to the public site.
   SITE_URL: process.env.RECALLCHECK_SITE_URL ?? 'http://localhost:5179',
 })
-fn.notifier.addToRolePolicy(new iam.PolicyStatement({ actions: ['cognito-idp:AdminGetUser'], resources: [userPool.userPoolArn] }))
 fn.notifier.addToRolePolicy(
   new iam.PolicyStatement({
     actions: ['ssm:GetParameter'],
@@ -301,6 +301,8 @@ for (const { id, metric, threshold, says, clears } of [
   { id: 'IndexerErrors', metric: errors(fn.indexer), threshold: 1, says: 'A recall notice could not be indexed for the Ask page.', clears: true },
   { id: 'AskSlow', metric: askMetric('AskLatency', 'p95'), threshold: 10_000, says: 'One answer in twenty took 10 seconds or more.', clears: true },
   { id: 'EvaluatorErrors', metric: errors(fn.evaluator), threshold: 1, says: 'The nightly evaluation of the Ask page could not finish.', clears: true },
+  // The nightly re-run makes the Matcher read the database every day, so a paused or unreachable database shows here.
+  { id: 'MatcherErrors', metric: errors(fn.matcher), threshold: 1, says: 'The Matcher failed: check that the Gen 3 database answers and is not paused (aws amplifygen3 app get --app recallcheck).', clears: true },
   // No all-clear email for these two: the metric goes quiet after five minutes, which does not mean it is put right.
   {
     id: 'AnswersRolledBack',

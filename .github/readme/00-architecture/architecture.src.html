@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Rebuild (icons are fetched at build time and never committed; AWS allows them in diagrams only):
-  python3 ~/.claude/skills/stack-diagram/scripts/fetch_icons.py /tmp/icons "aws:aws/AWS-Cloud-logo" "region:aws/Region" "amplify:aws/amplify" "cognito:aws/cognito" "appsync:aws/appsync" "dynamodb:aws/dynamodb" "lambda:aws/lambda" "eventbridge:aws/eventbridge" "s3:aws/s3" "bedrock:aws/bedrock" "kms:aws/kms" "fda:lucide/landmark" "verify:lucide/badge-check"
+  python3 ~/.claude/skills/stack-diagram/scripts/fetch_icons.py /tmp/icons "aws:aws/AWS-Cloud-logo" "region:aws/Region" "amplify:aws/amplify" "dynamodb:aws/dynamodb" "lambda:aws/lambda" "eventbridge:aws/eventbridge" "s3:aws/s3" "bedrock:aws/bedrock" "kms:aws/kms" "fda:lucide/landmark" "verify:lucide/badge-check"
   cp ~/.claude/skills/stack-diagram/assets/generic/user.svg /tmp/icons/
   python3 ~/.claude/skills/stack-diagram/scripts/build.py .github/readme/00-architecture/architecture.src.html /tmp/icons /tmp/architecture.html --fonts ~/.claude/skills/stack-diagram/assets/fonts
   node scripts/render-diagram.mjs /tmp/architecture.html .github/readme/00-architecture/architecture.png
@@ -181,7 +181,7 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
       <div class="kicker">RecallCheck / AWS Builder Center hackathon / December 2026</div>
       <h1>RecallCheck architecture</h1>
     </div>
-    <p class="lede">Every resource is defined in TypeScript with AWS Amplify Gen 2. Agents pass typed events on one bus; only the Checker and Writer call a model. Three Watchers read the regulators' open data; the Notifier emails households that said yes.</p>
+    <p class="lede">The site, sign-in and database run on AWS Amplify Gen 3; the agents are Lambda functions. They pass typed events on one bus; only the Checker and Writer call a model. Three Watchers read the regulators' open data; the Notifier emails households that said yes.</p>
   </header>
   <div class="scroller">
   <div class="canvas">
@@ -262,19 +262,19 @@ path.aws { stroke: var(--color-ink); stroke-width:1.6; fill:none; }
     </div>
     <div class="node" style="left:254px;top:170px;width:152px;">
       <div class="tile bare"><img src="%%ICON_amplify%%" alt=""></div>
-      <div class="name"><span>AWS Amplify Hosting</span></div><div class="role"><span>Vue 3 web app</span></div>
+      <div class="name"><span>AWS Amplify Gen 3</span></div><div class="role"><span>Vue 3 web app</span></div>
     </div>
     <div class="node" style="left:434px;top:170px;width:152px;">
-      <div class="tile bare"><img src="%%ICON_cognito%%" alt=""></div>
-      <div class="name"><span>Amazon Cognito</span></div><div class="role"><span>email, TOTP MFA</span></div>
+      <div class="tile bare"><img src="%%ICON_amplify%%" alt=""></div>
+      <div class="name"><span>Amplify sign-in</span></div><div class="role"><span>email, two-step codes</span></div>
     </div>
     <div class="node" style="left:624px;top:170px;">
-      <div class="tile bare"><img src="%%ICON_appsync%%" alt=""></div>
-      <div class="name"><span>AWS AppSync</span></div><div class="role"><span>GraphQL, live alerts</span></div>
+      <div class="tile bare"><img src="%%ICON_amplify%%" alt=""></div>
+      <div class="name"><span>Data API</span></div><div class="role"><span>rules for each row</span></div>
     </div>
     <div class="node" style="left:794px;top:170px;width:152px;">
-      <div class="tile bare"><img src="%%ICON_dynamodb%%" alt=""></div>
-      <div class="name"><span>Amazon DynamoDB</span></div><div class="role"><span>app data tables</span></div>
+      <div class="tile bare"><img src="%%ICON_amplify%%" alt=""></div>
+      <div class="name"><span>Amplify PostgreSQL</span></div><div class="role"><span>households, packs, alerts</span></div>
     </div>
     <div class="node" style="left:264px;top:380px;">
       <div class="tile bare"><img src="%%ICON_lambda%%" alt=""></div>

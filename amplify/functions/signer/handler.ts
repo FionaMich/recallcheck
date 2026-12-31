@@ -1,19 +1,11 @@
-import { getAmplifyDataClientConfig } from '@aws-amplify/backend/function/runtime'
 import type { EventBridgeHandler } from 'aws-lambda'
-import { Amplify } from 'aws-amplify'
-import { generateClient } from 'aws-amplify/data'
-import { env } from '$amplify/env/signer'
-import type { Schema } from '../../data/resource'
 import { readNotice } from '../shared/archive'
+import { database, rows } from '../shared/database'
 import { emit, type EventMap } from '../shared/events'
 import { sha256Hex } from '../shared/hash'
 import { putReceipt } from '../shared/receipts'
 import type { Receipt } from '../shared/receipt'
 import { signReceipt } from './sign'
-
-const { resourceConfig, libraryOptions } = await getAmplifyDataClientConfig(env)
-Amplify.configure(resourceConfig, libraryOptions)
-const client = generateClient<Schema>()
 
 /** The same (notice, medicine) pair always gets the same alert ID, so retries and re-runs collapse. */
 function alertIdFor(noticeHash: string, medicineId: string): string {
@@ -25,11 +17,14 @@ export const handler: EventBridgeHandler<'CheckedMatch.v1', EventMap['CheckedMat
   const m = event.detail
   const alertId = alertIdFor(m.noticeHash, m.medicineId)
   // Idempotency: the alert ID is derived from the pair, so an existing alert means this pair is done.
-  // Checked before signing, and AppSync refuses a second create with the same ID if two runs race.
-  if ((await client.models.Alert.get({ id: alertId })).data) return
+  // Checked before signing, and the primary key refuses a second create if two runs race.
+  if (await rows(database().from('alerts').select('id').eq('id', alertId).maybeSingle())) return
 
-  const [notice, med] = await Promise.all([readNotice(m.noticeHash), client.models.Medicine.get({ id: m.medicineId })])
-  if (!med.data) return
+  const [notice, med] = await Promise.all([
+    readNotice(m.noticeHash),
+    rows(database().from('medicines').select('household_id, owner_id, market, code_system, product_code').eq('id', m.medicineId).maybeSingle()),
+  ])
+  if (!med) return
 
   const receipt: Receipt = {
     v: 1,
@@ -39,7 +34,7 @@ export const handler: EventBridgeHandler<'CheckedMatch.v1', EventMap['CheckedMat
     noticeId: notice.sourceId,
     noticeHash: notice.sourceHash,
     noticeUrl: notice.url,
-    product: med.data.codeSystem && med.data.productCode ? { system: med.data.codeSystem, code: med.data.productCode } : null,
+    product: med.code_system && med.product_code ? { system: med.code_system, code: med.product_code } : null,
     lotListed: notice.lots.length > 0,
     verdict: m.verdict,
     rule: m.rule,
@@ -52,26 +47,31 @@ export const handler: EventBridgeHandler<'CheckedMatch.v1', EventMap['CheckedMat
 
   // A checker disagreement or a name-only match holds the message for a person to review.
   const held = m.stance === 'disagree' || m.verdict === 'name_candidate'
-  const created = await client.models.Alert.create({
-    id: alertId,
-    householdId: m.householdId,
-    medicineId: m.medicineId,
-    market: notice.market,
-    noticeHash: notice.sourceHash,
-    receiptHash: signed.receiptHash,
-    noticeTitle: notice.title,
-    noticeUrl: notice.url,
-    verdict: m.verdict,
-    checkerStance: m.stance,
-    checkerReason: m.reason,
-    messageStatus: held ? 'held_for_review' : 'drafting',
-    owner: med.data.owner ?? undefined,
-    caregivers: med.data.caregivers?.filter((c): c is string => !!c) ?? [],
-  })
-  if (created.errors?.length) {
-    if (created.errors.some((e) => /conditional/i.test(e.message))) return // a racing run created it first
-    throw new Error(`Alert create failed: ${created.errors.map((e) => e.message).join('; ')}`)
-  }
+  // With ignoreDuplicates a racing run that created it first leaves nothing to insert, and nothing is returned.
+  const created = await rows(
+    database()
+      .from('alerts')
+      .upsert(
+        {
+          id: alertId,
+          household_id: med.household_id,
+          owner_id: med.owner_id,
+          market: med.market,
+          medicine_id: m.medicineId,
+          notice_hash: notice.sourceHash,
+          receipt_hash: signed.receiptHash,
+          notice_title: notice.title,
+          notice_url: notice.url,
+          verdict: m.verdict,
+          checker_stance: m.stance,
+          checker_reason: m.reason,
+          message_status: held ? 'held_for_review' : 'drafting',
+        },
+        { onConflict: 'id', ignoreDuplicates: true },
+      )
+      .select('id'),
+  )
+  if (!created?.length) return
 
   await emit('AlertSigned.v1', [{ alertId, receiptHash: signed.receiptHash, noticeHash: notice.sourceHash, market: notice.market }])
   console.log(JSON.stringify({ agent: 'signer', receipt: signed.receiptHash.slice(0, 12), held }))

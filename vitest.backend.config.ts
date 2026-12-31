@@ -5,7 +5,7 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['amplify/**/*.test.ts', 'evals/**/*.test.ts', 'src/lib/**/*.spec.ts'],
+    include: ['amplify/**/*.test.ts', 'evals/**/*.test.ts', 'src/lib/**/*.spec.ts', 'hosting/*.test.mjs'],
     exclude: ['**/node_modules/**'],
   },
 })

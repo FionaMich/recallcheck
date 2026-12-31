@@ -2,10 +2,10 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 PROFILE ?= recallcheck
-# The public site on Amplify Hosting; the Notifier's email links point here.
-export RECALLCHECK_SITE_URL ?= https://main.d3nvjgcuue3k65.amplifyapp.com
+# The public site; the Notifier's email links point here.
+export RECALLCHECK_SITE_URL ?= https://recallcheck.amplify.app
 
-.PHONY: help install lint typecheck test test-edge eval test-e2e screenshots deploy site budget alarm-email email-key destroy test-all index evaluate rollback-drill restore \
+.PHONY: help install lint typecheck test test-edge test-access eval test-e2e screenshots deploy site budget alarm-email email-key destroy test-all index evaluate rollback-drill restore \
         up seed test-contract chaos load interview test-mcp cluster-up chain chain-bench
 
 help: ## List the commands
@@ -38,11 +38,17 @@ test-e2e: ## Playwright journeys (needs the dev server and Playwright's browser)
 screenshots: ## Take every README terminal screenshot again, in real terminal windows
 	bash scripts/readme-shots.sh
 
-deploy: ## Deploy a personal Amplify sandbox once (needs `aws login --profile $(PROFILE)`)
-	npx ampx sandbox --once --profile $(PROFILE)
+GEN3 = aws amplifygen3 backend info --profile $(PROFILE) --region eu-north-1 --app recallcheck --env production --output text --query
 
-site: ## Build the web app and publish it to Amplify Hosting (the backend must be deployed first)
-	scripts/publish-site.sh $(PROFILE)
+deploy: ## Deploy the agents once, pointed at the live database (needs `aws login --profile $(PROFILE)`)
+	set -e; RECALLCHECK_BACKEND_URL="$$($(GEN3) BackendUrl)"; RECALLCHECK_BACKEND_ARN="$$($(GEN3) BranchArn)"; \
+	  export RECALLCHECK_BACKEND_URL RECALLCHECK_BACKEND_ARN; npx ampx sandbox --once --profile $(PROFILE)
+
+site: ## Publish the web app, sign-in settings and new migrations to Amplify Gen 3 (ENV=preview to try them first)
+	scripts/publish-site.sh $(PROFILE) $(or $(ENV),production)
+
+test-access: ## Who can read and change what in the database (needs Docker and `aws amplifygen3 local run`)
+	AMPLIFY_BACKEND_URL=http://localhost:3001 AMPLIFY_BACKEND_PUBLISHABLE_KEY=hpk_v1.local node scripts/check-access.mjs
 
 budget: ## Create or update the $$5 a month Bedrock budget alarm (Budgets is global, not in CloudFormation here)
 	PROFILE=$(PROFILE) scripts/budget.sh

@@ -1,14 +1,24 @@
 <script setup lang="ts">
-import { Authenticator, useAuthenticator } from '@aws-amplify/ui-vue'
-import '@aws-amplify/ui-vue/styles.css'
-import { computed } from 'vue'
+import { onMounted, ref } from 'vue'
 import MedicineDesk from '../components/MedicineDesk.vue'
+import SignInForm from '../components/SignInForm.vue'
 import caregiversSrc from '../assets/photos/caregivers.jpg'
 import PicIcon, { type PictogramName } from '../components/PicIcon.vue'
-import { backendConfigured } from '../lib/outputs'
+import { backend, backendConfigured } from '../lib/backend'
 
-const auth = useAuthenticator()
-const signedOut = computed(() => auth.authStatus !== 'authenticated')
+type User = { id: string; twoFactorEnabled?: boolean | null }
+/** undefined while the saved session is being read. */
+const user = ref<User | null>()
+
+async function readSession() {
+  const { data } = await backend().auth.getSession()
+  user.value = (data?.session?.user as User | undefined) ?? null
+}
+async function signOut() {
+  await backend().auth.signOut()
+  user.value = null
+}
+onMounted(() => backendConfigured && readSession())
 const GETS: { icon: PictogramName; title: string }[] = [
   { icon: 'pack', title: 'Save a pack by its code and lot' },
   { icon: 'bell', title: 'Hear within the hour' },
@@ -17,9 +27,9 @@ const GETS: { icon: PictogramName; title: string }[] = [
 </script>
 
 <template>
-  <section class="wrap desk" :class="{ split: backendConfigured && signedOut }">
+  <section class="wrap desk" :class="{ split: backendConfigured && !user }">
     <template v-if="backendConfigured">
-      <aside v-if="signedOut" class="intro">
+      <aside v-if="!user" class="intro">
         <p class="tag">Your medicines</p>
         <h1>Sign in to watch your packs.</h1>
         <p class="warn">Use a test address: synthetic data only, no real health details.</p>
@@ -33,14 +43,12 @@ const GETS: { icon: PictogramName; title: string }[] = [
           </li>
         </ol>
       </aside>
-      <Authenticator :login-mechanisms="['email']" :sign-up-attributes="[]">
-        <template v-slot="{ user, signOut }">
-          <MedicineDesk :user-id="user.userId" @sign-out="signOut" />
-        </template>
-      </Authenticator>
+      <p v-if="user === undefined" role="status">Checking sign-in…</p>
+      <SignInForm v-else-if="!user" @signed-in="readSession" />
+      <MedicineDesk v-else :two-step="user.twoFactorEnabled === true" @sign-out="signOut" />
     </template>
     <p v-else class="offline">
-      This build has no backend configured. Run <code>npx ampx sandbox</code> to create one, then reload.
+      This build has no backend configured. Run <code>aws amplifygen3 local run</code> to start one.
     </p>
   </section>
 </template>
@@ -106,12 +114,6 @@ const GETS: { icon: PictogramName; title: string }[] = [
 }
 .offline {
   max-width: 40rem;
-}
-:deep([data-amplify-authenticator]) {
-  --amplify-components-authenticator-container-width-max: 440px;
-}
-.split :deep([data-amplify-authenticator]) {
-  justify-content: stretch;
 }
 @media (max-width: 860px) {
   .split {
