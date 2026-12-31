@@ -173,7 +173,15 @@ onBeforeUnmount(() => cleanup())
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  mask-image: linear-gradient(transparent 38%, #000 82%);
+  /* Faint on the left and on phones, where small text sits over it. */
+  mask-image: linear-gradient(transparent 38%, #000 82%), linear-gradient(90deg, rgb(0 0 0 / 0.18) 45%, #000 75%);
+  mask-composite: intersect;
+}
+@media (max-width: 900px) {
+  .wave {
+    opacity: 0.3;
+    mask-image: linear-gradient(transparent 38%, #000 82%);
+  }
 }
 .wave :deep(canvas) {
   display: block;

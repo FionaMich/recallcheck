@@ -452,7 +452,7 @@ h1 {
   font: 600 0.95rem/1.1 var(--sans);
   text-align: left;
   cursor: pointer;
-  transition: background 0.3s var(--ease);
+  transition: background 0.3s var(--ease), color 0.3s var(--ease);
 }
 .picker button:not([aria-pressed='true']):hover {
   background: rgb(255 255 255 / 0.16);

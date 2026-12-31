@@ -91,6 +91,9 @@ watch(
 </template>
 
 <style scoped>
+main {
+  min-height: 100svh; /* Keeps the footer out of sight while a page loads. */
+}
 .banner {
   display: flex;
   flex-wrap: wrap;
