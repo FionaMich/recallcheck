@@ -166,10 +166,10 @@ onBeforeUnmount(() => unwire?.())
 
 <template>
   <article ref="root" class="pharmacy">
-    <header class="wrap head">
+    <header class="scene amber">
+      <div class="wrap">
       <div class="hero">
       <div>
-      <p class="tag live" data-scramble>Pharmacy mode</p>
       <h1 data-split="load">Scan it in. Check it. Trace the recall.</h1>
       <p class="lede">Scan every pack in and out. When a lot is recalled, you know where each pack went.</p>
 
@@ -209,11 +209,11 @@ onBeforeUnmount(() => unwire?.())
         <div><dt>Quarantined</dt><dd class="mono">{{ counts.quarantined }}</dd></div>
         <div><dt>Recalled lots held</dt><dd class="mono">{{ traces.length }}</dd></div>
       </dl>
+      </div>
     </header>
 
     <section class="wrap block counter">
       <div class="panel">
-        <p class="tag">01 · The counter</p>
         <h2>Choose what you are doing, then scan.</h2>
         <div class="actions" role="radiogroup" aria-label="Action">
           <button v-for="a in actions" :key="a.id" type="button" role="radio" :aria-checked="action === a.id" @click="action = a.id">
@@ -241,7 +241,7 @@ onBeforeUnmount(() => unwire?.())
       </div>
 
       <div class="delivery">
-        <p class="tag">Today’s delivery</p>
+        <h2>Today’s delivery</h2>
         <p class="note">
           Synthetic packs: press “Scan this” or scan the code with a phone.
           <template v-if="market === 'US'">The product code is real, from FDA recall D-0194-2027.</template>
@@ -267,7 +267,6 @@ onBeforeUnmount(() => unwire?.())
     <section class="wrap block">
       <div class="tracer">
         <div>
-          <p class="tag">02 · Recall tracer</p>
           <h2>Where did the recalled lot go?</h2>
           <p v-if="!traces.length" class="note">
             No recalled lot in stock.
@@ -317,7 +316,6 @@ onBeforeUnmount(() => unwire?.())
     <section class="wrap block">
       <div class="ledger-head">
         <div>
-          <p class="tag">03 · Stock ledger</p>
           <h2>Every pack, every event.</h2>
         </div>
         <button type="button" class="btn ghost" :disabled="!packs.length" @click="downloadEpcis">Download EPCIS 2.0</button>
@@ -360,24 +358,18 @@ onBeforeUnmount(() => unwire?.())
 </template>
 
 <style scoped>
-.pharmacy {
-  padding-bottom: var(--section);
-}
-.head {
-  padding-top: clamp(40px, 7vw, 96px);
-}
 h1 {
   font-size: clamp(1.9rem, 7.4vw, 5rem);
   hyphens: auto;
   overflow-wrap: break-word;
   line-height: 0.98;
-  margin: 0.7rem 0 0.6rem;
+  margin: 0 0 0.8rem;
   max-width: 16ch;
 }
 h2 {
   font-size: clamp(1.5rem, 3vw, 2.3rem);
   line-height: 1.05;
-  margin: 0.6rem 0 1rem;
+  margin: 0 0 1rem;
   max-width: 22ch;
 }
 .lede {
@@ -398,7 +390,10 @@ h2 {
 .actions {
   display: flex;
   flex-wrap: wrap;
+  gap: 0.2rem;
+  padding: 0.3rem;
   border: 1px solid var(--rule);
+  border-radius: 24px;
   width: fit-content;
   max-width: 100%;
 }
@@ -411,20 +406,14 @@ h2 {
   color: var(--ink);
   background: transparent;
   border: 0;
-  border-right: 1px solid var(--rule);
-  padding: 0.75rem 1.1rem;
+  border-radius: 20px;
+  padding: 0.75rem 1.2rem;
   cursor: pointer;
   text-align: left;
 }
-.markets button:last-child,
-.actions button:last-child {
-  border-right: 0;
-}
 .markets button span {
   display: block;
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.8rem;
 }
 .markets [aria-checked='true'],
 .actions [aria-checked='true'] {
@@ -435,31 +424,23 @@ h2 {
   margin-bottom: 1.2rem;
 }
 .actions button {
-  font: 500 0.8rem/1 var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font: 600 0.95rem/1.2 var(--sans);
 }
 
 .facts {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-top: 1px solid var(--rule);
-  margin-top: clamp(28px, 4vw, 48px);
+  gap: 0.8rem;
+  margin: clamp(28px, 4vw, 48px) 0 0;
 }
 .facts div {
-  padding: 1rem 1.2rem 1.2rem;
-  border-right: 1px solid var(--rule-soft);
-}
-.facts div:first-child {
-  padding-left: 0;
-}
-.facts div:last-child {
-  border-right: 0;
+  padding: 1rem 1.3rem 1.1rem;
+  border: 1px solid var(--rule-soft);
+  border-radius: 20px;
+  background: var(--card);
 }
 dt {
-  font: 500 0.72rem/1.4 var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font: 500 0.88rem/1.4 var(--sans);
   color: var(--ink-soft);
 }
 dd {
@@ -477,7 +458,7 @@ dd {
   margin-top: 1.4rem;
   padding: 1rem 1.1rem;
   border: 1px solid;
-  border-left-width: 4px;
+  border-radius: 20px;
 }
 .verdict.bad {
   border-color: var(--bad);
@@ -493,8 +474,7 @@ dd {
 }
 .verdict.idle {
   border-style: dashed;
-  border-color: var(--rule-soft);
-  border-left: 4px solid var(--seal);
+  border-color: var(--rule);
   color: var(--ink-soft);
 }
 .idle-steps {
@@ -511,12 +491,10 @@ dd {
   justify-items: center;
   gap: 0.5rem;
   color: var(--amber);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
 }
 .idle-steps span {
   color: var(--ink-soft);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 .verdict p {
   margin: 0;
@@ -527,15 +505,16 @@ dd {
 }
 .v-scan {
   margin-top: 0.6rem !important;
-  font-size: 0.74rem;
+  font-size: 0.8rem;
   color: var(--ink-soft);
   overflow-wrap: anywhere;
 }
 
 .delivery {
-  border: 1px solid var(--rule);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
   background: var(--card);
-  padding: 1.2rem;
+  padding: clamp(1.2rem, 2.6vw, 2rem);
 }
 .packs {
   list-style: none;
@@ -553,6 +532,7 @@ dd {
 .packs img {
   image-rendering: pixelated;
   background: #fff;
+  border-radius: 8px;
   padding: 4px;
 }
 .packs p {
@@ -563,7 +543,7 @@ dd {
   font-size: 0.92rem;
 }
 .p-code {
-  font-size: 0.74rem;
+  font-size: 0.8rem;
   margin-top: 0.15rem !important;
 }
 .p-note {
@@ -574,18 +554,18 @@ dd {
   display: grid;
   gap: 0.4rem;
   justify-items: end;
-  font-size: 0.74rem;
+  font-size: 0.8rem;
 }
 .p-actions .btn {
   padding: 0.5rem 0.8rem;
-  font-size: 0.74rem;
+  font-size: 0.8rem;
 }
 
 .trace {
-  border: 1px solid var(--rule);
-  border-left: 4px solid var(--bad);
+  border: 1px solid var(--bad);
+  border-radius: var(--radius);
   background: var(--card);
-  padding: 1.2rem;
+  padding: clamp(1.2rem, 2.6vw, 2rem);
   margin-top: 1.2rem;
 }
 .t-head {
@@ -611,16 +591,14 @@ dd {
   margin: 1.2rem 0 0.4rem;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border: 1px solid var(--rule-soft);
+  gap: 0.6rem;
 }
 .flow li {
-  padding: 0.8rem 1rem;
-  border-right: 1px solid var(--rule-soft);
+  padding: 0.8rem 1.1rem;
+  border-radius: 16px;
+  background: var(--paper);
   color: var(--ink-soft);
   font-size: 0.85rem;
-}
-.flow li:last-child {
-  border-right: 0;
 }
 .flow .n {
   display: block;
@@ -642,18 +620,15 @@ dd {
 }
 .label figcaption,
 .journey figcaption {
-  font-size: 0.7rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.8rem;
   color: var(--ink-soft);
   margin-bottom: 0.8rem;
 }
 .carton {
   background: var(--card);
   border: 1px solid var(--rule);
-  box-shadow: 14px 14px 0 -1px var(--amber);
-  border-top: 8px solid var(--amber);
-  padding: 1.1rem 1.2rem 1.3rem;
+  border-radius: var(--radius);
+  padding: 1.4rem 1.5rem 1.6rem;
 }
 .c-name {
   font-weight: 700;
@@ -671,7 +646,7 @@ dd {
   position: relative;
   padding: 6px;
   background: #fff;
-  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius-s);
   line-height: 0;
   overflow: hidden;
 }
@@ -684,8 +659,8 @@ dd {
   position: absolute;
   inset: 0 0 auto;
   height: 2px;
-  background: var(--seal);
-  box-shadow: 0 0 12px 2px color-mix(in srgb, var(--seal) 60%, transparent);
+  background: #ff8a3d;
+  box-shadow: 0 0 12px 2px rgb(255 138 61 / 0.6);
   animation: beam 2.6s var(--ease) infinite alternate;
 }
 @keyframes beam {
@@ -716,7 +691,7 @@ dd {
   overflow-wrap: anywhere;
 }
 .what {
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   color: var(--seal-deep);
   text-align: right;
 }
@@ -739,18 +714,17 @@ dd {
   padding: 0;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-top: 1px solid var(--rule);
+  gap: 0.6rem;
 }
 .journey li {
   display: grid;
   justify-items: start;
   gap: 0.5rem;
-  padding: 1rem 0.9rem 1rem 0;
+  padding: 1.1rem 1rem;
+  border: 1px solid var(--rule-soft);
+  border-radius: 20px;
+  background: var(--card);
   color: var(--amber);
-}
-.journey li + li {
-  padding-left: 0.9rem;
-  border-left: 1px solid var(--rule-soft);
 }
 .journey li.bad {
   color: var(--bad);
@@ -760,7 +734,7 @@ dd {
   color: var(--ink);
 }
 .step {
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   color: var(--ink-soft);
 }
 .table.ghost {
@@ -770,6 +744,7 @@ dd {
 .ghost .bar {
   display: block;
   height: 0.6rem;
+  border-radius: 4px;
   background: var(--rule-soft);
   opacity: 0.6;
 }
@@ -788,6 +763,8 @@ dd {
 .table {
   overflow-x: auto;
   border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  background: var(--card);
 }
 table {
   width: 100%;
@@ -802,19 +779,17 @@ td {
   vertical-align: top;
 }
 th {
-  font: 500 0.7rem/1.4 var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font: 500 0.88rem/1.4 var(--sans);
   color: var(--ink-soft);
 }
 tr.recalled td:first-child {
   box-shadow: inset 4px 0 0 var(--bad);
 }
 .state {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  padding: 0.2em 0.5em;
+  font-size: 0.8rem;
+  padding: 0.3em 0.8em;
   border: 1px solid var(--rule);
+  border-radius: 999px;
   white-space: nowrap;
 }
 .state.quarantined,
@@ -827,10 +802,10 @@ tr.recalled td:first-child {
 }
 summary {
   cursor: pointer;
-  font-size: 0.74rem;
+  font-size: 0.8rem;
 }
 pre {
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   max-width: 46ch;
   overflow-x: auto;
   white-space: pre;
@@ -845,9 +820,6 @@ pre {
   .facts,
   .flow {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .facts div:nth-child(3) {
-    padding-left: 0;
   }
 }
 @media (max-width: 520px) {
