@@ -25,12 +25,12 @@ const LABEL_ARC = 3.7
 const CW = 2048
 const CH = 760
 
-/** Where each piece rests: x and y as a share of the view's half width and height, z in world units, size. */
+/** Where each piece rests: x and y as a share of the view's half width and height, z in world units, size. The outer ones stay above or below the text columns. */
 const SPOTS = [
   [-0.3, 0.6, 1.1, 1.2], [0.31, 0.62, 0.6, 0.9], [0.3, -0.2, 1.4, 1.2], [-0.27, -0.28, 0.4, 0.95],
-  [0.22, -0.72, 0.9, 0.95], [-0.16, 0.86, 0.2, 0.8], [0.2, 0.9, -1.6, 0.8], [-0.62, 0.72, -1.4, 0.85],
-  [0.6, 0.66, -2, 0.85], [-0.22, -0.86, -1.2, 0.8], [0.5, -0.82, -1.8, 0.75], [-0.86, 0.6, -2.4, 0.7],
-  [-0.72, -0.86, -2.2, 0.75], [0.86, 0.76, -2.6, 0.7],
+  [0.22, -0.72, 0.9, 0.95], [-0.16, 0.86, 0.2, 0.8], [0.2, 0.9, -1.6, 0.8], [-0.62, 0.87, -1.4, 0.85],
+  [0.6, 0.94, -2, 0.85], [-0.22, -0.86, -1.2, 0.8], [0.5, -0.82, -1.8, 0.75], [-0.88, 0.9, -2.4, 0.7],
+  [-0.72, -0.86, -2.2, 0.75], [0.88, -0.94, -2.6, 0.7],
 ] as const
 
 function drawLabel(g: CanvasRenderingContext2D, l: StageLabel) {
@@ -222,7 +222,8 @@ onMounted(() => {
     camera.updateProjectionMatrix()
     half.h = 12 * Math.tan(THREE.MathUtils.degToRad(15))
     half.w = half.h * camera.aspect
-    rig.scale.setScalar(Math.min(1.34, half.w * 0.62))
+    // Beside text, the bottle stays within its own column.
+    rig.scale.setScalar(Math.min(1.34, half.w * (width > 900 ? 0.2 : 0.62)))
     draw(still ? 0 : performance.now() / 1000)
   })
   ro.observe(el)
