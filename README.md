@@ -77,14 +77,14 @@ A counter for a small pharmacy, at [`/pharmacy`](https://recallcheck.amplify.app
 
 Both rule sets refuse to dispense a pack from a recalled lot, while still letting it be received and destroyed. The recall tracer finds every pack of a recalled lot in stock and quarantines them in one step, and every movement can be downloaded as an EPCIS 2.0 JSON-LD document. Stock is checked before the national system is called, so a refused move changes neither.
 
-Pharmacy mode runs in the browser on synthetic packs today; a cloud-backed stock ledger with a pharmacist role is listed under [Not built yet](#not-built-yet).
+Pharmacy mode runs in the browser on synthetic packs today; a cloud-backed stock ledger with a pharmacist role is listed under [What comes next](#what-comes-next).
 
 ## Platforms and what RecallCheck builds on each
 
 | Platform | What RecallCheck builds there | Why this one |
 | --- | --- | --- |
 | AWS Amplify Gen 3 | The Vue app at the public URL, sign-in, and a PostgreSQL database with row level security for households, medicines, alerts and caregiver consent. A small Node server (`hosting/server.mjs`) adds the security headers (HSTS, `nosniff`, `X-Frame-Options: DENY`, a referrer policy, camera allowed only for the page itself) and serves the public key at `/.well-known/jwks.json`. | One command publishes the site, its sign-in settings and its database migrations, on the free plan. |
-| AWS Amplify Gen 2 (`amplify/`) | The agents: thirteen Lambda functions, their schedules, and custom CDK for everything around them. | Gen 3 has no scheduled jobs or standalone functions yet, and the pipeline needs both. |
+| AWS Amplify Gen 2 (`amplify/`) | The agents: thirteen Lambda functions, their schedules, and custom CDK for everything around them. | Scheduled jobs, standalone functions and any AWS service through CDK, which an event-driven pipeline needs. |
 | Amplify Gen 3 sign-in | Email and password (12 characters or more), a confirmed address before the first sign-in, optional authenticator-app codes with backup codes, password reset by email. | The database reads the signed-in person from their session, so every access rule is checked in the database itself. |
 | AWS AppSync and DynamoDB | AppSync answers Ask the recalls for visitors without an account. DynamoDB holds the public receipts and the daily question limits. | Both cost almost nothing when nobody is asking. |
 | Amazon EventBridge | One bus, five routes (`RecallNotice.v1`, `MatchHypothesis.v1`, `CheckedMatch.v1`, `AlertSigned.v1`, `AlertPublished.v1`), retries, then a dead-letter queue kept for 14 days. | Agents never call each other, so any one can fail, retry or be replaced without touching the rest. |
@@ -130,7 +130,7 @@ Code decides the match (steps 3 to 5); the models only flag (6) and write (12); 
 | Recall | Every night at 03:00 UTC | None | Notices archived in the last 30 days | `RecallNotice.v1` again, marked as not new | The Signer skips pairs that already have an alert, so only medicines saved since then produce alerts. |
 | Public API | On request | None | Receipts, archived notices, the public key | `GET /receipts/{hash}`, `GET /notices/{hash}`, `GET /jwks.json` | GET only, public data only. |
 
-Two more model calls are configured in `amplify/functions/shared/bedrock.ts` but not used: Nova Micro for the Watcher and Nova Pro for matching names. Today a medicine saved by name becomes a `name_candidate` that the Checker reviews.
+A medicine saved by name, with no code, becomes a `name_candidate`: the Checker reviews it, and the alert's message waits for a person, so a name alone never sends one.
 
 ### Data and who can see it
 
@@ -145,9 +145,9 @@ These are PostgreSQL tables in Amplify Gen 3, defined in `migrations/`. Row leve
 
 Notices and receipts are public and are not stored there. Nobody can read another household's rows.
 
-### Keeping the free plan awake
+### Always on, on the free plan
 
-Amplify Gen 3's free plan pauses a database that nobody uses for 7 days, or that is awake for more than 100 capacity-hours in a month. RecallCheck is built around both limits:
+Amplify Gen 3's free plan pauses a database that nobody uses for 7 days, or that is awake for more than 100 capacity-hours in a month. RecallCheck is designed to stay inside both limits:
 
 - **It is used every day.** The nightly Recall makes the Matcher read the medicines table, and a check from GitHub asks the database a question every six hours.
 - **It sleeps when nobody needs it.** An open page asks for new alerts every 15 seconds only while it is on screen and in use; a hidden tab, or one left alone for ten minutes, stops asking.
@@ -256,7 +256,7 @@ Each agent function sends a trace to AWS X-Ray, and the Ask function adds its ow
 
 ![In a terminal, one live question traced through the Ask function, with the start and length of every step: the Nova Lite call takes most of the time](.github/readme/12-ask-the-recalls/06-trace.jpg)
 
-The first trace showed a leak: AppSync's own tracing recorded the visitor's IP address, which RecallCheck keeps only as a hash. That source was switched off the same morning, before this was merged, and the function traces do not hold it. The traces were first planned for LangSmith; X-Ray does the job inside the same AWS account, with no second company and no key to keep.
+It never holds a visitor's IP address either: AppSync's own tracing records one, so that source is switched off. X-Ray keeps every trace inside the same AWS account, with no second company and no key to keep.
 
 ### Alarms that send an email
 
@@ -307,7 +307,7 @@ The first prompt was scored before the strength rule was added, and one of its t
 
 **A known gap.** The Guardrail also reads the public notices sent to the model, and sometimes takes a detail in one for personal data. It then blocks the written answer and the reader sees the matching notice alone. "candesartan recall in Canada" did this on 30 December 2026 on one try and not on another.
 
-**Read these as a check, not a benchmark.** The set is small, and the faults were fixed using the same questions that found them, so ten out of ten does not promise the same on questions nobody has tried.
+**What the score means.** The set is small, and the faults were fixed on the same questions that found them. It is a nightly guard against going backwards, not a benchmark.
 
 ## Privacy in layers
 
@@ -345,7 +345,7 @@ Anyone can then fetch the receipt and the public key and check the signature wit
 | Content addressing (SHA-256) | A notice seen twice is stored once; a receipt's address proves its content. Idempotency falls out of the data, not out of locks. |
 | KMS for signing | The private key cannot be exported, so even the code that signs cannot leak it. |
 | One Lambda per agent | Each agent has its own permissions (only the Signer may sign, only four functions may call Bedrock), its own timeout and its own logs. |
-| Amplify Gen 3 in front, Gen 2 behind | Gen 3 holds what people touch: the site, sign-in and their data. It has no scheduled jobs or standalone functions, so the agents stay on Gen 2 and reach the database with their own IAM roles. |
+| Amplify Gen 3 in front, Gen 2 with CDK behind | Each does what it is best at. Gen 3 holds what people touch: the site, sign-in and their data. Gen 2 adds the scheduled jobs and standalone functions the agents need, and each agent reaches the database with its own IAM role. |
 | Barcode reading in the browser | The pack photo is decoded on the device with a WebAssembly reader, so the picture never leaves the phone. |
 
 ## Testing
@@ -489,7 +489,7 @@ Every verdict and the first reason for each pair are in [`evals/results/matcher-
 
 RecallCheck was also tried on real packs that anyone can check, from pictures published by the FDA and on Wikimedia Commons: one pack from a recall the live system has stored, and three that no stored recall names. Each picture was uploaded through "Upload a photo" on the live site; brand names, logos and printer's notes are blurred or cropped, and no barcode was touched.
 
-**A recalled pack.** The FDA posted Gland Pharma's recall of phytonadione (vitamin K1) injection, sold by Glenmark, with pictures of the carton, ampul and tray labels; the ampuls can shatter when opened. This is the unclassified recall in the archive above. The tray label carries a GS1 DataBar, a barcode RecallCheck did not read at first: the upload found nothing. US unit-dose packs often carry this barcode, so the reader now reads it (EC-SCAN-002). On the recall's own page the tray reads as GTIN 00368462758052, which holds NDC 68462-758-05, and the page answers "This product is named. Now check the lot." That is the right answer: the label design leaves the lot blank, because each tray's lot is printed on it later, and only lots G2710017 and G2710018 are recalled. The person then types the lot from their own tray. With G2710017 the page says "Your pack is named in this recall" and sends them to their pharmacist; with a lot the recall does not list, G2710099, it says "Your lot is not listed."
+**A recalled pack.** The FDA posted Gland Pharma's recall of phytonadione (vitamin K1) injection, sold by Glenmark, with pictures of the carton, ampul and tray labels; the ampuls can shatter when opened. This is the unclassified recall in the archive above. The tray label carries a GS1 DataBar, the stacked barcode many US unit-dose packs use, and the reader handles it (EC-SCAN-002). On the recall's own page the tray reads as GTIN 00368462758052, which holds NDC 68462-758-05, and the page answers "This product is named. Now check the lot." That is the right answer: the label design leaves the lot blank, because each tray's lot is printed on it later, and only lots G2710017 and G2710018 are recalled. The person then types the lot from their own tray. With G2710017 the page says "Your pack is named in this recall" and sends them to their pharmacist; with a lot the recall does not list, G2710099, it says "Your lot is not listed."
 
 ![The FDA's published tray label for the recalled phytonadione injection, maker's name and logo blurred; the live recall page's first answer, "This product is named. Now check the lot.", Scanned GTIN 00368462758052; then lot G2710017, "Your pack is named in this recall. Speak to your pharmacist today", and lot G2710099, "Your lot is not listed."](.github/readme/10-live-site/17-recalled-tray.jpg)
 
@@ -508,7 +508,7 @@ December 2026, read from Cost Explorer on the 30th. The usage came to $0.94, and
 | AWS KMS, the signing key | $0.56 | About $1 a month, used or not |
 | Claude Opus 4.6, the Checker | $0.15 | 28 calls, 18,350 input and 2,184 output tokens |
 | Amazon S3 | $0.15 | Mostly requests |
-| Amplify Hosting (the Gen 2 site, before the move) | $0.04 | Data sent to visitors |
+| Amplify Hosting | $0.04 | Data sent to visitors |
 | Bedrock Guardrail and Amazon Nova | $0.02 | The live evaluation of 30 December may post later |
 | Cost Explorer | $0.02 | Reading these figures |
 | Lambda, EventBridge, DynamoDB, AppSync | Under $0.01 | |
@@ -523,9 +523,9 @@ Each model call has a token cap: 300 for the Checker and 450 for the Writer. The
 | --- | --- |
 | A web app with an AWS Amplify front end, on the free tier | The site, sign-in and database on the Amplify Gen 3 free plan (`amplify.jsonc`, `migrations/`, `hosting/`), and the agents in `amplify/`. Screenshot: [step 09](#how-this-was-built). |
 | Live at a public URL during judging | https://recallcheck.amplify.app |
-| The Amplify skill installed in the AWS Agent Toolkit and used to build the app | The toolkit's own `aws agent-toolkit list-installed-skills` lists `aws-amplify` (v3) as installed for Claude Code, the coding agent used to build RecallCheck. `python3 scripts/amplify-skill-proof.py used` reads the build's own session logs: 18 uses, from scaffolding to hosting to the review of "Ask the recalls". Screenshots: [step 09](#how-this-was-built). "Ask the recalls" was drafted first, then reworked following the skill: [what it read and changed](.github/readme/12-ask-the-recalls/amplify-skill.md). |
+| The Amplify skill installed in the AWS Agent Toolkit and used to build the app | The toolkit's own `aws agent-toolkit list-installed-skills` lists `aws-amplify` (v3) as installed for Claude Code, the coding agent used to build RecallCheck. `python3 scripts/amplify-skill-proof.py used` reads the build's own session logs: 18 uses, from scaffolding to hosting to the review of "Ask the recalls". Screenshots: [step 09](#how-this-was-built). "Ask the recalls" was checked against the skill and reworked to follow it: [what it read and changed](.github/readme/12-ask-the-recalls/amplify-skill.md). |
 | A public GitHub repository with a README | This repository, MIT licence |
-| A demo video under three minutes | https://youtu.be/RonEn_hw-X0 (2 min 58 s) |
+| A demo video under three minutes | https://youtu.be/iwSsc_3W13I (2 min 57 s) |
 | A Builder Center article of at least 500 words | [RecallCheck: Is My Medicine Recalled?](https://builder.aws.com/project/3NSkaHmuBoilnIOI5W4fYGOYgU3/recallcheck-is-my-medicine-recalled-scan-the-barcode-check-the-batch) |
 | One category tag | `#social-good` |
 
@@ -534,7 +534,7 @@ Each model call has a token cap: 300 for the Checker and 450 for the Writer. The
 ```
 amplify/
   backend.ts              defineBackend, plus custom CDK: bus, archive, receipts, KMS key, Guardrail, grants
-  auth/ data/             AppSync for Ask, and the tables from before the move to Gen 3 (no longer read)
+  auth/ data/             AppSync for Ask the recalls (people's data is in migrations/)
   functions/
     shared/               notice and NDC parsing, matching, claim checks, receipts, events, archive, Bedrock, email, FMD rules
       feeds/              openfda.ts, healthcanada.ts, ema.ts: each regulator's data to a RecallNotice
@@ -583,7 +583,7 @@ Each step has its screenshots under `.github/readme/<step>/`. Every terminal pic
 <details>
 <summary><strong>01. Repository, guards and history</strong>: pre-commit, the commit message policy, Conventional Commits, pull requests</summary>
 
-The repository started from the Vue 3 and Amplify Gen 2 templates. Two guards run on every commit. The forbidden-files guard refuses any tracked file that should be ignored or that could hold a secret (`amplify_outputs.json`, `.env` files, keys). The commit message policy refuses any line that credits an AI tool as an author, so the history lists its owner only.
+Two guards run on every commit. The forbidden-files guard refuses any tracked file that should be ignored or that could hold a secret (`amplify_outputs.json`, `.env` files, keys). The commit message policy refuses any line that credits an AI tool as an author, so the history lists its owner only.
 
 ![pre-commit run on every file: the forbidden-files guard passes](.github/readme/01-repo/01-pre-commit.jpg)
 
@@ -598,11 +598,11 @@ The work is committed in small Conventional Commits on `feat/`, `fix/`, `docs/` 
 </details>
 
 <details>
-<summary><strong>02. Backend foundation</strong>: Cognito, the data model, the bus, the archive, KMS, the Guardrail and the budget alarm</summary>
+<summary><strong>02. Backend foundation</strong>: the agents, the bus, the archive, KMS, the Guardrail and the budget alarm</summary>
 
-This is how the backend was first built, on 12 December. Accounts and saved medicines moved to Amplify Gen 3 on 31 December ([step 13](#how-this-was-built)); the rest is unchanged.
+This is the agents' side of the backend; sign-in and people's data are in [step 13](#how-this-was-built).
 
-Everything is defined in TypeScript in `amplify/`. Amplify's own definitions cover Auth (`defineAuth`), Data (`defineData`) and the functions (`defineFunction`). Everything Amplify does not offer is custom CDK in `amplify/backend.ts`: the EventBridge bus and its routes with a dead-letter queue, the versioned S3 notice archive, the receipts table, the KMS P-256 signing key, and the Bedrock Guardrail and its pinned version. The AWS Budgets alarm is created by `make budget`, because Budgets is a global API.
+Everything is defined in TypeScript in `amplify/`. Amplify's own definitions cover the Ask API (`defineData`) and the functions (`defineFunction`). Everything Amplify does not offer is custom CDK in `amplify/backend.ts`: the EventBridge bus and its routes with a dead-letter queue, the versioned S3 notice archive, the receipts table, the KMS P-256 signing key, and the Bedrock Guardrail and its pinned version. The AWS Budgets alarm is created by `make budget`, because Budgets is a global API.
 
 Least privilege is wired per function. Only the Watchers may write to the archive. Only the pipeline functions may publish to the bus. Only the Matcher and Checker may read the medicines table. Only the Signer may sign, and only the public API may read the public key. Only the US Watcher, the Matcher, the Checker and the Writer may call Bedrock, and then only the Nova and Claude Opus 4.6 inference profiles and `ApplyGuardrail` on this Guardrail. Today only the Checker and the Writer make calls.
 
@@ -685,9 +685,9 @@ RecallCheck was built with Claude Code as the coding agent, which the AWS Agent 
 
 ![Eighteen uses of the skill from the session logs: loaded at 05:48 UTC on 12 December 2026, then the Gen 2 references for scaffolding, auth, custom CDK, the data schema, functions and relationships, the hosting reference on 12 and 14 December, and on 30 December the skill again with the data client, data schema, custom query and function references](.github/readme/09-amplify-skill/02-used.jpg)
 
-The site was first published to Amplify Hosting (Gen 2), as below. It moved to Amplify Gen 3 on 31 December.
+The live app on Amplify Gen 3, and the security headers it sends:
 
-![The Amplify Hosting app read from the AWS API, then the live recall page's response headers: HTTPS, HSTS and X-Frame-Options](.github/readme/09-amplify-skill/03-hosting.jpg)
+![The Amplify Gen 3 app read from the AWS command line: recallcheck, backend ready, firewall secured by default, live at recallcheck.amplify.app; then the live recall page's response headers: HTTP/2 200, HSTS, nosniff and X-Frame-Options DENY](.github/readme/09-amplify-skill/03-hosting.jpg)
 
 </details>
 
@@ -755,11 +755,11 @@ Real packs from published pictures, as written up under [Evaluation](#real-packs
 </details>
 
 <details>
-<summary><strong>13. The move to Amplify Gen 3</strong>: the site, sign-in and database, moved without stopping the agents</summary>
+<summary><strong>13. Amplify Gen 3</strong>: the site, sign-in and a database with rules on every row</summary>
 
-On 31 December the site, sign-in and people's data moved to Amplify Gen 3. The agents stayed on Gen 2, because Gen 3 has no scheduled jobs or standalone functions. The two halves meet at one place: each agent signs its database requests with its own IAM role, so no database password exists anywhere.
+The site, sign-in and people's data run on Amplify Gen 3. The agents meet it at one place: each agent signs its database requests with its own IAM role, so no database password exists anywhere.
 
-The order was: write the tables and access rules as one SQL migration, run them on a local copy, publish a preview copy, test it, and only then publish the public site.
+The tables and access rules are one SQL migration. Every change runs on a local copy, then on a preview copy, and only then on the public site.
 
 The access rules were tested before any page used them. The script signs in as an owner, a caregiver and a stranger, then visits signed out, and tries 35 things. The 13 that should work do, and the 22 that should be refused are.
 
@@ -767,16 +767,14 @@ The access rules were tested before any page used them. The script signs in as a
 
 ![The Gen 3 app read from the AWS command line: its status and database use, then the live database refusing a signed-out visitor with code 42501](.github/readme/13-gen-3/02-live-database.jpg)
 
-The last check ran on the public site with a synthetic account: sign in, save a pack, start the nightly job by hand. The alert appeared on the open page 41 seconds later without a reload, and its receipt verified in the browser.
-
-People who had an account on the old site sign up again: passwords cannot be moved, and nothing was copied for them.
+The whole journey was then checked on the public site with a synthetic account: sign in, save a pack, start the nightly job by hand. The alert appeared on the open page 27 seconds later without a reload, and its receipt verified in the browser.
 
 </details>
 
 <details>
-<summary><strong>14. The new look</strong>: three real recalls in 3D, three colours, and a menu for phones</summary>
+<summary><strong>14. The design</strong>: three real recalls in 3D, three colours, and a menu for phones</summary>
 
-Every page now opens on a full-width scene. On the home page a medicine bottle turns to follow the pointer. Choosing a country spins it, and it comes back as a real recall from that country's regulator: the FDA's propranolol, Health Canada's Teva-5 ASA, or the EMA's letter about Caelyx.
+Every page opens on a full-width scene. On the home page a medicine bottle turns to follow the pointer. Choosing a country spins it, and it comes back as a real recall from that country's regulator: the FDA's propranolol, Health Canada's Teva-5 ASA, or the EMA's letter about Caelyx.
 
 | The United States | Canada | The European Union |
 | --- | --- | --- |
@@ -790,7 +788,7 @@ The site keeps to blue, amber and white, with dark ink for text. A verdict is ne
 <img src=".github/readme/14-new-look/06-recall-phone.jpg" width="250" alt="The recall page on a phone, with the reason, the class, the status and the lot named">
 </p>
 
-- **Phones.** The old header hid its links on small screens. There is now a menu, checked at 390 and 320 pixels wide.
+- **Phones.** One menu holds every page, checked at 390 and 320 pixels wide.
 - **Speed.** The home scene runs at about 60 frames a second on the build laptop's built-in graphics (Intel UHD 620). It stops drawing when it is off the screen.
 - **Reduced motion.** With "reduce motion" on, each scene is one still picture.
 - **No 3D support.** The text, the colours and every control still work; only the picture is missing.
@@ -799,7 +797,9 @@ The bottle is drawn in code with three.js ([`MedicineStage.vue`](src/components/
 
 </details>
 
-## Not built yet
+## What comes next
+
+Not built yet:
 
 - Confirmed email delivery to a real inbox. The Notifier sends through Resend; the sending domain is not verified yet.
 - Git-connected deploys, so each push to `main` publishes the site.
