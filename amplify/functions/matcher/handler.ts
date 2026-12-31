@@ -1,61 +1,32 @@
-import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
-import { DynamoDBDocumentClient, QueryCommand } from '@aws-sdk/lib-dynamodb'
 import type { EventBridgeHandler } from 'aws-lambda'
 import { readNotice } from '../shared/archive'
+import { allRows, database } from '../shared/database'
 import { emit, type EventMap } from '../shared/events'
 import { matchNotice, type SavedMedicine } from '../shared/match'
 import type { RecallNotice } from '../shared/notice'
 
-const db = DynamoDBDocumentClient.from(new DynamoDBClient({}))
-
-interface MedicineRow {
-  id: string
-  householdId: string
-  market: SavedMedicine['market']
-  codeSystem?: SavedMedicine['codeSystem']
-  productCode?: string
-  productKey?: string
-  lot?: string
-  name?: string
-}
-
-async function queryAll(index: string, key: string, value: string): Promise<MedicineRow[]> {
-  const rows: MedicineRow[] = []
-  let start: Record<string, unknown> | undefined
-  do {
-    const out = await db.send(
-      new QueryCommand({
-        TableName: process.env.MEDICINE_TABLE,
-        IndexName: index,
-        KeyConditionExpression: '#k = :v',
-        ExpressionAttributeNames: { '#k': key },
-        ExpressionAttributeValues: { ':v': value },
-        ExclusiveStartKey: start,
-      }),
-    )
-    rows.push(...((out.Items ?? []) as MedicineRow[]))
-    start = out.LastEvaluatedKey
-  } while (start)
-  return rows
-}
+const COLUMNS = 'id, household_id, market, code_system, product_code, lot, name'
 
 /** Candidates: medicines sharing a product key with the notice, plus code-less medicines in the market. */
 export async function candidates(notice: RecallNotice): Promise<SavedMedicine[]> {
-  const byId = new Map<string, MedicineRow>()
-  for (const key of new Set(notice.products.map((p) => p.productKey))) {
-    for (const row of await queryAll('byProductKey', 'productKey', key)) byId.set(row.id, row)
+  const found = []
+  const keys = [...new Set(notice.products.map((p) => p.productKey))]
+  // In batches: the keys travel in the request's address, and one notice can name hundreds of packs.
+  for (let i = 0; i < keys.length; i += 100) {
+    const batch = keys.slice(i, i + 100)
+    found.push(...(await allRows((from, to) => database().from('medicines').select(COLUMNS).in('product_key', batch).order('id').range(from, to))))
   }
   if (notice.ingredients.length) {
-    for (const row of await queryAll('byMarket', 'market', notice.market)) if (!row.productCode) byId.set(row.id, row)
+    found.push(...(await allRows((from, to) => database().from('medicines').select(COLUMNS).eq('market', notice.market).is('product_code', null).order('id').range(from, to))))
   }
-  return [...byId.values()].map((r) => ({
+  return [...new Map(found.map((r) => [r.id, r])).values()].map((r) => ({
     medicineId: r.id,
-    householdId: r.householdId,
+    householdId: r.household_id,
     market: r.market,
-    codeSystem: r.codeSystem,
-    productCode: r.productCode,
-    lot: r.lot,
-    name: r.name,
+    codeSystem: r.code_system ?? undefined,
+    productCode: r.product_code ?? undefined,
+    lot: r.lot ?? undefined,
+    name: r.name ?? undefined,
   }))
 }
 

@@ -1,7 +1,7 @@
 import { defineFunction } from '@aws-amplify/backend'
 
 export const signer = defineFunction({
-  // Signer and Writer write through AppSync; one stack for every agent avoids a data <-> function cycle.
+  // One stack for every agent: the bus points at the functions and the functions point at the bus.
   resourceGroupName: 'data',
   name: 'signer',
   entry: './handler.ts',

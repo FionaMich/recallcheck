@@ -29,25 +29,6 @@
   --measure: 60ch;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Amplify UI Authenticator, restyled to the ledger. */
-  --amplify-fonts-default-variable: var(--sans);
-  --amplify-fonts-default-static: var(--sans);
-  --amplify-colors-background-primary: var(--card);
-  --amplify-colors-background-secondary: var(--paper);
-  --amplify-colors-font-primary: var(--ink);
-  --amplify-colors-font-secondary: var(--ink-soft);
-  --amplify-colors-font-interactive: var(--seal-deep);
-  --amplify-colors-brand-primary-10: var(--paper);
-  --amplify-colors-brand-primary-80: var(--seal);
-  --amplify-colors-brand-primary-90: var(--seal-deep);
-  --amplify-colors-brand-primary-100: var(--seal-deep);
-  --amplify-colors-border-primary: var(--rule-soft);
-  --amplify-components-authenticator-router-border-color: var(--rule);
-  --amplify-components-authenticator-router-box-shadow: none;
-  --amplify-components-button-border-radius: 0;
-  --amplify-components-fieldcontrol-border-radius: 0;
-  --amplify-components-tabs-item-active-border-color: var(--seal);
-  --amplify-components-tabs-item-active-color: var(--ink);
 }
 
 :root[data-theme='dark'] {

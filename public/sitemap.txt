@@ -1,4 +1,4 @@
-https://main.d3nvjgcuue3k65.amplifyapp.com/
-https://main.d3nvjgcuue3k65.amplifyapp.com/recall/sample
-https://main.d3nvjgcuue3k65.amplifyapp.com/pharmacy
-https://main.d3nvjgcuue3k65.amplifyapp.com/verify
+https://recallcheck.amplify.app/
+https://recallcheck.amplify.app/recall/sample
+https://recallcheck.amplify.app/pharmacy
+https://recallcheck.amplify.app/verify

@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /app
 
-Sitemap: https://main.d3nvjgcuue3k65.amplifyapp.com/sitemap.txt
+Sitemap: https://recallcheck.amplify.app/sitemap.txt

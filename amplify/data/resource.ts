@@ -1,18 +1,10 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend'
 import { ask } from '../functions/ask/resource'
-import { signer } from '../functions/signer/resource'
-import { notifier } from '../functions/notifier/resource'
-import { writer } from '../functions/writer/resource'
 
 /**
- * Privacy layer one: the pipeline only ever sees opaque IDs (householdId, medicineId). A household
- * label is a nickname chosen by the owner ("Mum"), never required, and never leaves this API.
- *
- * Who can do what:
- * - the owner: everything on their household, medicines and alerts;
- * - caregivers named on a household (after consent): read and update its medicines, read its alerts;
- * - the Signer and Writer functions: create and update alerts, so subscriptions fire live;
- * - nobody: read another household's data. Notices and receipts are public and are not stored here.
+ * AppSync serves "Ask the recalls". The models below are the tables from before households, medicines,
+ * alerts and consents moved to the Amplify Gen 3 database (migrations/): kept, with owner-only rules,
+ * so nothing saved in them is lost. No page or agent reads them.
  */
 const schema = a
   .schema({
@@ -100,7 +92,6 @@ const schema = a
       .handler(a.handler.function(ask))
       .authorization((allow) => [allow.publicApiKey()]),
   })
-  .authorization((allow) => [allow.resource(signer), allow.resource(writer), allow.resource(notifier).to(['query'])])
 
 export type Schema = ClientSchema<typeof schema>
 
