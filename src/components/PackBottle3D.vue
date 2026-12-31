@@ -84,7 +84,7 @@ function drawLabel(g: CanvasRenderingContext2D, dash: number) {
   g.fillRect(0, 0, CW, 9 * S)
 
   const field = (f: { x: number; y: number; w: number; h: number }, hot: boolean, mark: Mark) => {
-    const colour = mark === 'ok' ? t.ok : mark === 'bad' ? t.bad : hot ? t.seal : ''
+    const colour = mark === 'bad' ? '#b8430b' : mark === 'ok' || hot ? '#2b3bff' : ''
     if (!colour) return
     const a = at(f.x, f.y)
     g.save()
