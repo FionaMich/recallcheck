@@ -172,14 +172,16 @@ const VERDICT = { match: 'Your pack is named', check_lot: 'Check your lot', name
 </script>
 
 <template>
-  <div class="desk">
-    <header class="bar">
+  <div>
+    <header class="scene">
+    <div class="wrap bar">
       <div>
-        <p class="tag">Your medicines</p>
         <h1>Watching {{ medicines.length }} {{ medicines.length === 1 ? 'pack' : 'packs' }}</h1>
       </div>
       <button class="btn ghost" @click="$emit('signOut')">Sign out</button>
+    </div>
     </header>
+    <div class="wrap">
 
     <p v-if="error" class="error" role="alert">{{ error }}</p>
 
@@ -281,6 +283,7 @@ const VERDICT = { match: 'Your pack is named', check_lot: 'Check your lot', name
       </section>
     </div>
     <TwoStep :enabled="twoStep" />
+    </div>
   </div>
 </template>
 
@@ -296,24 +299,14 @@ const VERDICT = { match: 'Your pack is named', check_lot: 'Check your lot', name
 .more .row {
   margin-top: 0.6rem;
 }
-select {
-  font: inherit;
-  padding: 0.55rem 0.6rem;
-  border: 1px solid var(--rule);
-  background: var(--card);
-  color: var(--ink);
-}
 .bar {
   display: flex;
   justify-content: space-between;
   align-items: end;
   gap: 1rem;
-  padding-bottom: 1.4rem;
-  border-bottom: 1px solid var(--ink);
 }
 h1 {
   font-size: clamp(2rem, 4vw, 3.2rem);
-  margin-top: 0.4rem;
 }
 h2 {
   font-size: 1.5rem;
@@ -321,9 +314,9 @@ h2 {
 }
 .card {
   background: var(--card);
-  border: 1px solid var(--rule);
-  border-radius: 0;
-  padding: 1.4rem;
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+  padding: clamp(1.2rem, 2.4vw, 1.8rem);
 }
 .error {
   margin-top: 1rem;
@@ -339,6 +332,7 @@ h2 {
 }
 .row {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.6rem;
 }
 .grid {
@@ -372,8 +366,8 @@ h2 {
 .tabs button {
   border: 1px solid var(--rule);
   background: none;
-  border-radius: 0;
-  padding: 0.35em 0.9em;
+  border-radius: 999px;
+  padding: 0.55em 1.1em;
   font: inherit;
   cursor: pointer;
 }

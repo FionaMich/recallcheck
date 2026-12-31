@@ -1,15 +1,33 @@
-/* RecallCheck, "Lot ledger": a Swiss data sheet. Hairline ink grid, wide grotesk display, mono for every
-   code, lot and hash. One signal colour (cobalt, the seal), mint for verified, red for refused, and the
-   amber of a pharmacy bottle for illustrations only, never for a verdict.
+/* RecallCheck: every page opens on a full-width coloured stage with a 3D scene, then continues in soft rounded
+   cards. Mono is kept for codes, lots and hashes. Cobalt is the signal colour, mint means verified, red means
+   refused, and the amber of a pharmacy bottle is for illustrations only, never for a verdict.
    Light by default; dark follows the system unless the toggle chose one (data-theme on <html>). */
+
+/* The stage's three colours are registered, so a page can change them and the gradient fades between them. */
+@property --stage-in {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #2b3bff;
+}
+@property --stage-mid {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #1420a8;
+}
+@property --stage-out {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #060a3a;
+}
+
 :root {
   color-scheme: light;
   --paper: #f4f5f7;
   --card: #ffffff;
   --ink: #0b0d12;
   --ink-soft: #4b5260;
-  --rule: #0b0d12;
-  --rule-soft: #d5d8de;
+  --rule: #dcdfe6;
+  --rule-soft: #e4e7ec;
   --seal: #2b3bff;
   --seal-deep: #1f2bd1;
   --on-seal: #ffffff;
@@ -24,11 +42,13 @@
   --sans: 'Archivo Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
+  --menu: 88px;
   --gutter: clamp(16px, 3.2vw, 40px);
   --section: clamp(72px, 10vw, 140px);
   --measure: 60ch;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
-
+  --radius: clamp(20px, 2.4vw, 30px);
+  --radius-s: 14px;
 }
 
 :root[data-theme='dark'] {
@@ -37,7 +57,7 @@
   --card: #111318;
   --ink: #eceef2;
   --ink-soft: #9aa1ae;
-  --rule: #4a505c;
+  --rule: #2c313b;
   --rule-soft: #23272f;
   --seal: #6b78ff;
   --seal-deep: #a3abff;
@@ -56,7 +76,7 @@
     --card: #111318;
     --ink: #eceef2;
     --ink-soft: #9aa1ae;
-    --rule: #4a505c;
+    --rule: #2c313b;
     --rule-soft: #23272f;
     --seal: #6b78ff;
     --seal-deep: #a3abff;
@@ -86,6 +106,7 @@ body {
   background: var(--paper);
   color: var(--ink);
   font: 400 16px/1.55 var(--sans);
+  word-spacing: 0.05em;
   font-stretch: 100%;
   -webkit-font-smoothing: antialiased;
   transition:
@@ -96,13 +117,17 @@ body {
 h1,
 h2 {
   font-family: var(--display);
-  font-weight: 760;
-  font-stretch: 118%;
-  text-transform: uppercase;
-  letter-spacing: -0.025em;
-  line-height: 0.92;
+  font-weight: 680;
+  font-stretch: 108%;
+  letter-spacing: -0.035em;
+  line-height: 1;
   margin: 0;
   text-wrap: balance;
+}
+/* The line-by-line reveal masks each line; give descenders room inside the mask. */
+.line-mask {
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
 }
 h3 {
   font-family: var(--sans);
@@ -148,19 +173,18 @@ code,
   padding-inline: var(--gutter);
 }
 
-/* A mono label with a square marker: the ledger's section tag. */
+/* A small label with a round marker. */
 .tag {
   display: inline-flex;
   align-items: center;
   gap: 0.6em;
-  font: 500 0.72rem/1 var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font: 550 0.86rem/1.2 var(--sans);
 }
 .tag::before {
   content: '';
-  width: 0.62em;
-  height: 0.62em;
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
   background: currentColor;
   flex: none;
 }
@@ -179,13 +203,14 @@ code,
   display: inline-flex;
   align-items: center;
   gap: 0.7em;
-  padding: 0.95em 1.25em;
+  justify-content: center;
+  padding: 0.95em 1.4em;
   border: 1px solid var(--ink);
+  border-radius: 999px;
   background: var(--ink);
   color: var(--paper);
-  font: 500 0.78rem/1 var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font: 600 0.95rem/1 var(--sans);
+  white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
   transition:
@@ -228,8 +253,8 @@ select {
   color: inherit;
   background: var(--card);
   border: 1px solid var(--rule-soft);
-  border-radius: 0;
-  padding: 0.75em 0.9em;
+  border-radius: var(--radius-s);
+  padding: 0.75em 1em;
   width: 100%;
   transition: border-color 0.2s var(--ease);
 }
@@ -240,6 +265,73 @@ input:focus {
   outline: none;
   border-color: var(--seal);
   box-shadow: inset 0 0 0 1px var(--seal);
+}
+
+.card-box {
+  background: var(--card);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+  padding: clamp(20px, 2.6vw, 36px);
+}
+
+/* The coloured opening of every page. It reads the same in both themes, so it carries its own dark tokens. */
+.scene {
+  --paper: var(--stage-out);
+  --card: rgb(255 255 255 / 0.1);
+  --ink: #ffffff;
+  --ink-soft: rgb(255 255 255 / 0.82);
+  --rule: rgb(255 255 255 / 0.3);
+  --rule-soft: rgb(255 255 255 / 0.18);
+  --seal: #ffffff;
+  --seal-deep: #ffffff;
+  --on-seal: var(--stage-out);
+  --ok: #4be3b0;
+  --ok-deep: #7ff0cb;
+  --bad: #ffb4ae;
+  --amber: #ffb072;
+  color-scheme: dark;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--ink);
+  background: radial-gradient(circle at 50% 45%, var(--stage-in), var(--stage-mid) 48%, var(--stage-out));
+  /* Up behind the floating menu, which stays in the page's flow. */
+  margin-top: calc(-1 * var(--menu));
+  padding-top: calc(var(--menu) + clamp(28px, 5vw, 72px));
+  padding-bottom: clamp(40px, 6vw, 88px);
+  border-radius: 0 0 clamp(24px, 4vw, 48px) clamp(24px, 4vw, 48px);
+  transition:
+    --stage-in 1.5s var(--ease),
+    --stage-mid 1.5s var(--ease),
+    --stage-out 1.5s var(--ease);
+}
+.scene > .wrap {
+  position: relative;
+  z-index: 1;
+}
+.scene.teal {
+  --stage-in: #08705f;
+  --stage-mid: #044e3b;
+  --stage-out: #011411;
+}
+.scene.amber {
+  --stage-in: #b4560f;
+  --stage-mid: #6b2f08;
+  --stage-out: #1c0c02;
+}
+.scene input,
+.scene select {
+  backdrop-filter: blur(14px);
+}
+.scene input::placeholder {
+  color: rgb(255 255 255 / 0.7);
+}
+.scene .btn:not(.ghost):hover {
+  background: rgb(255 255 255 / 0.86);
+  border-color: transparent;
+}
+.scene option {
+  color: #0b0d12;
 }
 
 .sr-only {

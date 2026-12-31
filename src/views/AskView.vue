@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import WaveField from '../components/WaveField.vue'
 import PicIcon from '../components/PicIcon.vue'
 import type { AskResult } from '../../amplify/functions/shared/rag/types'
 import { askAvailable, askRecalls, rateAnswer } from '../lib/ask-client'
@@ -40,9 +41,10 @@ async function rate(feedback: 'up' | 'down') {
 
 <template>
   <article class="ask">
-    <header class="wrap hero">
+    <header class="scene">
+      <WaveField low="#6f7dff" high="#b9f3ff" />
+      <div class="wrap hero">
       <div>
-        <p class="tag">Ask the recalls</p>
         <h1>Ask in your own words.</h1>
         <p class="lede">Every sentence of the answer links to the recall notice it came from.</p>
 
@@ -80,6 +82,7 @@ async function rate(feedback: 'up' | 'down') {
           </div>
         </div>
       </figure>
+      </div>
     </header>
 
     <section class="wrap out" aria-live="polite">
@@ -145,11 +148,10 @@ async function rate(feedback: 'up' | 'down') {
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   gap: clamp(28px, 5vw, 80px);
   align-items: center;
-  padding-top: clamp(40px, 6vw, 88px);
 }
 h1 {
   font-size: clamp(2.2rem, 6vw, 4.6rem);
-  margin: 0.5rem 0 0.9rem;
+  margin: 0 0 1rem;
 }
 form {
   display: flex;
@@ -159,12 +161,9 @@ form {
 }
 input,
 select {
-  font: inherit;
-  color: var(--ink);
-  background: var(--card);
-  border: 1px solid var(--rule);
-  padding: 0.7rem 0.8rem;
   min-width: 0;
+  border-radius: 999px;
+  padding: 0.85rem 1.3rem;
 }
 input {
   flex: 1 1 18rem;
@@ -203,18 +202,17 @@ select {
 }
 .how figcaption,
 .out h2 {
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   font-weight: 400;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--ink-soft);
   margin: 0 0 0.8rem;
 }
 .bubble {
   margin: 0;
-  padding: 0.8rem 1rem;
-  border: 1px solid var(--rule);
-  background: var(--card);
+  padding: 0.9rem 1.2rem;
+  border-radius: 20px 20px 20px 6px;
+  background: #fff;
+  color: #0b0d12;
   font-weight: 600;
 }
 .ways {
@@ -236,14 +234,14 @@ select {
 }
 .ways span {
   color: var(--ink-soft);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
 }
 .notice {
   background: var(--card);
-  border: 1px solid var(--rule);
-  border-top: 8px solid var(--amber);
-  box-shadow: 14px 14px 0 -1px var(--amber);
-  padding: 1rem 1.2rem 1.3rem;
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+  backdrop-filter: blur(14px);
+  padding: 1.3rem 1.4rem 1.5rem;
 }
 .notice p {
   margin: 0 0 0.5rem;
@@ -269,6 +267,7 @@ select {
 .line {
   display: block;
   height: 8px;
+  border-radius: 4px;
   margin-top: 0.5rem;
   background: var(--rule-soft);
 }
@@ -285,13 +284,13 @@ select {
   align-items: start;
 }
 .answer {
-  border: 1px solid var(--rule);
-  border-left: 4px solid var(--seal);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
   background: var(--card);
   padding: clamp(1rem, 3vw, 2rem);
 }
 .answer.emergency {
-  border-left-color: var(--bad);
+  border-color: var(--bad);
 }
 .says {
   font-size: 1.15rem;
@@ -328,7 +327,6 @@ select {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--rule);
 }
 .sources li {
   border-bottom: 1px solid var(--rule-soft);
@@ -351,7 +349,7 @@ select {
 }
 .s-id,
 .found {
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   color: var(--ink-soft);
 }
 .found {

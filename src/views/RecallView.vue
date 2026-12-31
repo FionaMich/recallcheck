@@ -4,6 +4,7 @@ import { useRoute } from 'vue-router'
 import type { RecallNotice } from '../../amplify/functions/shared/notice'
 import PackBottle3D from '../components/PackBottle3D.vue'
 import AlertPhone from '../components/AlertPhone.vue'
+import WaveField from '../components/WaveField.vue'
 import PicIcon, { type PictogramName } from '../components/PicIcon.vue'
 import ScanPanel from '../components/ScanPanel.vue'
 import SealMark from '../components/SealMark.vue'
@@ -50,6 +51,8 @@ const CLASSES: Record<string, string> = {
   'Type III': 'Using the product is unlikely to cause a health problem.',
   'DHPC: quality defect': 'A letter to doctors and pharmacists about a fault in how some batches were made.',
 }
+/** The same colour for each regulator as on the home page. */
+const WORLD: Partial<Record<RecallNotice['source'], string>> = { HealthCanada: 'teal', EMA: 'amber' }
 const SOURCE: Record<RecallNotice['source'], string> = { openFDA: 'FDA', HealthCanada: 'Health Canada', TGA: 'TGA', HPRA: 'HPRA', EMA: 'EMA' }
 /** NDC in the US, DIN in Canada; EU letters name the medicine, not a pack code. */
 const system = computed(() => notice.value?.products[0]?.system ?? (notice.value?.market === 'EU' ? null : 'NDC'))
@@ -216,8 +219,10 @@ onBeforeUnmount(() => {
   </section>
 
   <article v-else ref="root" class="recall">
-    <header class="wrap head">
-      <p class="tag live" data-scramble>Recall · {{ notice.classification }} · {{ notice.source }} {{ notice.sourceId }}</p>
+    <header class="scene" :class="WORLD[notice.source]">
+      <WaveField low="#6f7dff" high="#b9f3ff" />
+      <div class="wrap">
+      <p class="tag live">Recall · {{ notice.classification }} · {{ SOURCE[notice.source] }} {{ notice.sourceId }}</p>
       <h1 data-split="load">{{ notice.title }}</h1>
       <p class="lede">{{ strength }}</p>
 
@@ -240,16 +245,16 @@ onBeforeUnmount(() => {
         </div>
       </dl>
 
-      <nav class="jump mono" aria-label="On this page">
-        <a href="#check">01 Check your pack</a>
-        <a href="#todo">02 What to do</a>
-        <a href="#timeline">03 Timeline</a>
-        <a href="#proof">04 Proof</a>
+      <nav class="jump" aria-label="On this page">
+        <a href="#check">Check your pack</a>
+        <a href="#todo">What to do</a>
+        <a href="#timeline">Timeline</a>
+        <a href="#proof">Proof</a>
       </nav>
+      </div>
     </header>
 
     <section v-if="!system" id="check" class="wrap block">
-      <p class="tag">01 · Is my pack affected?</p>
       <h2>This letter names the medicine, not pack codes.</h2>
       <p class="lede">
         If you have {{ notice.title }}, the batches concerned are listed in the letter itself. Read it, or ask your pharmacist to check your
@@ -273,7 +278,6 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="panel">
-        <p class="tag">01 · Is my pack affected?</p>
         <h2 data-split>Type or scan your pack.</h2>
         <p class="note">What you type stays in this page. Nothing is sent or saved.</p>
 
@@ -325,7 +329,6 @@ onBeforeUnmount(() => {
 
     <section id="todo" class="wrap block todo">
       <div class="todo-head">
-        <p class="tag">02 · What to do</p>
         <h2 data-split>Six steps, in order.</h2>
         <div class="meter" role="progressbar" :aria-valuenow="done.size" aria-valuemin="0" :aria-valuemax="steps.length" aria-label="Steps done">
           <span :style="{ transform: `scaleX(${progress})` }" />
@@ -350,7 +353,6 @@ onBeforeUnmount(() => {
 
     <section id="timeline" class="wrap block timeline">
       <div>
-      <p class="tag">03 · Timeline</p>
       <h2 data-split>From the firm to your phone.</h2>
       <div class="tl">
         <span class="tl-rail" aria-hidden="true"><span class="tl-fill" /></span>
@@ -368,7 +370,6 @@ onBeforeUnmount(() => {
 
     <section id="proof" class="wrap block proof">
       <div>
-        <p class="tag">04 · Proof</p>
         <h2 data-split>The notice, fingerprinted.</h2>
         <p class="lede">
           RecallCheck keeps the regulator’s record byte for byte under its SHA-256 fingerprint. Every alert about it carries a
@@ -406,12 +407,6 @@ onBeforeUnmount(() => {
   gap: 1rem;
   justify-items: start;
 }
-.recall {
-  padding-bottom: var(--section);
-}
-.head {
-  padding-top: clamp(40px, 7vw, 96px);
-}
 h1 {
   font-size: clamp(1.9rem, 7.4vw, 5rem);
   hyphens: auto;
@@ -434,24 +429,18 @@ h2 {
 .facts {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  border-top: 1px solid var(--rule);
-  margin-top: clamp(28px, 4vw, 48px);
+  gap: 0.8rem;
+  margin: clamp(28px, 4vw, 48px) 0 0;
 }
 .facts div {
-  padding: 1rem 1.2rem 1.2rem 0;
-  border-right: 1px solid var(--rule-soft);
-  padding-left: 1.2rem;
-}
-.facts div:first-child {
-  padding-left: 0;
-}
-.facts div:last-child {
-  border-right: 0;
+  padding: 1.1rem 1.3rem 1.3rem;
+  border: 1px solid var(--rule-soft);
+  border-radius: 20px;
+  background: var(--card);
+  backdrop-filter: blur(14px);
 }
 dt {
-  font: 500 0.72rem/1.4 var(--mono);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font: 500 0.88rem/1.4 var(--sans);
   color: var(--ink-soft);
 }
 dd {
@@ -460,22 +449,25 @@ dd {
 .jump {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 1.6rem;
-  border-block: 1px solid var(--rule-soft);
-  padding-block: 0.8rem;
-  margin-top: 0.4rem;
-  font-size: 0.78rem;
+  gap: 0.5rem;
+  margin-top: 1.2rem;
 }
 .jump a {
+  padding: 0.7rem 1.1rem;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
   color: var(--ink);
+  font-weight: 550;
+  font-size: 0.93rem;
+  line-height: 1;
   text-decoration: none;
 }
 .jump a:hover {
-  color: var(--seal);
+  background: rgb(255 255 255 / 0.16);
 }
 .block {
   padding-top: var(--section);
-  scroll-margin-top: 24px;
+  scroll-margin-top: 0;
 }
 
 /* 01 Check */
@@ -488,12 +480,10 @@ dd {
 .diagram {
   /* Pinned, not centred: the verdict makes the form taller, and a centred bottle would jump down. */
   position: sticky;
-  top: 96px;
-  background:
-    linear-gradient(var(--rule-soft) 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(90deg, var(--rule-soft) 1px, transparent 1px) 0 0 / 24px 24px,
-    var(--paper);
+  top: 104px;
+  background: radial-gradient(circle at 50% 45%, var(--card), color-mix(in srgb, var(--amber) 12%, var(--paper)));
   border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
   padding: clamp(16px, 3vw, 36px);
 }
 .note {
@@ -510,9 +500,7 @@ dd {
   gap: 0.4rem;
 }
 .fields label span {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.8rem;
 }
 .row {
   display: flex;
@@ -532,7 +520,8 @@ dd {
   align-items: center;
   margin: 1rem 0 0;
   padding: 0.8rem;
-  border: 1px dashed var(--rule-soft);
+  border: 1px dashed var(--rule);
+  border-radius: var(--radius-s);
   font-size: 0.85rem;
   color: var(--ink-soft);
 }
@@ -549,7 +538,7 @@ dd {
   margin-top: 1.4rem;
   padding: 1rem 1.1rem;
   border: 1px solid;
-  border-left-width: 4px;
+  border-radius: 20px;
 }
 .verdict.bad {
   border-color: var(--bad);
@@ -601,10 +590,12 @@ dd {
 }
 .todo-head {
   position: sticky;
-  top: 24px;
+  top: 104px;
 }
 .meter {
-  height: 6px;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
   background: var(--rule-soft);
   margin-top: 1.2rem;
 }
@@ -624,7 +615,6 @@ dd {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--rule);
 }
 .steps li {
   display: grid;
@@ -637,8 +627,9 @@ dd {
 }
 .steps li.key {
   background: color-mix(in srgb, var(--seal) 6%, transparent);
-  padding-inline: 0.9rem;
-  border-left: 3px solid var(--seal);
+  padding-inline: 1.2rem;
+  border: 0;
+  border-radius: 20px;
 }
 .steps li.done .s-title,
 .steps li.done .s-body {
@@ -651,6 +642,7 @@ dd {
   width: 28px;
   height: 28px;
   border: 1.5px solid var(--ink);
+  border-radius: 50%;
   background: transparent;
   cursor: pointer;
   display: grid;
@@ -744,6 +736,7 @@ dd {
   height: 12px;
   background: var(--card);
   border: 2px solid var(--seal);
+  border-radius: 50%;
 }
 .tl li.now::before {
   background: var(--seal);
@@ -783,14 +776,13 @@ dd {
 }
 .print-hash {
   margin: 0;
-  border: 1px solid var(--rule);
-  padding: 1.2rem 1.3rem;
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+  padding: clamp(1.2rem, 2.6vw, 2rem);
   background: var(--card);
 }
 .print-hash figcaption {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.8rem;
   color: var(--ink-soft);
 }
 .hash {
@@ -817,11 +809,6 @@ details dd {
 @media (max-width: 900px) {
   .facts {
     grid-template-columns: 1fr 1fr;
-  }
-  .facts div {
-    padding-left: 0;
-    border-right: 0;
-    border-bottom: 1px solid var(--rule-soft);
   }
   .check,
   .todo,

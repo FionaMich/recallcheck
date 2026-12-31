@@ -154,6 +154,7 @@ onBeforeUnmount(stop)
   margin-top: 1rem;
   aspect-ratio: 4 / 3;
   background: #000;
+  border-radius: var(--radius-s);
   overflow: hidden;
 }
 video {
@@ -215,7 +216,7 @@ video {
   right: 0;
   text-align: center;
   color: #fff;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   margin: 0;
 }
 .close {
@@ -225,8 +226,9 @@ video {
   background: rgb(0 0 0 / 0.6);
   color: #fff;
   border: 1px solid rgb(255 255 255 / 0.5);
-  padding: 0.4em 0.7em;
-  font-size: 0.72rem;
+  border-radius: 999px;
+  padding: 0.6em 1em;
+  font-size: 0.8rem;
   cursor: pointer;
 }
 .note {

@@ -118,7 +118,9 @@ async function submit() {
   gap: 1.1rem;
   background: var(--card);
   border: 1px solid var(--rule);
-  padding: clamp(1.4rem, 3vw, 2rem);
+  border-radius: var(--radius);
+  backdrop-filter: blur(20px);
+  padding: clamp(1.4rem, 3vw, 2.2rem);
 }
 h2 {
   font-size: 1.6rem;

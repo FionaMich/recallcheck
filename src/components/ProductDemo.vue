@@ -444,7 +444,7 @@ onBeforeUnmount(() => {
 .tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-top: 1px solid var(--rule);
+  gap: 1rem;
 }
 .tabs button {
   position: relative;
@@ -454,17 +454,11 @@ onBeforeUnmount(() => {
   padding: 1rem 1rem 1.2rem 0;
   background: none;
   border: 0;
-  border-right: 1px solid var(--rule-soft);
+  border-top: 2px solid var(--rule-soft);
   font: 600 0.98rem/1.2 var(--sans);
   color: var(--ink-soft);
   text-align: left;
   cursor: pointer;
-}
-.tabs button + button {
-  padding-left: 1rem;
-}
-.tabs button:last-child {
-  border-right: 0;
 }
 .tabs button[aria-selected='true'],
 .tabs button:hover {
@@ -478,14 +472,14 @@ onBeforeUnmount(() => {
   position: absolute;
   left: 0;
   right: 0;
-  top: -1px;
+  top: -2px;
   height: 2px;
   overflow: hidden;
 }
 .bar i {
   display: block;
   height: 100%;
-  background: linear-gradient(90deg, var(--s-cobalt), var(--s-violet), var(--s-mint));
+  background: var(--seal);
   transform-origin: left;
   transform: scaleX(0);
 }
@@ -495,7 +489,8 @@ onBeforeUnmount(() => {
   position: relative;
   margin-top: 1.2rem;
   padding: clamp(18px, 4.5vw, 64px);
-  background: #07080d;
+  background: #060a3a;
+  border-radius: var(--radius);
   overflow: hidden;
   isolation: isolate;
   perspective: 1600px;
@@ -507,22 +502,12 @@ onBeforeUnmount(() => {
   z-index: -1;
   background:
     radial-gradient(38% 42% at 18% 22%, rgba(43, 59, 255, 0.85), transparent 70%),
-    radial-gradient(32% 38% at 82% 16%, rgba(180, 140, 255, 0.7), transparent 70%),
-    radial-gradient(36% 40% at 86% 84%, rgba(47, 214, 158, 0.55), transparent 70%),
-    radial-gradient(34% 38% at 14% 86%, rgba(79, 209, 255, 0.6), transparent 70%),
-    radial-gradient(24% 28% at 52% 56%, rgba(255, 90, 82, 0.28), transparent 70%);
+    radial-gradient(32% 38% at 82% 16%, rgba(224, 120, 46, 0.62), transparent 70%),
+    radial-gradient(36% 40% at 86% 84%, rgba(8, 112, 95, 0.9), transparent 70%),
+    radial-gradient(34% 38% at 14% 86%, rgba(107, 120, 255, 0.6), transparent 70%),
+    radial-gradient(24% 28% at 52% 56%, rgba(43, 59, 255, 0.5), transparent 70%);
   filter: blur(30px) saturate(1.2);
   animation: drift 22s ease-in-out infinite alternate;
-}
-.backdrop::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px) 0 0 / 48px 48px,
-    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px) 0 0 / 48px 48px;
-  mask-image: radial-gradient(70% 70% at 50% 50%, #000, transparent);
 }
 @keyframes drift {
   to {

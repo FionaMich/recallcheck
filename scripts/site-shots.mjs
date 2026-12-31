@@ -60,7 +60,7 @@ for (const [device, options] of devices) {
     const verdict = page.getByRole('status').first()
     // The header is sticky, so scrollIntoView would hide the top of the target under it.
     const toTop = (loc) => loc.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 96))
-    if (name.includes('pharmacy') && device === 'desktop') await toTop(page.locator('.counter .tag').first())
+    if (name.includes('pharmacy') && device === 'desktop') await toTop(page.locator('.counter h2').first())
     else if (name === '07-ask-answer') { if (device === 'phone') await toTop(page.locator('.answer')) }
     else if (!['01-home', '02-recall-notice', '06-sign-in'].includes(name) && await verdict.count()) {
       await (device === 'phone' ? toTop(verdict) : verdict.scrollIntoViewIfNeeded())
@@ -76,7 +76,7 @@ for (const [device, options] of devices) {
 const figures = [
   ['20-alert-phone', '/recall/sample', '#timeline'],
   ['21-pack-label', '/pharmacy', '.hero'],
-  ['22-receipt-seal', '/verify', '.verify .top'],
+  ['22-receipt-seal', '/verify', '.top.wrap'],
   ['23-ask-how', '/ask', '.hero'],
 ]
 for (const scheme of ['light', 'dark']) {

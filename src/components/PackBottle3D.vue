@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { bottleOutline, cap, disposeScene, R } from '../lib/bottle'
 import PackDiagram from './PackDiagram.vue'
 
 type Mark = '' | 'ok' | 'bad'
@@ -27,7 +28,6 @@ let cleanup = () => {}
 // Bottle and label in world units. The label wraps L radians of the body. Its print is laid out in label
 // units, 240 wide and 200 high, narrower than the flat diagram's so the type stays large on a curved label;
 // the fields keep the same order: the product code at the top, the lot beside EXP at the bottom.
-const R = 0.98
 const L = 3.4
 const LABEL_H = 1.3
 const LABEL_Y = -0.2
@@ -122,23 +122,6 @@ function drawLabel(g: CanvasRenderingContext2D, dash: number) {
   text('EXP', 190, 172, `500 ${16 * S}px ${t.mono}`, soft, 1.2)
 }
 
-/** A child-resistant cap: a ridged cylinder with a flat top. */
-function cap(mat: THREE.Material): THREE.Mesh {
-  const geo = new THREE.CylinderGeometry(0.76, 0.78, 0.56, 180, 1)
-  const pos = geo.attributes.position as THREE.BufferAttribute
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i)
-    const z = pos.getZ(i)
-    const r = Math.hypot(x, z)
-    if (r < 0.75) continue
-    const k = 1 + 0.014 * Math.sign(Math.sin(Math.atan2(z, x) * 60))
-    pos.setX(i, x * k)
-    pos.setZ(i, z * k)
-  }
-  geo.computeVertexNormals()
-  return new THREE.Mesh(geo, mat)
-}
-
 onMounted(() => {
   const el = host.value!
   let renderer: THREE.WebGLRenderer
@@ -175,20 +158,8 @@ onMounted(() => {
   bottle.position.y = 1.4
   squash.add(bottle)
 
-  // Amber pharmacy bottle: a lathe of the body's outline, with a rounded base, shoulder and neck.
-  const outline: THREE.Vector2[] = [new THREE.Vector2(0, -1.4)]
-  for (let i = 0; i <= 6; i++) {
-    const a = (i / 6) * (Math.PI / 2)
-    outline.push(new THREE.Vector2(R - 0.12 + 0.12 * Math.sin(a), -1.28 - 0.12 * Math.cos(a)))
-  }
-  outline.push(new THREE.Vector2(R, 0.98))
-  for (let i = 1; i <= 10; i++) {
-    const a = (i / 10) * (Math.PI / 2)
-    outline.push(new THREE.Vector2(0.7 + (R - 0.7) * Math.cos(a), 0.98 + 0.3 * Math.sin(a)))
-  }
-  outline.push(new THREE.Vector2(0.7, 1.44))
   const amber = new THREE.MeshPhysicalMaterial({ color: '#c0611a', roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.06, transmission: 0.55, thickness: 0.9, attenuationColor: '#8a3a08', attenuationDistance: 1.1, ior: 1.5, side: THREE.DoubleSide })
-  bottle.add(new THREE.Mesh(new THREE.LatheGeometry(outline, 96), amber))
+  bottle.add(new THREE.Mesh(new THREE.LatheGeometry(bottleOutline(), 96), amber))
 
   // Capsules inside, seen through the amber; they rattle when the bottle lands.
   const capsules: { mesh: THREE.Mesh; y: number; delay: number }[] = []
@@ -453,15 +424,7 @@ onMounted(() => {
     io.disconnect()
     el.removeEventListener('pointermove', onMove)
     el.removeEventListener('pointerleave', onLeave)
-    scene.traverse((o) => {
-      const m = o as THREE.Mesh
-      m.geometry?.dispose()
-      const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : []
-      for (const mat of mats) {
-        ;(mat as THREE.MeshStandardMaterial).map?.dispose()
-        mat.dispose()
-      }
-    })
+    disposeScene(scene)
     pmrem.dispose()
     renderer.dispose()
     renderer.domElement.remove()
