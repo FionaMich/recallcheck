@@ -253,6 +253,21 @@ onBeforeUnmount(() => cleanup())
 </template>
 
 <style scoped>
+.medicine-stage {
+  width: 100%;
+  height: 100%;
+  animation: arrive 0.6s var(--ease);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .medicine-stage {
+    animation: none;
+  }
+}
 .medicine-stage :deep(canvas) {
   display: block;
   width: 100%;

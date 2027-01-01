@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import WaveField from '../components/WaveField.vue'
+import { WaveField } from '../lib/scenes'
 import PicIcon from '../components/PicIcon.vue'
 import type { AskResult } from '../../amplify/functions/shared/rag/types'
 import { askAvailable, askRecalls, rateAnswer } from '../lib/ask-client'

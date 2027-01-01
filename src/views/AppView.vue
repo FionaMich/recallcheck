@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import MedicineDesk from '../components/MedicineDesk.vue'
-import WaveField from '../components/WaveField.vue'
+import { WaveField } from '../lib/scenes'
 import SignInForm from '../components/SignInForm.vue'
 import caregiversSrc from '../assets/photos/caregivers.jpg'
 import PicIcon, { type PictogramName } from '../components/PicIcon.vue'
@@ -28,7 +28,7 @@ const GETS: { icon: PictogramName; title: string }[] = [
 </script>
 
 <template>
-  <MedicineDesk v-if="user" :two-step="user.twoFactorEnabled === true" @sign-out="signOut" />
+  <MedicineDesk v-if="user" :user-id="user.id" :two-step="user.twoFactorEnabled === true" @sign-out="signOut" />
   <section v-else class="scene">
     <WaveField low="#6f7dff" high="#ffc48f" />
     <div class="wrap" :class="{ split: backendConfigured }">

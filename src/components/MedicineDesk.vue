@@ -3,10 +3,12 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { parseNdc } from '../../amplify/functions/shared/ndc'
 import { backend, sentence, type Alert, type Household, type Medicine } from '../lib/backend'
+import CareSharing from './CareSharing.vue'
 import SealMark from './SealMark.vue'
 import TwoStep from './TwoStep.vue'
+import YourData from './YourData.vue'
 
-defineProps<{ twoStep: boolean }>()
+const props = defineProps<{ twoStep: boolean; userId: string }>()
 defineEmits<{ signOut: [] }>()
 
 const households = ref<Household[]>([])
@@ -26,6 +28,8 @@ const nickname = ref('')
 const newMarket = ref<WatchMarket>('US')
 const form = ref({ name: '', code: '', lot: '' })
 const household = computed(() => households.value.find((h) => h.id === current.value))
+/** A caregiver reads a household and its alerts. Only its owner changes what is watched; the database enforces it too. */
+const mine = computed(() => household.value?.owner_id === props.userId)
 const market = computed(() => (household.value?.market ?? 'US') as WatchMarket)
 
 /** undefined: nothing typed (or an EU household, where letters name the medicine, not a code); null: unreadable. */
@@ -64,13 +68,18 @@ async function attempt<T>(query: () => PromiseLike<{ data: T; error: { code?: st
 const db = backend()
 
 async function loadHouseholds() {
-  households.value = (await attempt<Household[] | null>(() => db.from('households').select('id, label, market, email_alerts').order('created_at'))) ?? households.value
-  current.value ??= households.value[0]?.id
+  households.value = (await attempt<Household[] | null>(() => db.from('households').select('id, owner_id, label, market, email_alerts').order('created_at'))) ?? households.value
+  if (!household.value) current.value = households.value[0]?.id
+}
+
+async function startAgain() {
+  await Promise.all([loadHouseholds(), loadAlerts()])
+  await loadMedicines()
 }
 
 async function addHousehold() {
   const h = await attempt<Household | null>(() =>
-    db.from('households').insert({ label: nickname.value.trim() || null, market: newMarket.value, email_alerts: true }).select('id, label, market, email_alerts').single(),
+    db.from('households').insert({ label: nickname.value.trim() || null, market: newMarket.value, email_alerts: true }).select('id, owner_id, label, market, email_alerts').single(),
   )
   if (h) {
     nickname.value = ''
@@ -204,10 +213,10 @@ const VERDICT = { match: 'Your pack is named', check_lot: 'Check your lot', name
         <h2 id="alerts-h">Alerts</h2>
         <div class="tabs" v-if="households.length > 1" role="tablist">
           <button v-for="h in households" :key="h.id" role="tab" :aria-selected="h.id === current" @click="current = h.id">
-            {{ h.label || 'Household' }} · {{ h.market }}
+            {{ h.label || 'Household' }} · {{ h.market }}{{ h.owner_id === userId ? '' : ' · caring for' }}
           </button>
         </div>
-        <label class="email-pref">
+        <label v-if="mine" class="email-pref">
           <input type="checkbox" :checked="household?.email_alerts === true" :disabled="busy" @change="setEmailAlerts(($event.target as HTMLInputElement).checked)" />
           Email me when a recall names a pack in {{ household?.label || 'this household' }}
         </label>
@@ -234,7 +243,7 @@ const VERDICT = { match: 'Your pack is named', check_lot: 'Check your lot', name
               <RouterLink :to="{ path: `/recall/${a.notice_hash}`, query: { receipt: a.receipt_hash } }">What to do</RouterLink>
               <a v-if="a.notice_url" :href="a.notice_url" rel="noopener">Read the notice</a>
               <RouterLink :to="`/verify/${a.receipt_hash}`">Verify the receipt</RouterLink>
-              <button v-if="!a.seen_at" class="link" @click="markSeen(a)">Mark as read</button>
+              <button v-if="mine && !a.seen_at" class="link" @click="markSeen(a)">Mark as read</button>
             </div>
           </li>
         </TransitionGroup>
@@ -254,7 +263,7 @@ const VERDICT = { match: 'Your pack is named', check_lot: 'Check your lot', name
             <button class="btn" :disabled="busy">Create</button>
           </form>
         </details>
-        <form class="card add" @submit.prevent="addMedicine">
+        <form v-if="mine" class="card add" @submit.prevent="addMedicine">
           <label>
             <span>Medicine name <small>(optional)</small></span>
             <input v-model="form.name" :placeholder="MARKETS[market].name" maxlength="80" />
@@ -277,12 +286,14 @@ const VERDICT = { match: 'Your pack is named', check_lot: 'Check your lot', name
               <p class="mname">{{ m.name || 'Unnamed pack' }}</p>
               <p class="mono small">{{ m.product_code || 'No code' }}{{ m.lot ? ` · lot ${m.lot}` : '' }}</p>
             </div>
-            <button class="link" @click="removeMedicine(m.id)" :aria-label="`Stop watching ${m.name || m.product_code}`">Remove</button>
+            <button v-if="mine" class="link" @click="removeMedicine(m.id)" :aria-label="`Stop watching ${m.name || m.product_code}`">Remove</button>
           </li>
         </ul>
       </section>
     </div>
+    <CareSharing :user-id="userId" :household="household" :mine="mine" @left="loadHouseholds" />
     <TwoStep :enabled="twoStep" />
+    <YourData :user-id="userId" @deleted="startAgain" />
     </div>
   </div>
 </template>
