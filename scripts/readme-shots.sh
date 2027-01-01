@@ -60,7 +60,7 @@ shot 09-amplify-skill/01-installed \
   "$toolkit list-installed-skills --query \"skills[?name=='aws-amplify']\" --output yaml" \
   "$toolkit get-skill-metadata --skill-name aws-amplify --query '{name:name,version:skillVersion,category:categories[0],files:length(files)}' --output table" \
   'cat ~/.claude/skills/aws-amplify/.aws-skill-metadata'
-shot 09-amplify-skill/02-used 'python3 scripts/amplify-skill-proof.py used'
+shot 09-amplify-skill/02-used 'python3 scripts/amplify-skill-proof.py used | tail -33'
 shot 09-amplify-skill/03-hosting \
   "aws amplifygen3 app get --profile recallcheck --region eu-north-1 --app recallcheck --query '{app:App.AppName,backend:Backend.Status,firewall:Security.Firewall,live:Environments[?name==\`production\`].url|[0]}' --output yaml" \
   'curl -sI https://recallcheck.amplify.app/recall/sample | grep -iE "^(HTTP|content-type|strict|x-frame|x-content)"'
