@@ -66,7 +66,7 @@ shot 09-amplify-skill/03-hosting \
   'curl -sI https://recallcheck.amplify.app/recall/sample | grep -iE "^(HTTP|content-type|strict|x-frame|x-content)"'
 shot 11-markets/01-watchers \
   "for m in us ca eu; do f=\$($lambda list-functions --query \"Functions[?contains(FunctionName, 'watcher\$m')].FunctionName | [0]\" --output text); $lambda invoke --function-name \"\$f\" --cli-read-timeout 320 --cli-binary-format raw-in-base64-out --payload '{}' /tmp/watcher-\$m.json > /dev/null && echo \"\${m^^}  \$(cat /tmp/watcher-\$m.json)\"; done"
-shot 13-gen-3/01-access-rules 'make -s test-access'
+shot 13-gen-3/01-access-rules 'make -s test-access | tail -34'
 shot 13-gen-3/02-live-database \
   "aws amplifygen3 app get --profile recallcheck --region eu-north-1 --app recallcheck --query 'Backend.{status:Status,database:DatabaseUsage}' --output yaml" \
   'key=$(aws amplifygen3 backend info --profile recallcheck --region eu-north-1 --app recallcheck --env production --query PublishableKey --output text)' \

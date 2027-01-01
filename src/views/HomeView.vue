@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import MedicineStage from '../components/MedicineStage.vue'
 import PicIcon, { type PictogramName } from '../components/PicIcon.vue'
 import ProductDemo from '../components/ProductDemo.vue'
-import WaveField from '../components/WaveField.vue'
+import { MedicineStage, WaveField } from '../lib/scenes'
 import patientsSrc from '../assets/photos/patients.jpg'
 import caregiversSrc from '../assets/photos/caregivers.jpg'
 import pharmaciesSrc from '../assets/photos/pharmacies.jpg'
@@ -161,7 +160,7 @@ onBeforeUnmount(() => unwire())
             <RouterLink :to="verifyLink" class="btn ghost" data-magnetic>Verify a receipt</RouterLink>
           </div>
         </div>
-        <MedicineStage class="hero-3d" :label="recall.label" />
+        <div class="hero-3d"><MedicineStage :label="recall.label" /></div>
         <Transition name="swap" mode="out-in">
           <div :key="chosen" class="notice" aria-live="polite">
             <p class="n-title">{{ recall.title }}</p>

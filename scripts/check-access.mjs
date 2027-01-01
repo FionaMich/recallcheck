@@ -78,8 +78,15 @@ try {
   await ok('owner revokes', owner.from('caregiver_consents').update({ revoked_at: new Date().toISOString() }).eq('id', consent.id).select())
   for (const [table, id] of Object.entries(mine)) await refused(`caregiver after revocation reads ${table}`, caregiver.from(table).select().eq('id', id))
 
+  // What "Delete my data" does, then the account itself.
+  const second = await ok('owner saves a second household', owner.from('households').insert({ market: 'CA' }).select().single())
+  await refused("stranger deletes the owner's households", stranger.from('households').delete().eq('owner_id', owner.id).select())
+  await ok('owner deletes their households', owner.from('households').delete().eq('id', home.id).select())
+  for (const [table, id] of Object.entries(mine)) assert.equal((await ok(`no ${table} left after it`, agent.from(table).select().eq('id', id))).length, 0)
+  assert.equal((await ok('nor the consent', owner.from('caregiver_consents').select().eq('id', consent.id))).length, 0)
+
   await admin.deleteUser({ userId: made.shift() })
-  assert.equal((await ok("deleting an account deletes its rows", agent.from('alerts').select().eq('id', alert.id))).length, 0)
+  assert.equal((await ok("deleting an account deletes its rows", agent.from('households').select().eq('id', second.id))).length, 0)
   console.log('Access rules hold.')
 } finally {
   for (const userId of made) await admin.deleteUser({ userId })

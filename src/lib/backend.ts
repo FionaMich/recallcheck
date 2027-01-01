@@ -10,9 +10,18 @@ const key = import.meta.env.AMPLIFY_BACKEND_PUBLISHABLE_KEY
 export type Market = 'US' | 'CA' | 'AU' | 'IE' | 'EU'
 export interface Household {
   id: string
+  owner_id: string
   label: string | null
   market: Market
   email_alerts: boolean
+}
+/** One household shared with one caregiver. Revoked consents stay, so the owner can see who once had access. */
+export interface Consent {
+  id: string
+  household_id: string
+  caregiver_id: string
+  granted_at: string
+  revoked_at: string | null
 }
 export interface Medicine {
   id: string

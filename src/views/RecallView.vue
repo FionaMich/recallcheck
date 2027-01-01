@@ -2,9 +2,8 @@
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import type { RecallNotice } from '../../amplify/functions/shared/notice'
-import PackBottle3D from '../components/PackBottle3D.vue'
 import AlertPhone from '../components/AlertPhone.vue'
-import WaveField from '../components/WaveField.vue'
+import { PackBottle3D, WaveField } from '../lib/scenes'
 import PicIcon, { type PictogramName } from '../components/PicIcon.vue'
 import ScanPanel from '../components/ScanPanel.vue'
 import SealMark from '../components/SealMark.vue'
@@ -264,17 +263,19 @@ onBeforeUnmount(() => {
     </section>
     <section v-else id="check" class="wrap block check">
       <div class="diagram">
-        <PackBottle3D
-          :title="notice.title"
-          :strength="strength"
-          :system="system"
-          :code="typedCode || code"
-          :lot="typedLot || firstLot"
-          :focus="focus"
-          :code-mark="marks.code"
-          :lot-mark="marks.lot"
-          :scan="scan"
-        />
+        <div class="stand">
+          <PackBottle3D
+            :title="notice.title"
+            :strength="strength"
+            :system="system"
+            :code="typedCode || code"
+            :lot="typedLot || firstLot"
+            :focus="focus"
+            :code-mark="marks.code"
+            :lot-mark="marks.lot"
+            :scan="scan"
+          />
+        </div>
       </div>
 
       <div class="panel">
@@ -401,6 +402,10 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* Keeps the bottle's place until it has loaded. */
+.stand {
+  aspect-ratio: 560 / 430;
+}
 .state {
   padding-block: clamp(56px, 10vw, 140px);
   display: grid;

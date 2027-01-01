@@ -141,9 +141,20 @@ A medicine saved by name, with no code, becomes a `name_candidate`: the Checker 
 | `Alert` | Notice hash, receipt hash, verdict, the Checker's stance and reason, the message and its status | Read, update, delete | Read | The Signer and Writer create and update alerts |
 | `CaregiverConsent` | Which caregiver may see which household, when granted, when revoked | Everything | Read and delete (a caregiver can leave) | None |
 
-These are PostgreSQL tables in Amplify Gen 3, defined in `migrations/`. Row level security decides who sees a row, and column permissions decide what they may change: nobody can move a pack to another household or rewrite what an alert says. `make test-access` tries 35 things as an owner, a caregiver, a stranger and a signed-out visitor, 22 of which must be refused.
+These are PostgreSQL tables in Amplify Gen 3, defined in `migrations/`. Row level security decides who sees a row, and column permissions decide what they may change: nobody can move a pack to another household or rewrite what an alert says. `make test-access` tries 42 things as an owner, a caregiver, a stranger and a signed-out visitor, 23 of which must be refused.
 
 Notices and receipts are public and are not stored there. Nobody can read another household's rows.
+
+### Caring for someone else
+
+A caregiver sends the person their code from [Your medicines](https://recallcheck.amplify.app/app). The person gives consent for one household, and can withdraw it at any time; the caregiver can also stop helping. From that moment the database, not the page, decides what each of them sees. The code is an opaque ID, so neither person's email address is shown to the other.
+
+<p>
+<img src=".github/readme/15-caregivers/01-consent.jpg" width="600" alt="The Caregivers card: one caregiver, shown by the last six characters of their code, a Withdraw consent link, and a box to give consent to another">
+<img src=".github/readme/15-caregivers/02-caregiver-phone.jpg" width="200" alt="What the caregiver sees on a phone: the alert and the pack, with no way to add, remove or mark them">
+</p>
+
+On the same page, **Download my data** saves their households, packs, alerts and consents as one JSON file, and **Delete my data** removes their households, with every pack, alert and consent in them, at once.
 
 ### Always on, on the free plan
 
@@ -763,7 +774,7 @@ The tables and access rules are one SQL migration. Every change runs on a local 
 
 The access rules were tested before any page used them. The script signs in as an owner, a caregiver and a stranger, then visits signed out, and tries 35 things. The 13 that should work do, and the 22 that should be refused are.
 
-![make test-access on the build laptop: 35 checks as four kinds of person, 13 allowed and 22 refused, all as expected](.github/readme/13-gen-3/01-access-rules.jpg)
+![The last 34 lines of make test-access on the build laptop: an owner, a caregiver, a stranger and a visitor, each allowed or refused as expected, ending with Access rules hold](.github/readme/13-gen-3/01-access-rules.jpg)
 
 ![The Gen 3 app read from the AWS command line: its status and database use, then the live database refusing a signed-out visitor with code 42501](.github/readme/13-gen-3/02-live-database.jpg)
 
@@ -789,7 +800,7 @@ The site keeps to blue, amber and white, with dark ink for text. A verdict is ne
 </p>
 
 - **Phones.** One menu holds every page, checked at 390 and 320 pixels wide.
-- **Speed.** The home scene runs at about 60 frames a second on the build laptop's built-in graphics (Intel UHD 620). It stops drawing when it is off the screen.
+- **Speed.** The words come first: the 3D scenes load after the headline, in files of their own. The home scene runs at about 60 frames a second on the build laptop's built-in graphics (Intel UHD 620). It stops drawing when it is off the screen.
 - **Reduced motion.** With "reduce motion" on, each scene is one still picture.
 - **No 3D support.** The text, the colours and every control still work; only the picture is missing.
 
@@ -804,7 +815,7 @@ Not built yet:
 - Confirmed email delivery to a real inbox. The Notifier sends through Resend; the sending domain is not verified yet.
 - Git-connected deploys, so each push to `main` publishes the site.
 - A cloud-backed pharmacy stock ledger with a pharmacist role, and a mock IMVS as a Lambda.
-- Caregiver consent screens, export and deletion.
+- Deleting the sign-in itself from the page. "Delete my data" removes every household, pack, alert and consent; the email and password stay.
 - A camera reader limited to the frame on screen. Today it reads any barcode in view, then locks the frame onto the code it read and shows that code.
 - The MCP server on Amazon Bedrock AgentCore Gateway (`check_recalls`, `get_recall_notice`, `verify_alert`, `my_alerts`).
 - Australia and Ireland, until their regulators offer data for reuse.
