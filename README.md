@@ -523,9 +523,9 @@ Each model call has a token cap: 300 for the Checker and 450 for the Writer. The
 | --- | --- |
 | A web app with an AWS Amplify front end, on the free tier | The site, sign-in and database on the Amplify Gen 3 free plan (`amplify.jsonc`, `migrations/`, `hosting/`), and the agents in `amplify/`. Screenshot: [step 09](#how-this-was-built). |
 | Live at a public URL during judging | https://recallcheck.amplify.app |
-| The Amplify skill installed in the AWS Agent Toolkit and used to build the app | The toolkit's own `aws agent-toolkit list-installed-skills` lists `aws-amplify` (v3) as installed for Claude Code, the coding agent used to build RecallCheck. `python3 scripts/amplify-skill-proof.py used` reads the build's own session logs: 18 uses, from scaffolding to hosting to the review of "Ask the recalls". Screenshots: [step 09](#how-this-was-built). "Ask the recalls" was checked against the skill and reworked to follow it: [what it read and changed](.github/readme/12-ask-the-recalls/amplify-skill.md). |
+| The Amplify skill installed in the AWS Agent Toolkit and used to build the app | The toolkit's own `aws agent-toolkit list-installed-skills` lists `aws-amplify` (v3) as installed for Claude Code, the coding agent used to build RecallCheck. `python3 scripts/amplify-skill-proof.py used` reads the build's own session logs: 48 uses, from scaffolding to the review of "Ask the recalls" to the Gen 3 sign-in, database rules and deploys. Screenshots: [step 09](#how-this-was-built). "Ask the recalls" was checked against the skill and reworked to follow it: [what it read and changed](.github/readme/12-ask-the-recalls/amplify-skill.md). |
 | A public GitHub repository with a README | This repository, MIT licence |
-| A demo video under three minutes | https://youtu.be/iwSsc_3W13I (2 min 57 s) |
+| A demo video under three minutes | https://youtu.be/qRWwJa22kD4 (2 min 57 s) |
 | A Builder Center article of at least 500 words | [RecallCheck: Is My Medicine Recalled?](https://builder.aws.com/project/3NSkaHmuBoilnIOI5W4fYGOYgU3/recallcheck-is-my-medicine-recalled-scan-the-barcode-check-the-batch) |
 | One category tag | `#social-good` |
 
@@ -679,11 +679,11 @@ Every change reaches `develop` through a pull request, and every pull request ru
 <details>
 <summary><strong>09. The Amplify skill and Amplify Hosting</strong>: proof the skill was installed and used, and the live site</summary>
 
-RecallCheck was built with Claude Code as the coding agent, which the AWS Agent Toolkit supports. The toolkit installed the `aws-amplify` skill for Claude Code: its own `aws agent-toolkit list-installed-skills` command lists it, and `get-skill-metadata` gives the same version, v3, as the installed copy. `scripts/amplify-skill-proof.py used` then reads the build's session logs and lists every time the skill was loaded or one of its reference pages was read. The note beside each read, naming what it shaped in this repository, is written by hand in the script. It leaves out its own log-reading commands, so the count is not inflated.
+RecallCheck was built with Claude Code as the coding agent, which the AWS Agent Toolkit supports. The toolkit installed the `aws-amplify` skill for Claude Code: its own `aws agent-toolkit list-installed-skills` command lists it, and `get-skill-metadata` gives the same version, v3, as the installed copy. `scripts/amplify-skill-proof.py used` then reads the build's session logs and lists every time the skill was loaded or one of its reference pages was read, once per page per day. The note beside each read, naming what it shaped in this repository, is written by hand in the script. It leaves out its own log-reading commands and commands that only write files, so the count is not inflated.
 
 ![On the build laptop, the Agent Toolkit's own commands: list-installed-skills shows aws-amplify installed for Claude Code, get-skill-metadata shows version v3 in the aws-core category, and the installed copy's metadata file also says v3](.github/readme/09-amplify-skill/01-installed.jpg)
 
-![Eighteen uses of the skill from the session logs: loaded at 05:48 UTC on 12 December 2026, then the Gen 2 references for scaffolding, auth, custom CDK, the data schema, functions and relationships, the hosting reference on 12 and 14 December, and on 30 December the skill again with the data client, data schema, custom query and function references](.github/readme/09-amplify-skill/02-used.jpg)
+![The end of the list of 48 uses of the skill from the session logs: on 31 December 2026 the Gen 3 references for the app settings, routes, deploys, sign-in, row level security, migrations and the database client, each beside the file it shaped, such as amplify.jsonc, hosting/server.mjs and src/components/SignInForm.vue](.github/readme/09-amplify-skill/02-used.jpg)
 
 The live app on Amplify Gen 3, and the security headers it sends:
 
